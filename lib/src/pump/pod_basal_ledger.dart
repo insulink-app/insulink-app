@@ -192,6 +192,34 @@ extension PodBasalLedger on PodStore {
     await _set(PodStore._kBasalDelivered, jsonEncode(remaining));
   }
 
+  /// Takes back everything booked after [moment] and moves the mark to it.
+  ///
+  /// For a phone clock that jumped forward and came back: the booking made under
+  /// the wrong clock billed the whole jump as delivered basal, dated in the
+  /// future, and its mark blocked every booking until real time caught up.
+  Future<void> rewindBasalAccounting(DateTime moment) async {
+    final kept = basalHours
+        .where((entry) => !entry.hour.isAfter(moment))
+        .toList();
+    final dropped = basalHours
+        .where((entry) => entry.hour.isAfter(moment))
+        .fold<double>(0, (sum, entry) => sum + entry.units);
+    final remaining = basalDeliveredTotal - dropped;
+    await _set(PodStore._kBasalTotal, '${remaining > 0 ? remaining : 0}');
+    await _set(
+      PodStore._kBasalHours,
+      jsonEncode([for (final entry in kept) entry.toJson()]),
+    );
+    await _set(
+      PodStore._kBasalDelivered,
+      jsonEncode([
+        for (final sample in pendingBasalDeliveries)
+          if ((sample['at'] as num) <= moment.millisecondsSinceEpoch) sample,
+      ]),
+    );
+    await startBasalAccounting(moment);
+  }
+
   /// Starts the accounting from [moment] without recording anything, used when a
   /// pod begins delivering.
   Future<void> startBasalAccounting(DateTime moment) =>
