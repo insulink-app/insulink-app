@@ -4,6 +4,7 @@ import 'package:insulink/src/profile/basal/profile_basal_selection.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestions_card.dart';
 import 'package:insulink/src/profile/tuning/basal_tuning_card.dart';
 import 'package:insulink/src/profile/tuning/factor_tuning_card.dart';
+import 'package:insulink/src/theme/insulink_theme.dart';
 
 /// Every settings suggestion on one page, checkable any time: the bolus
 /// factors per stretch of the day, and the basal profile per hour. The weekly
@@ -23,18 +24,33 @@ class SettingsSuggestionsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _muted(context, 'profile.suggestions.advisory'),
-        const SizedBox(height: 24),
+        const SizedBox(height: InkSpace.sectionGap),
         _heading('profile.bolus'),
         FactorTuningCard(runOnOpen: runOnOpen),
-        const SizedBox(height: 28),
+        const SizedBox(height: InkSpace.sectionGap),
         _heading('profile.basal'),
         const ProfileBasalSelection(),
         const SizedBox(height: 16),
         const BasalTuningCard(),
-        const SizedBox(height: 28),
+        const SizedBox(height: InkSpace.sectionGap),
         _heading('profile.suggestions.ai._'),
-        const AiSuggestionsCard(),
+        _aiPanel(context),
       ],
+    );
+  }
+
+  /// The AI answer is a different kind of evidence from the measured
+  /// suggestions above, so it sits in a panel of its own, set apart by an
+  /// accent outline rather than by colour fill.
+  Widget _aiPanel(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(InkSpace.panelPadding),
+      decoration: BoxDecoration(
+        color: context.ink.panel,
+        borderRadius: BorderRadius.circular(InkRadius.panel),
+        border: Border.all(color: context.ink.accentSoft, width: 1.5),
+      ),
+      child: const AiSuggestionsCard(),
     );
   }
 
@@ -43,7 +59,7 @@ class SettingsSuggestionsSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: LocaleText(
         key,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        style: InkText.section,
       ),
     );
   }
@@ -51,10 +67,7 @@ class SettingsSuggestionsSection extends StatelessWidget {
   Widget _muted(BuildContext context, String key) {
     return LocaleText(
       key,
-      style: TextStyle(
-        fontSize: 13,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: InkText.label.copyWith(color: context.ink.muted),
     );
   }
 }
