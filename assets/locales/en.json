@@ -1392,6 +1392,11 @@
       "duration": {
         "_": "Insulin duration",
         "value": "# h"
+      },
+      "schedule": {
+        "hint": "Drag over the bars to set an hour, or tap one and use the buttons. The bolus calculator and the automation use the value of the hour they dose in.",
+        "apply_all": "Use this value all day",
+        "range": "# to #"
       }
     },
     "basal": {

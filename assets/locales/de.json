@@ -1392,6 +1392,11 @@
       "duration": {
         "_": "Insulindauer",
         "value": "# h"
+      },
+      "schedule": {
+        "hint": "Über die Balken ziehen, um eine Stunde einzustellen, oder eine antippen und die Tasten nutzen. Bolusrechner und Automatik nehmen den Wert der Stunde, in der sie dosieren.",
+        "apply_all": "Diesen Wert den ganzen Tag nutzen",
+        "range": "# bis #"
       }
     },
     "basal": {
