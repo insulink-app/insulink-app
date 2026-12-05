@@ -36,6 +36,14 @@ reverted the change. Every collection push now marks `sync_dirty.<collection>`
 on disk and clears it only when the account answers `success`. A pull of a
 marked collection merges (local wins on the same key) and pushes the union.
 
+The key has to be the item's identity, never its whole content: trainings and
+inventory merge by id, meals by `Meal.logKey` (the millisecond they were
+logged). Meals used to merge by their full JSON, so a meal edited since its last
+confirmed push (the bolus the pod confirmed after logging, corrected photo
+nutrients) did not match its own older copy on the account. Both were kept and
+the doubled meal, carbs and insulin included, went back up
+(`test/nutrition/meal_pull_merge_test.dart`).
+
 Known cost: an item deleted while offline comes back once on that merge.
 
 ## Glucose uploads (`GlucoseBacklog`)

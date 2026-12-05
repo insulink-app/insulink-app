@@ -149,6 +149,10 @@ class NutritionSync {
     return body[key] as List<dynamic>;
   }
 
+  /// Meals merge by [Meal.logKey], not by their whole JSON: a meal edited since
+  /// its last confirmed push (the bolus the pod confirmed afterwards, corrected
+  /// photo nutrients) no longer matched its own older copy on the account, so
+  /// the merge kept both and pushed the doubled meal back up.
   Future<void> _pullMeals(BuildContext? context) async {
     final list = await _fetch(
       context,
@@ -164,7 +168,7 @@ class NutritionSync {
       remote: [for (final item in list) Meal.fromJson((item as Map).cast())],
       local: _mealStore.loadMeals,
       save: _mealStore.saveMeals,
-      keyOf: (meal) => jsonEncode(meal.toJson()),
+      keyOf: (meal) => meal.logKey,
     );
     if (merged) {
       pushMeals();
