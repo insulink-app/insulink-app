@@ -114,7 +114,10 @@ class GoogleHealthImporter {
     return out;
   }
 
-  // Sleep minutes per wake-day, from SLEEP_SESSION durations.
+  // Sleep minutes per wake-day, from SLEEP_SESSION durations. Two sessions
+  // ending on one day (a night and a nap) keep the longer one, like the stage
+  // timeline in [_byWakeDay]; the last one read used to win, so a nap could
+  // replace the night.
   Future<Map<String, int>> _sleepMinutes(DateTime start, DateTime end) async {
     final out = <String, int>{};
     try {
@@ -125,8 +128,9 @@ class GoogleHealthImporter {
       );
       for (final point in points) {
         final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
-        if (minutes > 0) {
-          out[_dateKey(point.dateTo.toLocal())] = minutes;
+        final key = _dateKey(point.dateTo.toLocal());
+        if (minutes > (out[key] ?? 0)) {
+          out[key] = minutes;
         }
       }
     } catch (_) {
