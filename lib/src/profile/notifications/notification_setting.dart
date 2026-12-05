@@ -87,6 +87,12 @@ class NotificationSetting {
     'profile.band_battery.description',
   );
 
+  /// The Monday morning summary of the week before ([WeeklySummaryNotice]).
+  static const weeklySummary = NotificationSetting(
+    'weekly_summary_notification',
+    'profile.weekly_summary.description',
+  );
+
   Future<bool> load() async {
     final raw = await const FlutterSecureStorage().read(key: storageKey);
     if (raw == null) {

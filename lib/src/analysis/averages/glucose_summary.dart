@@ -22,14 +22,16 @@ class GlucoseSummary {
 
   /// The six stat tiles in display order. [values] must not be empty.
   List<GlucoseStat> build() {
-    final mean = values.reduce((sum, value) => sum + value) / values.length;
-    final sd = math.sqrt(_variance(mean));
     final unit = glucose.unit.label;
     return [
       GlucoseStat('analysis.avg.mean', glucose.format(mean.round()), unit),
-      GlucoseStat('analysis.avg.gmi', sportDecimal(_gmi(mean), 1), '%'),
-      GlucoseStat('analysis.avg.cv', sportDecimal(_cv(mean, sd), 1), '%'),
-      GlucoseStat('analysis.avg.sd', glucose.format(sd.round()), unit),
+      GlucoseStat('analysis.avg.gmi', sportDecimal(gmi, 1), '%'),
+      GlucoseStat('analysis.avg.cv', sportDecimal(cv, 1), '%'),
+      GlucoseStat(
+        'analysis.avg.sd',
+        glucose.format(standardDeviation.round()),
+        unit,
+      ),
       GlucoseStat(
         'analysis.avg.max',
         glucose.format(values.reduce(math.max)),
@@ -43,12 +45,18 @@ class GlucoseSummary {
     ];
   }
 
+  /// The mean in mg/dL. [values] must not be empty.
+  double get mean => values.reduce((sum, value) => sum + value) / values.length;
+
+  double get standardDeviation => math.sqrt(_variance(mean));
+
+  /// Coefficient of variation in percent.
+  double get cv => mean == 0 ? 0.0 : standardDeviation / mean * 100;
+
+  /// Standard CGM GMI formula (estimated A1c), always a percentage.
+  double get gmi => 3.31 + 0.02392 * mean;
+
   double _variance(double mean) =>
       values.fold<double>(0, (sum, value) => sum + math.pow(value - mean, 2)) /
       values.length;
-
-  double _cv(double mean, double sd) => mean == 0 ? 0.0 : sd / mean * 100;
-
-  /// Standard CGM GMI formula (estimated A1c) — always a percentage.
-  double _gmi(double mean) => 3.31 + 0.02392 * mean;
 }
