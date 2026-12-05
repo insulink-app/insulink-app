@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_editor.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
 import 'package:insulink/src/profile/tuning/day_block.dart';
 import 'package:insulink/src/theme/brand_tints.dart';
@@ -10,9 +11,11 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// against the proposed one, the model's reason, and a way into the matching
 /// editor. Nothing here changes a setting.
 class AiSuggestionTile extends StatelessWidget {
-  const AiSuggestionTile({super.key, required this.suggestion});
+  const AiSuggestionTile({super.key, required this.checked});
 
-  final AiSuggestion suggestion;
+  final CheckedAiSuggestion checked;
+
+  AiSuggestion get suggestion => checked.suggestion;
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +31,15 @@ class AiSuggestionTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _title(scheme),
-          if (suggestion.current.isNotEmpty || suggestion.proposed.isNotEmpty)
-            _values(scheme),
+          if (checked.current.isNotEmpty) _values(scheme),
+          if (checked.noteKey case final note?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: LocaleText(
+                note,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ),
           const SizedBox(height: 6),
           Text(suggestion.reason, style: const TextStyle(fontSize: 13)),
           if (editor.isEditable)
@@ -65,25 +75,29 @@ class AiSuggestionTile extends StatelessWidget {
   }
 
   Widget _values(ColorScheme scheme) {
+    final muted = TextStyle(fontSize: 13, color: scheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Text(
-            suggestion.current,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(width: 6),
-          Icon(PhosphorIconsBold.arrowRight, size: 13, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Text(
-            suggestion.proposed,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: scheme.primary,
+          Text(checked.current, style: muted),
+          if (checked.proposed case final proposed?) ...[
+            const SizedBox(width: 6),
+            Icon(
+              PhosphorIconsBold.arrowRight,
+              size: 13,
+              color: scheme.onSurfaceVariant,
             ),
-          ),
+            const SizedBox(width: 6),
+            Text(
+              proposed,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: scheme.primary,
+              ),
+            ),
+          ],
         ],
       ),
     );

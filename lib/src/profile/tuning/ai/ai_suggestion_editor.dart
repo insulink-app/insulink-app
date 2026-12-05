@@ -18,7 +18,12 @@ class AiSuggestionEditor {
   final String setting;
 
   /// Settings with an editor to open; `other` has none.
-  static const editable = {'basal', 'carb_ratio', 'correction_factor', 'target'};
+  static const editable = {
+    'basal',
+    'carb_ratio',
+    'correction_factor',
+    'target',
+  };
 
   bool get isEditable => editable.contains(setting);
 

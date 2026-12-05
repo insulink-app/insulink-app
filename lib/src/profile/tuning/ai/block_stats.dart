@@ -88,14 +88,17 @@ class BlockStats {
   }
 
   int? _peakAfter(DateTime moment) {
-    final from = moment.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
+    final from =
+        moment.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
     final to = from + postMealWindow.inMinutes;
     final window = sources.archive.entries.where(
       (entry) => entry.key > from && entry.key <= to,
     );
     return window.isEmpty
         ? null
-        : window.map((entry) => entry.value).reduce((high, value) => value > high ? value : high);
+        : window
+              .map((entry) => entry.value)
+              .reduce((high, value) => value > high ? value : high);
   }
 
   List<TuningDose> _correctionDoses() => [

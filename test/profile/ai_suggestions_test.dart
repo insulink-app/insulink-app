@@ -7,7 +7,9 @@ import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_request.dart';
 import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 
@@ -59,20 +61,23 @@ void main() {
     ).toJson();
   }
 
-  test('the body carries settings, per-block stats and the suggestions', () async {
-    final json = await body();
-    final settings = json['settings']! as Map;
-    expect(json['locale'], 'en');
-    expect((settings['carb_ratio'] as List).length, 24);
-    expect((settings['basal'] as List).length, 24);
-    expect(settings['insulin_duration_h'], 4);
-    final stats = json['stats']! as Map;
-    expect(stats.keys, ['night', 'morning', 'midday', 'evening']);
-    expect((stats['night'] as Map)['tbr'], 100.0);
-    expect((stats['midday'] as Map)['tir'], 100.0);
-    expect(((stats['morning'] as Map)['samples'] as Map)['meals'], 1);
-    expect((json['deterministic']! as Map).keys, ['basal', 'factors']);
-  });
+  test(
+    'the body carries settings, per-block stats and the suggestions',
+    () async {
+      final json = await body();
+      final settings = json['settings']! as Map;
+      expect(json['locale'], 'en');
+      expect((settings['carb_ratio'] as List).length, 24);
+      expect((settings['basal'] as List).length, 24);
+      expect(settings['insulin_duration_h'], 4);
+      final stats = json['stats']! as Map;
+      expect(stats.keys, ['night', 'morning', 'midday', 'evening']);
+      expect((stats['night'] as Map)['tbr'], 100.0);
+      expect((stats['midday'] as Map)['tir'], 100.0);
+      expect(((stats['morning'] as Map)['samples'] as Map)['meals'], 1);
+      expect((json['deterministic']! as Map).keys, ['basal', 'factors']);
+    },
+  );
 
   test('the client reads the reply into advisory suggestions', () async {
     installSecureStorageMock()['authentication_token'] = 'token';
@@ -92,11 +97,9 @@ void main() {
       },
     });
     final outcome = await http.run(
-      () => const HttpAiSuggestionClient().ask(
-        null,
-        {'locale': 'en'},
-        abortTrigger: Future<void>.delayed(const Duration(minutes: 5)),
-      ),
+      () => const HttpAiSuggestionClient().ask(null, {
+        'locale': 'en',
+      }, abortTrigger: Future<void>.delayed(const Duration(minutes: 5))),
     );
     expect(outcome.failure, isNull);
     expect(outcome.reply!.summary, 'Mornings run high.');
@@ -107,22 +110,79 @@ void main() {
     expect(http.lastTo('/settings/ai_suggestions'), {'locale': 'en'});
   });
 
-  test('a refused request is a failure, not an empty answer', () async {
+  Future<AiSuggestionFailure?> refusedWith(int code) async {
     installSecureStorageMock()['authentication_token'] = 'token';
     final http = FakeHttp({
       '/settings/ai_suggestions': {
         'success': false,
-        'error': {'code': 1700},
+        'error': {'code': code},
       },
     });
     final outcome = await http.run(
-      () => const HttpAiSuggestionClient().ask(
-        null,
-        {'locale': 'en'},
-        abortTrigger: Future<void>.delayed(const Duration(minutes: 5)),
-      ),
+      () => const HttpAiSuggestionClient().ask(null, {
+        'locale': 'en',
+      }, abortTrigger: Future<void>.delayed(const Duration(minutes: 5))),
     );
     expect(outcome.reply, isNull);
-    expect(outcome.failure, AiSuggestionFailure.unavailable);
+    return outcome.failure;
+  }
+
+  test('each api error code has its own failure', () async {
+    expect(await refusedWith(1700), AiSuggestionFailure.invalid);
+    expect(await refusedWith(1701), AiSuggestionFailure.unavailable);
+    expect(await refusedWith(1702), AiSuggestionFailure.limit);
+  });
+
+  group('checked against the settings in use', () {
+    final check = AiSuggestionCheck(
+      bolus: ProfileBolusState(
+        correctionSchedule: FactorSchedule.flat(40),
+        carbSchedule: FactorSchedule.flat(12),
+        maxBolus: 10,
+        insulinDurationH: 4,
+      ),
+      basal: ProfileBasalState([BasalProfile.initial('Standard')], 0),
+    );
+    AiSuggestion carb(Object current, Object proposed) =>
+        AiSuggestion.fromJson({
+          'setting': 'carb_ratio',
+          'block': 'morning',
+          'current': current,
+          'proposed': proposed,
+          'reason': 'x',
+        });
+
+    test('a proposal within reach is shown as it came', () {
+      final checked = check.check(carb(12, 11));
+      expect(checked.current, '12');
+      expect(checked.proposed, '11');
+      expect(checked.noteKey, isNull);
+    });
+
+    test('a far proposal is held to 20 percent of the real value', () {
+      final checked = check.check(carb(12, 6));
+      expect(checked.proposed, '9.6');
+      expect(checked.noteKey, contains('limited'));
+    });
+
+    test('a misread current drops the number and shows the real one', () {
+      final checked = check.check(carb(20, 16));
+      expect(checked.current, '12');
+      expect(checked.proposed, isNull);
+      expect(checked.noteKey, contains('mismatch'));
+    });
+
+    test('a target suggestion keeps only its reason', () {
+      final checked = check.check(
+        AiSuggestion.fromJson({
+          'setting': 'target',
+          'current': '70 to 180',
+          'proposed': '80 to 160',
+          'reason': 'x',
+        }),
+      );
+      expect(checked.current, isEmpty);
+      expect(checked.proposed, isNull);
+    });
   });
 }

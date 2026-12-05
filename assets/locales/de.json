@@ -1706,8 +1706,9 @@
         "disclaimer": "KI-Vorschläge können falsch sein. Es wurde nichts geändert. Prüfe jede Änderung selbst und besprich sie mit deinem Diabetesteam.",
         "error": {
           "timeout": "Keine Antwort rechtzeitig. Prüfe die Verbindung und versuche es später erneut.",
-          "limit": "Das Limit des Servers für KI-Anfragen ist erreicht. Versuche es morgen erneut.",
-          "unavailable": "Der Server konnte gerade keine Vorschläge vom Modell bekommen."
+          "limit": "Die KI-Anfragen für heute sind aufgebraucht (fünf pro Tag). Versuche es morgen erneut.",
+          "unavailable": "Der Server konnte gerade keine Vorschläge vom Modell bekommen.",
+          "invalid": "Der Server hat die Anfrage als ungültig oder zu groß abgelehnt."
         },
         "setting": {
           "basal": "Basalprofil",
@@ -1715,6 +1716,10 @@
           "correction_factor": "Korrekturfaktor",
           "target": "Zielbereich",
           "other": "Sonstiges"
+        },
+        "note": {
+          "mismatch": "Das Modell hat deinen aktuellen Wert falsch gelesen, daher wird seine Zahl nicht gezeigt. Die Begründung kann trotzdem helfen.",
+          "limited": "Auf höchstens 20 % Abstand zu deinem aktuellen Wert begrenzt."
         }
       }
     },

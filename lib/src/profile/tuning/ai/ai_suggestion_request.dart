@@ -57,15 +57,16 @@ class AiSuggestionRequest {
     'insulin_duration_h': bolus.insulinDurationH,
   };
 
-  List<TuningDose> _doses() => TuningDoseFinder(
-    model: TuningModel(insulinDuration: bolus.insulinDuration),
-  ).find(
-    from: sources.from,
-    to: sources.now,
-    meals: sources.meals,
-    glucoseAt: sources.glucoseAt,
-    automationExcessAt: sources.automationExcessAt,
-  );
+  List<TuningDose> _doses() =>
+      TuningDoseFinder(
+        model: TuningModel(insulinDuration: bolus.insulinDuration),
+      ).find(
+        from: sources.from,
+        to: sources.now,
+        meals: sources.meals,
+        glucoseAt: sources.glucoseAt,
+        automationExcessAt: sources.automationExcessAt,
+      );
 
   Map<String, Object> _deterministic() => {
     'basal': [

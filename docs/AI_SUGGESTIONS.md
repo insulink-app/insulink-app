@@ -34,14 +34,23 @@ names, photos or identities.
 `setting` one of `basal`, `carb_ratio`, `correction_factor`, `target`, `other`.
 Values may be numbers or text.
 
+## Checking the answer
+
+The api (insulink-api `docs/SETTINGS_AI_SUGGESTIONS.md`) holds `proposed` to 20 %
+of the `current` the MODEL reported; it cannot recompute the value in use. So
+`AiSuggestionCheck` does: for `basal`, `carb_ratio` and `correction_factor` it
+averages the schedule over the suggestion's block (the whole day without one).
+A `current` more than 5 % off that loses its number and the card shows the real
+value with a note; otherwise the proposal is held to 20 % of the real value,
+with a note when that cut it. `target` and `other` keep only their reason.
+
 ## Waiting and failing
 
 The model runs up to two minutes; the client waits 150 s
 (`HttpAiSuggestionClient.timeout`). A progress bar counts the seconds and the
-run can be cancelled (the request's abort trigger). No reply is "timeout", HTTP
-429 is "limit", anything else without `success` is "unavailable", each with its
-own message. The api's error codes for this endpoint are not fixed yet; align
-`AiSuggestionFailure` once they are.
+run can be cancelled (the request's abort trigger). No reply is "timeout"; the
+api's codes map to `invalid` (1700, bad or over 256 KB), `unavailable` (1701)
+and `limit` (1702, five per user per 24 h), each with its own message.
 
 ## Tests
 

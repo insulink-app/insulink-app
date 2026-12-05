@@ -11,6 +11,9 @@ enum AiSuggestionFailure {
   /// The server's usage limit refused the request.
   limit,
 
+  /// The server refused the request as invalid or too large.
+  invalid,
+
   /// The server answered without suggestions (model unavailable, bad reply).
   unavailable;
 
@@ -43,8 +46,12 @@ class HttpAiSuggestionClient extends AiSuggestionClient {
   /// estimate, plus the proxy's margin.
   static const timeout = Duration(seconds: 150);
 
-  /// HTTP status of a refused request once the usage limit is reached.
-  static const _tooManyRequests = 429;
+  /// The api's error codes for this endpoint.
+  static const _failures = {
+    1700: AiSuggestionFailure.invalid,
+    1701: AiSuggestionFailure.unavailable,
+    1702: AiSuggestionFailure.limit,
+  };
 
   @override
   Future<AiSuggestionOutcome> ask(
@@ -61,8 +68,9 @@ class HttpAiSuggestionClient extends AiSuggestionClient {
     if (response == null) {
       return (reply: null, failure: AiSuggestionFailure.timeout);
     }
-    if (response.statusCode == _tooManyRequests) {
-      return (reply: null, failure: AiSuggestionFailure.limit);
+    final refused = _failures[response.apiErrorCode];
+    if (refused != null) {
+      return (reply: null, failure: refused);
     }
     final json = response.jsonObject;
     if (json == null || !response.isApiSuccess) {

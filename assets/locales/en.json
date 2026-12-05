@@ -1706,8 +1706,9 @@
         "disclaimer": "AI suggestions can be wrong. Nothing was changed. Check every change yourself and discuss it with your diabetes team.",
         "error": {
           "timeout": "No answer in time. Check the connection and try again later.",
-          "limit": "The server's limit for AI requests is reached. Try again tomorrow.",
-          "unavailable": "The server could not get suggestions from the model right now."
+          "limit": "You have used today's AI requests (five per day). Try again tomorrow.",
+          "unavailable": "The server could not get suggestions from the model right now.",
+          "invalid": "The server refused the request as invalid or too large."
         },
         "setting": {
           "basal": "Basal profile",
@@ -1715,6 +1716,10 @@
           "correction_factor": "Correction factor",
           "target": "Target range",
           "other": "Other"
+        },
+        "note": {
+          "mismatch": "The model misread your current value, so its number is not shown. The reason may still help.",
+          "limited": "Held to at most 20 % away from your current value."
         }
       }
     },
