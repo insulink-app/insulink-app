@@ -300,6 +300,9 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
 - Advisory pre-warning id `104`, channel `insulink_alarm_advisory` (silent,
   DnD-bypassing like the glucose alarms, own tone `alarm_advisory.wav`).
 - Missing-meal-bolus warning id `107`, plain warning channel (below).
+- Sleep summary id `120`, channel `insulink_sleep_summary` (low importance, no
+  sound, no vibration), once per night; a tap opens the sleep page
+  (`SleepNotificationTap`). Details: `docs/SLEEP_IMPORT.md`.
 - Advisory outcome id `105`, same channel, no action of its own. Its own id so
   the report on an accepted countermeasure does not replace an advisory that is
   still relevant.

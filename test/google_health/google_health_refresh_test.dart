@@ -1,31 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/google_health/google_health_handoff.dart';
 import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/google_health/google_health_models.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
 
-/// Stands in for the Health Connect reader: hands out [reply], or throws when
-/// [failure] is set, and counts how often it was asked.
-class _ScriptedImporter implements GoogleHealthImporter {
-  _ScriptedImporter({this.reply, this.failure});
-
-  final GoogleHealthImport? reply;
-  final Object? failure;
-  int reads = 0;
-
-  @override
-  Future<GoogleHealthImport> import() async {
-    reads++;
-    if (failure != null) {
-      throw failure!;
-    }
-    return reply!;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'scripted_importer.dart';
 
 const _night = GoogleHealthDay(
   dateKey: '2026-12-04',
@@ -44,7 +25,7 @@ void main() {
   });
 
   test('a background refresh reads nothing and stamps no throttle', () async {
-    final importer = _ScriptedImporter(
+    final importer = ScriptedImporter(
       reply: const GoogleHealthImport(GoogleHealthImportResult.success),
     );
     final state = GoogleHealthState(true, [], null, null, importer: importer);
@@ -60,14 +41,14 @@ void main() {
   });
 
   test('a failed import does not leave the state busy', () async {
-    final importer = _ScriptedImporter(failure: StateError('channel down'));
+    final importer = ScriptedImporter(failure: StateError('channel down'));
     final state = GoogleHealthState(true, [], null, null, importer: importer);
     await expectLater(state.refreshIfConnected(force: true), throwsStateError);
     expect(state.busy, isFalse);
   });
 
   test('a read without sleep keeps the stored night', () async {
-    final importer = _ScriptedImporter(
+    final importer = ScriptedImporter(
       reply: const GoogleHealthImport(
         GoogleHealthImportResult.success,
         days: [GoogleHealthDay(dateKey: '2026-12-04', restingHr: 58)],
@@ -83,6 +64,26 @@ void main() {
     expect(await state.refreshIfConnected(force: true), isTrue);
     expect(state.archive.single.restingHr, 58);
     expect(state.archive.single.sleepMinutes, 420);
+  });
+
+  test('a refresh adopts what the service imported', () async {
+    await const GoogleHealthHandoff().addToInbox(const [_night]);
+    final importer = ScriptedImporter(
+      reply: const GoogleHealthImport(GoogleHealthImportResult.success),
+    );
+    final state = GoogleHealthState(true, [], null, null, importer: importer);
+    await state.refreshIfConnected();
+    expect(state.archive.single.sleepMinutes, 420);
+    expect(await const GoogleHealthHandoff().inbox(), isEmpty);
+  });
+
+  test('a withdrawn permission is reported, not swallowed', () async {
+    final importer = ScriptedImporter(
+      reply: const GoogleHealthImport(GoogleHealthImportResult.denied),
+    );
+    final state = GoogleHealthState(true, [], null, null, importer: importer);
+    expect(await state.refreshIfConnected(force: true), isFalse);
+    expect(state.connectFailure, GoogleHealthImportResult.denied);
   });
 
   test('the account pull does not overwrite a local night', () async {

@@ -88,6 +88,18 @@ class GoogleHealthImporter {
     );
   }
 
+  /// Whether Health Connect offers background reads but this app does not hold
+  /// them. False where the feature does not exist: nothing to ask for there.
+  Future<bool> backgroundReadsMissing() async {
+    try {
+      return await _health.isHealthDataInBackgroundAvailable() &&
+          !await _health.isHealthDataInBackgroundAuthorized();
+    } catch (error) {
+      debugPrint('[gh-import] background access check failed: $error');
+      return false;
+    }
+  }
+
   // Per-day last numeric value of an instantaneous type (resting HR, breaths).
   Future<Map<String, int>> _dailyLast(
     HealthDataType type,

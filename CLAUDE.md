@@ -728,9 +728,9 @@ the widget cannot drift away from the app on what is in range.
   setting behind them, the app lock, and why a prompt the system cancels is not a
   refusal.
 - `docs/ALARMS.md` — alarm/notification design (audio stream, DnD ordering, ids).
-- `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: when it runs, why
-  the archive merges per metric, and why a pulled account copy never overwrites
-  a local night.
+- `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: the UI's and the
+  service's import, the inbox the service hands its read over in, why the
+  archive merges per metric, the upload retry, and the morning sleep summary.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.
