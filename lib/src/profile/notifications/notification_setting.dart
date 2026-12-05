@@ -35,6 +35,13 @@ class NotificationSetting {
     'training_detected_alert',
     'profile.training.description',
   );
+
+  /// The weekly note that the settings suggestions found something to change
+  /// (`docs/SETTINGS_SUGGESTIONS.md`).
+  static const settingsSuggestions = NotificationSetting(
+    'settings_suggestions_alert',
+    'profile.suggestions.notification',
+  );
   static const advisory = NotificationSetting(
     'predictive_advisory_alert',
     'profile.advisory.description',

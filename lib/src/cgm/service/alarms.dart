@@ -11,6 +11,7 @@ import '../../google_health/band/band_vibration_pattern.dart';
 import '../../profile/night/night_mode.dart';
 import '../../injection/insulin_on_board.dart';
 import '../../injection/pending_meal_bolus.dart';
+import '../../profile/tuning/settings_suggestions_tap.dart';
 import '../../localization/service_strings.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../pump/pod_store.dart';
@@ -87,6 +88,10 @@ void serviceNotificationAction(NotificationResponse response) {
   // of deciding on it. Android launches the app; the UI picks this up.
   if (actionId == null && response.id == G7AlarmManager.trainingDetectedId) {
     DetectedTrainingTap.record(response.payload);
+    return;
+  }
+  if (SettingsSuggestionsTap.matches(response)) {
+    SettingsSuggestionsTap.requested.value = true;
     return;
   }
   trainingNotificationAction(response);

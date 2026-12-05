@@ -12,6 +12,7 @@ import '../../google_health/google_health_importer.dart';
 import '../../google_health/intraday_pulse_store.dart';
 import '../../google_health/pulse_sync.dart';
 import '../../home_widget/home_widget_glucose.dart';
+import '../../profile/tuning/settings_check_reminder.dart';
 import '../../profile/battery/profile_battery_state.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../profile/notifications/profile_live_notification_state.dart';
@@ -462,8 +463,25 @@ class CgmTaskHandler extends TaskHandler {
     // before the warning for that meal is looked at.
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
     unawaited(_watchBandBattery());
+    unawaited(_checkSettingsWeekly());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
+  }
+
+  /// The weekly settings suggestions check ([SettingsCheckReminder]). Its
+  /// arithmetic walks a month of data, so a failure is logged and the next week
+  /// tries again rather than taking the tick with it.
+  Future<void> _checkSettingsWeekly() async {
+    final store = _store;
+    final notifications = _notifications;
+    if (store == null || notifications == null) {
+      return;
+    }
+    try {
+      await const SettingsCheckReminder().tick(store, notifications);
+    } catch (error) {
+      _log('settings check failed: $error');
+    }
   }
 
   /// The Fitbit Air's hourly battery read and its low warning. Stands down with

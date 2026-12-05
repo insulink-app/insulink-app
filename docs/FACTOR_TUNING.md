@@ -18,6 +18,14 @@ unit of evidence: an hour there, the window after a logged dose here.
 
 > Not a medical device, and not a prescription.
 
+## Per stretch of the day
+
+The correction factor and the carb ratio are suggested per `DayPeriod` (night,
+morning, midday, evening) by `FactorCheck`, each from the windows whose dose fell
+in that stretch, with a whole-day row only when no stretch has enough. The
+insulin duration stays one whole-day setting. Details:
+`docs/SETTINGS_SUGGESTIONS.md`.
+
 ## What counts as evidence
 
 A window is not required to be quiet, it is required to be **measured**. What

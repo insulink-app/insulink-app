@@ -28,7 +28,7 @@ making it time-dependent is a larger change than the two dividing factors.
 | automation (`LoopLimits.load`) | now, re-read every cycle |
 | carbs on board for the loop (`CarbsOnBoard.coverUnits`) | each meal's own time, the factor its bolus was sized with |
 | basal suggestion (`BasalSuggestion`) | the hour being judged |
-| factor suggestion (`FactorTuningCard`) | the daily average; adopting scales the whole schedule (see below) |
+| factor suggestion (`FactorCheck`) | the average over each stretch of the day; adopting scales those hours (see below, and `docs/SETTINGS_SUGGESTIONS.md`) |
 
 ## Storage and sync
 

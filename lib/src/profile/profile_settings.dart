@@ -83,6 +83,8 @@ class ProfileSettings {
       "sensor_expiry_alert": "${await NotificationSetting.expiry.load()}",
       "sensor_halftime_alert": "${await NotificationSetting.halftime.load()}",
       "training_detected_alert": "${await NotificationSetting.training.load()}",
+      NotificationSetting.settingsSuggestions.storageKey:
+          "${await NotificationSetting.settingsSuggestions.load()}",
       // Pod warnings: each toggle plus the number it fires at.
       "pod_expiry_alert": "${await NotificationSetting.podExpiry.load()}",
       "pod_expiry_hours": "${await NotificationThreshold.podExpiry.load()}",

@@ -27,6 +27,7 @@ import 'package:insulink/src/profile/silent/profile_silent_selection.dart';
 import 'package:insulink/src/profile/theme/profile_theme_selection.dart';
 import 'package:insulink/src/profile/tuning/basal_tuning_card.dart';
 import 'package:insulink/src/profile/tuning/factor_tuning_card.dart';
+import 'package:insulink/src/profile/tuning/settings_suggestions_section.dart';
 import 'package:insulink/src/pump/loop/loop_micro_bolus_section.dart';
 import 'package:insulink/src/pump/loop/loop_settings.dart';
 import 'package:insulink/src/sport/activity/sport_goals_editor.dart';
@@ -63,6 +64,7 @@ class ProfileTopicCatalog {
   /// bar ([ProfileTopicPage.infoKey]).
   static const _infoKeys = {
     'profile.loop': 'profile.loop.description',
+    'profile.suggestions': 'profile.suggestions.description',
     'profile.activity_mode': 'profile.activity_mode.description',
     'profile.night': 'profile.night.description',
     'profile.body': 'profile.body.note',
@@ -102,6 +104,12 @@ class ProfileTopicCatalog {
         SizedBox(height: 20),
         BasalTuningCard(),
       ],
+    ),
+    (
+      titleKey: 'profile.suggestions',
+      icon: PhosphorIconsBold.lightbulb,
+      searchKey: 'profile.search.suggestions',
+      children: () => const [SettingsSuggestionsSection()],
     ),
     (
       titleKey: 'profile.loop',

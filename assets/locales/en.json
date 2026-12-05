@@ -1438,7 +1438,8 @@
       "share": "share link family parents partner access follower glucose show",
       "activity_mode": "sport activity mode training endurance strength weights running cycling walking routine workout basal target",
       "appearance": "language german english flag theme appearance light dark color mode display",
-      "night": "night night mode sleep pulse band vibration partner"
+      "night": "night night mode sleep pulse band vibration partner",
+      "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend"
     },
     "prediction": {
       "_": "Prediction",
@@ -1537,7 +1538,13 @@
         },
         "samples_inferred": "inferred across # meals, not measured directly"
       },
-      "since_change": "Your basal schedule changed recently. The suggestion only uses hours the running schedule actually ran, so it needs a few days under it before it can say anything."
+      "since_change": "Your basal schedule changed recently. The suggestion only uses hours the running schedule actually ran, so it needs a few days under it before it can say anything.",
+      "period": {
+        "night": "Night, 00:00 to 06:00",
+        "morning": "Morning, 06:00 to 11:00",
+        "midday": "Midday, 11:00 to 17:00",
+        "evening": "Evening, 17:00 to 24:00"
+      }
     },
     "share": {
       "_": "Share glucose",
@@ -1658,6 +1665,12 @@
         "asleep": "Detected right now: night",
         "awake": "Detected right now: awake"
       }
+    },
+    "suggestions": {
+      "_": "Settings suggestions",
+      "description": "Reads the last 30 days of glucose, meals and doses and suggests your basal profile per hour and your correction factor and carb ratio per time of day. Nothing is changed until you adopt a suggestion yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
+      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
+      "notification": "Weekly note when there are new suggestions"
     }
   },
   "injection": {
@@ -1968,6 +1981,16 @@
       "protein": "Protein",
       "fat": "Fat",
       "kcal": "Energy"
+    }
+  },
+  "settings_suggestions": {
+    "notification": {
+      "title": "New settings suggestions",
+      "body": "The last 30 days suggest changes to your basal profile or bolus factors. Tap to review them."
+    },
+    "channel": {
+      "name": "Settings suggestions",
+      "desc": "Weekly note when the analysis has new suggestions for your settings"
     }
   }
 }

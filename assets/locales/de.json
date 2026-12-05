@@ -1438,7 +1438,8 @@
       "share": "teilen link freigabe familie eltern partner zugriff follower blutzucker zeigen",
       "activity_mode": "sport sportmodus training ausdauer kraft kraftsport laufen radfahren gehen routine workout basal zielwert",
       "appearance": "sprache deutsch englisch flagge design darstellung hell dunkel farbe modus erscheinungsbild",
-      "night": "nacht nachtmodus schlaf puls armband vibration partner"
+      "night": "nacht nachtmodus schlaf puls armband vibration partner",
+      "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung"
     },
     "prediction": {
       "_": "Vorhersage",
@@ -1537,7 +1538,13 @@
         },
         "samples_inferred": "aus # Mahlzeiten erschlossen, nicht direkt gemessen"
       },
-      "since_change": "Dein Basalprofil wurde kürzlich geändert. Der Vorschlag rechnet nur mit Stunden, in denen das laufende Profil auch lief, er braucht also erst ein paar Tage damit."
+      "since_change": "Dein Basalprofil wurde kürzlich geändert. Der Vorschlag rechnet nur mit Stunden, in denen das laufende Profil auch lief, er braucht also erst ein paar Tage damit.",
+      "period": {
+        "night": "Nacht, 00:00 bis 06:00",
+        "morning": "Morgen, 06:00 bis 11:00",
+        "midday": "Mittag, 11:00 bis 17:00",
+        "evening": "Abend, 17:00 bis 24:00"
+      }
     },
     "share": {
       "_": "Blutzucker teilen",
@@ -1658,6 +1665,12 @@
         "asleep": "Gerade erkannt: Nacht",
         "awake": "Gerade erkannt: wach"
       }
+    },
+    "suggestions": {
+      "_": "Einstellungsvorschläge",
+      "description": "Liest Glukose, Mahlzeiten und Dosen der letzten 30 Tage und schlägt dein Basalprofil pro Stunde sowie Korrekturfaktor und Mahlzeitenfaktor pro Tageszeit vor. Nichts ändert sich, bis du einen Vorschlag selbst übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
+      "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
+      "notification": "Wöchentlicher Hinweis bei neuen Vorschlägen"
     }
   },
   "injection": {
@@ -1968,6 +1981,16 @@
       "protein": "Eiweiß",
       "fat": "Fett",
       "kcal": "Energie"
+    }
+  },
+  "settings_suggestions": {
+    "notification": {
+      "title": "Neue Einstellungsvorschläge",
+      "body": "Die letzten 30 Tage legen Änderungen an deinem Basalprofil oder deinen Bolusfaktoren nahe. Zum Ansehen tippen."
+    },
+    "channel": {
+      "name": "Einstellungsvorschläge",
+      "desc": "Wöchentlicher Hinweis, wenn die Analyse neue Vorschläge für deine Einstellungen hat"
     }
   }
 }
