@@ -48,15 +48,31 @@ class NutritionSync {
     _timers[key]?.cancel();
     _unsent.add(key);
     unawaited(_ledger.mark(_ledgerKey(key)));
-    _timers[key] = Timer(const Duration(seconds: 3), () async {
-      try {
-        if (await send()) {
+    late final Timer timer;
+    timer = Timer(const Duration(seconds: 3), () => _send(key, send, timer));
+    _timers[key] = timer;
+  }
+
+  /// Sends one armed push and then releases its guard and ledger mark, but only
+  /// while no newer push of [key] has been armed in the meantime. A change made
+  /// while this POST was on its way is not in it: releasing then let a pull
+  /// replace that change with the account's older copy before its own push.
+  Future<void> _send(
+    String key,
+    Future<bool> Function() send,
+    Timer timer,
+  ) async {
+    var accepted = false;
+    try {
+      accepted = await send();
+    } finally {
+      if (identical(_timers[key], timer)) {
+        _unsent.remove(key);
+        if (accepted) {
           await _ledger.clear(_ledgerKey(key));
         }
-      } finally {
-        _unsent.remove(key);
       }
-    });
+    }
   }
 
   String _ledgerKey(String collection) => 'nutrition.$collection';
@@ -149,6 +165,10 @@ class NutritionSync {
     return body[key] as List<dynamic>;
   }
 
+  /// Meals merge by [Meal.logKey], not by their whole JSON: a meal edited since
+  /// its last confirmed push (the bolus the pod confirmed afterwards, corrected
+  /// photo nutrients) no longer matched its own older copy on the account, so
+  /// the merge kept both and pushed the doubled meal back up.
   Future<void> _pullMeals(BuildContext? context) async {
     final list = await _fetch(
       context,
@@ -164,7 +184,7 @@ class NutritionSync {
       remote: [for (final item in list) Meal.fromJson((item as Map).cast())],
       local: _mealStore.loadMeals,
       save: _mealStore.saveMeals,
-      keyOf: (meal) => jsonEncode(meal.toJson()),
+      keyOf: (meal) => meal.logKey,
     );
     if (merged) {
       pushMeals();

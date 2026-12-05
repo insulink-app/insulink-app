@@ -36,6 +36,32 @@ reverted the change. Every collection push now marks `sync_dirty.<collection>`
 on disk and clears it only when the account answers `success`. A pull of a
 marked collection merges (local wins on the same key) and pushes the union.
 
+The key has to be the item's identity, never its whole content: trainings and
+inventory merge by id, meals by `Meal.logKey` (the millisecond they were
+logged). Meals used to merge by their full JSON, so a meal edited since its last
+confirmed push (the bolus the pod confirmed after logging, corrected photo
+nutrients) did not match its own older copy on the account. Both were kept and
+the doubled meal, carbs and insulin included, went back up
+(`test/nutrition/meal_pull_merge_test.dart`).
+
+Two more ways a meal change went missing:
+
+- A change made while the previous push of the same collection was still on
+  its way is not in that push. When that push was answered, it released the
+  guard and cleared the ledger mark that the newer change had set, so a pull
+  in the next three seconds replaced the change with the account's older copy.
+  `NutritionSync` now releases only when no newer push was armed since
+  (`test/nutrition/meal_push_guard_test.dart`).
+- The service isolate appends meals straight to the store (a bolus from a
+  notification, split bolus parts), while the UI's `MealState` saved its whole
+  in-memory list on every change and wrote over them. `MealState` now takes in
+  the meals the store has and it lacks before each change
+  (`test/nutrition/meal_state_service_write_test.dart`).
+
+The meal log keeps only the newest 200 meals on the phone; the account keeps
+the older ones, because a meal sync replaces only the span from the oldest
+pushed meal on (insulink-api `docs/REPLACE_ALL_SYNC.md`).
+
 Known cost: an item deleted while offline comes back once on that merge.
 
 ## Glucose uploads (`GlucoseBacklog`)
