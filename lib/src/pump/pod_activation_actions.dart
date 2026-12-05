@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
-import 'package:insulink/src/pump/pod_activation_page.dart';
 import 'package:insulink/src/pump/pod_activation_exit.dart';
+import 'package:insulink/src/pump/pod_activation_start.dart';
 import 'package:insulink/src/pump/pod_basal_adapter.dart';
 import 'package:insulink/src/pump/protocol/pod_activation_state.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:provider/provider.dart';
 import 'package:insulink/src/base/button_loader.dart';
 
 /// The buttons at the foot of the wizard, one set per stage.
@@ -39,9 +38,7 @@ class PodActivationActions extends StatelessWidget {
       PodActivationStage.attachPod => _primary(
         labelKey: 'pump.activate.attached',
         icon: PhosphorIconsBold.fingerprint,
-        onPressed: basal.isProgrammable
-            ? () => _confirmThenStart(context)
-            : null,
+        onPressed: basal.isProgrammable ? () => _start.run(context) : null,
       ),
       PodActivationStage.running => _primary(
         labelKey: 'pump.activate.done',
@@ -84,7 +81,7 @@ class PodActivationActions extends StatelessWidget {
         _primary(
           labelKey: 'pump.activate.retry',
           icon: PhosphorIconsBold.arrowsClockwise,
-          onPressed: _retry,
+          onPressed: () => _retry(context),
         ),
         const SizedBox(height: 10),
         DangerActionButton(
@@ -96,28 +93,18 @@ class PodActivationActions extends StatelessWidget {
     );
   }
 
-  /// Asks for the fingerprint FIRST, then starts.
-  ///
-  /// The other way round is what the protocol wants — the confirmation belongs
-  /// immediately before the command — but it left the user waiting through a
-  /// scan, a handshake and two programming commands before the prompt appeared.
-  /// [CannulaConfirmation] bridges the two: asked here, spent there, single use.
-  Future<void> _confirmThenStart(BuildContext context) async {
-    final confirmation = context.read<CannulaConfirmation>();
-    final started = controller.startDelivery;
-    if (await confirmation.ask()) {
-      await started(basal.program);
-      return;
-    }
-    controller.reportCannulaDeclined();
-  }
+  PodActivationStart get _start =>
+      PodActivationStart(controller: controller, basal: basal);
 
-  void _retry() {
+  /// Retries the phase that failed. Phase two goes through the same start as
+  /// the attach button, so it asks for the fingerprint itself instead of
+  /// answering the retry with a "not confirmed" notice.
+  void _retry(BuildContext context) {
     if (controller.storedStep.isBefore(PodActivationStep.primed)) {
       controller.primePod();
       return;
     }
-    controller.startDelivery(basal.program);
+    _start.run(context);
   }
 
   Widget _primary({
