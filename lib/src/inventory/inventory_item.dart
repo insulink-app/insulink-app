@@ -163,6 +163,13 @@ class InventoryItem {
     return upcoming.isEmpty ? null : upcoming.first;
   }
 
+  /// Whether a planned delivery's day has come, so it waits to be confirmed:
+  /// the forecasts ignore it from then on, and its units only count once
+  /// confirmed ([withDeliveryReceived]).
+  bool hasDueDelivery(DateTime now) => deliveries.any(
+    (delivery) => delivery.atEpochMs <= now.millisecondsSinceEpoch,
+  );
+
   /// Projected stock the instant BEFORE [target] — consumption subtracted and
   /// every delivery strictly before [target] added, but not one landing on it.
   double projectedStockBefore(DateTime now, DateTime target) {

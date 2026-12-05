@@ -872,6 +872,8 @@
     "add_delivery": "Add delivery",
     "remove_delivery": "Remove delivery",
     "confirm_delivery": "Confirm delivery",
+    "delivery_due": "Due, confirm on arrival",
+    "delivery_due_hint": "Delivery due. Tap to confirm it.",
     "confirm": "Confirm",
     "delete": "Delete item",
     "runs_out_never": "Lasts indefinitely",

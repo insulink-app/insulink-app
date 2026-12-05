@@ -22,12 +22,15 @@ void main() {
     expect(early, isNot(late));
   });
 
-  test('a confirmed delivery adds its planned quantity and leaves the plan', () {
-    final received = pods().withDeliveryReceived(early, 10, now);
+  test(
+    'a confirmed delivery adds its planned quantity and leaves the plan',
+    () {
+      final received = pods().withDeliveryReceived(early, 10, now);
 
-    expect(received.stock, 13);
-    expect(received.deliveries, [late]);
-  });
+      expect(received.stock, 13);
+      expect(received.deliveries, [late]);
+    },
+  );
 
   test('a confirmed delivery takes a changed quantity', () {
     final received = pods().withDeliveryReceived(early, 7, now);
@@ -52,6 +55,18 @@ void main() {
 
     expect(received.anchorMs, now.millisecondsSinceEpoch);
     expect(received.withTimeDecay(now).stock, 10);
+  });
+
+  test('a delivery whose day has come is due until confirmed', () {
+    expect(pods().hasDueDelivery(now), isTrue);
+    expect(
+      pods().hasDueDelivery(DateTime.fromMillisecondsSinceEpoch(500)),
+      isFalse,
+    );
+    final confirmed = pods()
+        .withDeliveryReceived(early, 10, now)
+        .withDeliveryReceived(late, 5, now);
+    expect(confirmed.hasDueDelivery(now), isFalse);
   });
 
   test('only one of two identical deliveries is confirmed', () {

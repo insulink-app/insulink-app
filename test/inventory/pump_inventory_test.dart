@@ -8,17 +8,16 @@ InventoryItem pod({
   int stock = 3,
   PumpBrand brand = PumpBrand.omnipodDash,
   String id = 'pods',
-}) =>
-    InventoryItem(
-      id: id,
-      name: 'Pods',
-      stock: stock,
-      baseStock: 10,
-      daysPerUnit: 3,
-      anchorMs: DateTime(2026, 3, 1).millisecondsSinceEpoch,
-      type: ItemType.pump,
-      pumpBrand: brand,
-    );
+}) => InventoryItem(
+  id: id,
+  name: 'Pods',
+  stock: stock,
+  baseStock: 10,
+  daysPerUnit: 3,
+  anchorMs: DateTime(2026, 3, 1).millisecondsSinceEpoch,
+  type: ItemType.pump,
+  pumpBrand: brand,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
