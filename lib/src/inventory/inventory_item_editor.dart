@@ -71,6 +71,34 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
     });
   }
 
+  /// Book [delivery] as arrived, with the quantity confirmed in a sheet
+  /// prefilled with the planned one. A stored item is updated and synced at
+  /// once; the form mirrors it (stock field raised, row gone), so a later save
+  /// keeps the result and an unsaved item picks it up on save.
+  Future<void> _confirmDelivery(Delivery delivery) async {
+    final quantity = await showNumberSheet(
+      context,
+      titleKey: 'inventory.confirm_delivery',
+      initial: delivery.quantity,
+      actionKey: 'inventory.confirm',
+    );
+    if (quantity == null || !mounted) {
+      return;
+    }
+    final existing = widget.existing;
+    if (existing != null) {
+      context.read<InventoryState>().confirmDelivery(
+        existing.id,
+        delivery,
+        quantity,
+      );
+    }
+    setState(() {
+      _deliveries.remove(delivery);
+      _stock.text = '${(int.tryParse(_stock.text) ?? 0) + quantity}';
+    });
+  }
+
   void _save() {
     final name = _name.text.trim();
     if (name.isEmpty) {
@@ -294,6 +322,7 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
             deliveries: _deliveries,
             onAdd: _editDelivery,
             onEdit: _editDelivery,
+            onConfirm: _confirmDelivery,
             onRemove: (delivery) =>
                 setState(() => _deliveries.remove(delivery)),
           ),
