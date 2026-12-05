@@ -41,7 +41,7 @@ class SensorPairingForm extends StatelessWidget {
   /// The fields for the selected sensor: the G7 pairing-code row + connect
   /// button, or the Libre 3 NFC activation fields.
   List<Widget> _pairingFields(BuildContext context) {
-    if (controller.sensorType == SensorType.abbottLibre3) {
+    if (controller.pairingType == SensorType.abbottLibre3) {
       return [Libre3PairingFields(controller: controller)];
     }
     return [_codeRow(context), const SizedBox(height: 12), _connectButton()];
@@ -106,7 +106,7 @@ class SensorPairingForm extends StatelessWidget {
 
   Widget _codeField(BuildContext context) {
     return TextField(
-      controller: controller.code,
+      controller: controller.pairingCodeField,
       decoration: InputDecoration(
         labelText: Locales.string(context, 'overview.pairing_code'),
         isDense: true,
@@ -136,13 +136,13 @@ class SensorPairingForm extends StatelessWidget {
   Future<void> _scan(BuildContext context) async {
     final code = await scanPairingCode(context);
     if (code != null) {
-      controller.code.text = code;
+      controller.pairingCodeField.text = code;
     }
   }
 
   Widget _connectButton() {
     return FilledButton.icon(
-      onPressed: controller.busy ? null : controller.start,
+      onPressed: controller.busy ? null : controller.connectPairing,
       icon: const Icon(PhosphorIconsBold.bluetooth, size: 20),
       label: LocaleText(
         controller.busy ? 'overview.connecting' : 'overview.connect',
