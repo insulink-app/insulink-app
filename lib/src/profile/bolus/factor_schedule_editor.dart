@@ -7,6 +7,7 @@ import 'package:insulink/src/profile/basal/basal_bar_chart.dart';
 import 'package:insulink/src/profile/basal/hour_value_stepper.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
+import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// Full-screen editor for one bolus factor's time-of-day schedule: the basal
@@ -105,10 +106,7 @@ class _FactorScheduleEditorState extends State<FactorScheduleEditor> {
           children: [
             LocaleText(
               'profile.bolus.schedule.hint',
-              style: TextStyle(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: InkText.label.copyWith(color: context.ink.muted),
             ),
             const SizedBox(height: 16),
             _chart(),
