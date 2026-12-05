@@ -350,13 +350,19 @@ transition no state machine can observe.
 
 The properties worth keeping:
 
-- **The binding is stated before anything is sent.** The first screen says that
-  activation ties the pod to this app for good, that the user's PDM will no longer
-  reach it, and that Insulink then becomes the only thing that can stop it.
-- **The basal profile is converted on the FIRST screen**, not when it is needed.
+- **The binding is stated before anything is sent.** The pump page says, right
+  above the "Activate pod" button, that activation ties the pod to this app for
+  good and that the user's PDM will no longer reach it, along with filling the pod
+  first and the fingerprint the cannula needs. That tap is the consent: the wizard
+  opens straight into finding and priming (`PodActivationPage._primeRightAway`).
+  The explanation screen with its "Find and prime pod" button now only appears
+  where an attempt cannot start by itself: after a stop before priming finished,
+  after a discard, or with a basal profile the pod cannot hold.
+- **The basal profile is converted before priming starts**, not when it is needed.
   `PodBasalAdapter` turns the app's 24 hourly rates into the pod's 48 half-hour
   slots (two identical slots per hour, no interpolation), and a profile the pod
-  cannot hold disables the start button then and there. Discovering it later would
+  cannot hold keeps the wizard from starting by itself and disables the start
+  button then and there. Discovering it later would
   mean throwing away a pod that had already been primed and bound.
 - **A retry resumes, it does not restart.** Every protocol step is written to the
   store before the next runs, so the two steps that deliver insulin — priming and
@@ -365,12 +371,15 @@ The properties worth keeping:
 - **Failure offers both ways out**: retry the same pod, or discard it. A failed
   activation often means the pod is scrap, and pretending otherwise with a silent
   retry loop would be worse.
-- **Only two taps consent to something, and nothing else asks.** "Find and prime
-  pod" consents to binding and filling the pod; "Pod is attached, continue" plus
-  the fingerprint consents to the cannula. Everything else advances by itself or
-  happens once: the wizard closes on its own once the pod runs (the pump page
-  behind it shows the pod, and a screen whose only button is "Done" told the user
-  nothing), staying only when a problem has to be read. The stop button stops
+- **Only two taps consent to something, and nothing else asks.** "Activate pod"
+  consents to binding and filling the pod; "Pod is attached, continue" plus the
+  fingerprint consents to the cannula. Everything else advances by itself:
+  priming shows a bar (`PodPrimingProgress`), indeterminate while the pod is
+  found and paired, then filling over the time the pod's own pulse count and rate
+  give (the pod reports nothing while it primes, so it is an estimate held at 95 %
+  until the pod confirms). "Pod is running" shows for three seconds and the wizard
+  then closes by itself (`PodActivationStart.doneScreenFor`), staying only when a
+  problem has to be read, such as a failed backup. The stop button stops
   without a second "are you sure", since stopping loses nothing; only the back
   arrow and back gesture still ask, because a swipe is easy to make by accident.
   A retry of phase two goes through the same start as the attach button

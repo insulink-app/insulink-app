@@ -83,8 +83,14 @@ class PodActivationController extends ChangeNotifier {
   String? _progressKey;
   int? _podUniqueId;
   PodSession? _session;
+  DateTime? _primingStartedAt;
 
   PodActivationStage get stage => _stage;
+
+  /// When the pod began its priming pulses in this run, or null. With the
+  /// pod's own pulse count and rate this is the only progress priming has: the
+  /// pod reports nothing until it is done.
+  DateTime? get primingStartedAt => _primingStartedAt;
 
   /// Why activation stopped, or null. Sticky until the next attempt.
   ///
@@ -482,6 +488,7 @@ class PodActivationController extends ChangeNotifier {
       podUniqueId: podUniqueId,
       onStep: (step) async {
         await store.saveActivationStep(step.name);
+        _markPrimingStart(step);
         _reportProgress(step.name);
       },
       confirmCannulaInsertion: confirmCannulaInsertion,
@@ -490,6 +497,12 @@ class PodActivationController extends ChangeNotifier {
       knownFacts: facts,
       startFromSequence: store.commandSequence,
     );
+  }
+
+  void _markPrimingStart(PodActivationStep step) {
+    if (step == PodActivationStep.priming) {
+      _primingStartedAt = DateTime.now();
+    }
   }
 
   /// Hands the pod command counter on to whatever talks to the pod next.

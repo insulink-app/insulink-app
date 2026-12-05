@@ -73,6 +73,19 @@ class _PodActivationPageState extends State<PodActivationPage> {
   void initState() {
     super.initState();
     WakelockPlus.enable();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _primeRightAway());
+  }
+
+  /// Starts finding and priming the pod as the wizard opens: the tap on
+  /// "Activate pod" is the consent, so there is no second page asking for it.
+  /// Not when the basal profile cannot be programmed, so the problem is shown
+  /// before a pod is bound, and not for a pod already primed.
+  void _primeRightAway() {
+    final controller = context.read<PodActivationController>();
+    if (controller.stage == PodActivationStage.explaining &&
+        _basal(context, listen: false).isProgrammable) {
+      controller.primePod();
+    }
   }
 
   @override
@@ -151,8 +164,10 @@ class _PodActivationPageState extends State<PodActivationPage> {
   ///
   /// Converted up front so a profile the pod cannot hold is reported on the very
   /// first screen, rather than after the pod has already been primed and bound.
-  PodBasalAdapter _basal(BuildContext context) =>
-      PodBasalAdapter(context.watch<ProfileBasalState>().active);
+  PodBasalAdapter _basal(BuildContext context, {bool listen = true}) =>
+      PodBasalAdapter(
+        Provider.of<ProfileBasalState>(context, listen: listen).active,
+      );
 }
 
 /// The fingerprint that releases the cannula, asked at the button and spent at

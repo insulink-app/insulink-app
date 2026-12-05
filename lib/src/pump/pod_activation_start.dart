@@ -28,10 +28,17 @@ class PodActivationStart {
       return;
     }
     await controller.startDelivery(basal.program);
+    if (!controller.finishedCleanly) {
+      return;
+    }
+    await Future<void>.delayed(doneScreenFor);
     if (context.mounted) {
       _closeWhenRunning(context);
     }
   }
+
+  /// How long "Pod is running" stays up before the wizard closes by itself.
+  static const doneScreenFor = Duration(seconds: 3);
 
   Future<bool> _confirmed(BuildContext context) async {
     if (!controller.needsCannulaConfirmation) {
@@ -40,9 +47,10 @@ class PodActivationStart {
     return context.read<CannulaConfirmation>().ask();
   }
 
-  /// Returns to the pump page, which shows the running pod, instead of a screen
-  /// whose only button is "Done". Stays when there is something to read, and
-  /// never pops a route the user has already left.
+  /// Returns to the pump page, which shows the running pod, once "Pod is
+  /// running" has been seen, so "Done" need not be tapped. Stays when there is
+  /// something to read (a failed backup lands in those seconds too), and never
+  /// pops a route the user has already left.
   void _closeWhenRunning(BuildContext context) {
     final route = ModalRoute.of(context);
     if (controller.finishedCleanly && route != null && route.isCurrent) {
