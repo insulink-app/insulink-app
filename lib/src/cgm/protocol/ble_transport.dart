@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import 'ble_scan_gate.dart';
+
 import 'uuids.dart';
 
 /// Thin wrapper over flutter_blue_plus that exposes the three G7 pipes the
@@ -64,9 +66,25 @@ class BleTransport {
   static Future<BluetoothDevice?> scanForSensor({
     String namePrefix = 'DXCM',
     String? wantedId,
+    Set<String> excludedIds = const {},
     Duration timeout = const Duration(seconds: 120),
     void Function(String) log = print,
-  }) async {
+  }) {
+    return BleScanGate.shared.run(
+      () => _scanForSensor(namePrefix, wantedId, excludedIds, timeout, log),
+    );
+  }
+
+  /// The scan itself, behind [BleScanGate]. A broad scan (no [wantedId]) skips
+  /// [excludedIds], the sensors already held, so pairing a new G7 next to a
+  /// running one cannot pick up the old one (`docs/MULTI_SENSOR.md`).
+  static Future<BluetoothDevice?> _scanForSensor(
+    String namePrefix,
+    String? wantedId,
+    Set<String> excludedIds,
+    Duration timeout,
+    void Function(String) log,
+  ) async {
     // Android reports BluetoothAdapterState.unknown in a freshly-spawned isolate
     // (the foreground-service isolate hosting this scan) until the adapter-state
     // stream first emits — and startScan against an `unknown` adapter delivers NO
@@ -96,8 +114,9 @@ class BleTransport {
         final advertisedName = result.advertisementData.advName;
         final matches = wantedId != null
             ? result.device.remoteId.str == wantedId
-            : advertisedName.startsWith(namePrefix) ||
-                  result.device.platformName.startsWith(namePrefix);
+            : !excludedIds.contains(result.device.remoteId.str) &&
+                  (advertisedName.startsWith(namePrefix) ||
+                      result.device.platformName.startsWith(namePrefix));
         if (matches) {
           if (!completer.isCompleted) {
             completer.complete(result.device);
