@@ -422,6 +422,10 @@
       "_": "Sensortyp",
       "g7": "Dexcom G7",
       "libre3": "FreeStyle Libre 3"
+    },
+    "stuck_value": {
+      "title": "Sensorwert unverändert",
+      "body": "Genau # seit ## min. Der Sensor liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest."
     }
   },
   "pump": {
@@ -1870,6 +1874,10 @@
       "low": "Verzögerter Bolus abgebrochen: Die Glukose ist niedrig oder fällt in den Unterzucker. Der Rest wurde nicht abgegeben.",
       "meal_gone": "Verzögerter Bolus abgebrochen: Die Mahlzeit dazu ist nicht mehr eingetragen. Der Rest wurde nicht abgegeben.",
       "unknown": "Verzögerter Bolus gestoppt: Ob ein Teil abgegeben wurde, ist unklar. Bitte den Pod in der App prüfen, bevor du nachspritzt."
+    },
+    "stuck_value": {
+      "title": "Sensorwert unverändert",
+      "body": "Der Sensor meldet # seit ## min unverändert. Er liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest, bevor du danach handelst."
     }
   },
   "hba1c": {

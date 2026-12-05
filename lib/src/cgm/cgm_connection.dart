@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:typed_data';
 
 /// The CGM hardware this app can read. Persisted (as [wireKey]) so the service
@@ -165,4 +166,8 @@ abstract class CgmConnection {
 
   /// Per-sensor watchdog cadence (see [CgmTiming]).
   CgmTiming get timing;
+
+  /// This session's glucose history, seconds since sensor start to mg/dL,
+  /// live readings and backfill alike. Read-only for callers.
+  SplayTreeMap<int, int> get history;
 }

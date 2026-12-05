@@ -38,6 +38,7 @@ import '../cgm_store.dart';
 import '../../profile/profile_settings.dart';
 import '../../pump/pod_store.dart';
 import '../../pump/service/pod_alarms.dart';
+import '../stuck_value/stuck_value_alarm.dart';
 import '../../google_health/band/band_battery_watch.dart';
 import '../../profile/night/night_mode_detector.dart';
 import '../../activity_mode/activity_pulse_detector.dart';
@@ -76,6 +77,10 @@ void startCallback() {
 class CgmTaskHandler extends TaskHandler {
   CgmConnection? _conn;
   G7AlarmManager? _alarms;
+
+  /// Warns once per episode when the sensor keeps repeating one value
+  /// (`docs/STUCK_SENSOR.md`). Built with [_alarms], whose plumbing it posts to.
+  StuckValueAlarm? _stuckValue;
   BandBatteryWatch? _bandBattery;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
@@ -273,6 +278,10 @@ class CgmTaskHandler extends TaskHandler {
         final alarms = G7AlarmManager(notifications, store);
         await alarms.init();
         _alarms = alarms;
+        _stuckValue = StuckValueAlarm(
+          notify: alarms.notifyStuckValue,
+          clear: alarms.clearStuckValue,
+        );
         _serial = store.serial ?? '';
         _pairingCode = store.pairingCode ?? '';
       }
@@ -328,6 +337,7 @@ class CgmTaskHandler extends TaskHandler {
     if (reading.glucoseMgDl != null) {
       alarms.check(reading.glucoseMgDl, reading.trendMgDlPerMin);
       alarms.checkAdvisory(reading.glucoseMgDl, reading.trendMgDlPerMin);
+      _stuckValue?.check(_conn!.history);
     }
     SensorSync().sync(store);
     // Fall back to the active sensor's nominal lifetime when the connection
@@ -473,7 +483,9 @@ class CgmTaskHandler extends TaskHandler {
     if (alarms == null || _batteryMode.pausesBand) {
       return;
     }
-    final watch = _bandBattery ??= BandBatteryWatch(alarms.notifyBandBatteryLow);
+    final watch = _bandBattery ??= BandBatteryWatch(
+      alarms.notifyBandBatteryLow,
+    );
     await watch.tick();
   }
 
@@ -532,7 +544,8 @@ class CgmTaskHandler extends TaskHandler {
     if (pending.isLapsed) {
       return store.clear();
     }
-    if (!pending.isDue || (await ProfileSilentState.load()).mutesNotifications) {
+    if (!pending.isDue ||
+        (await ProfileSilentState.load()).mutesNotifications) {
       return;
     }
     await store.save(pending.markedWarned());

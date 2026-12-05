@@ -20,6 +20,7 @@ import 'package:insulink/src/cgm/event_sync.dart';
 import 'package:insulink/src/cgm/glucose_prediction.dart';
 import 'package:insulink/src/cgm/sensor_restore.dart';
 import 'package:insulink/src/cgm/sensor_sync.dart';
+import 'package:insulink/src/cgm/stuck_value/stuck_value_detector.dart';
 import 'package:insulink/src/cgm/cgm_store.dart';
 import 'package:insulink/src/demo/demo_live_sensor.dart';
 import 'package:insulink/src/demo/demo_mode.dart';
@@ -525,6 +526,18 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
       return start.add(Duration(seconds: reading.secsSinceStart));
     }
     return _latestAt;
+  }
+
+  /// The run of one value the sensor keeps repeating at the newest end of this
+  /// session, or null while its readings still move (`docs/STUCK_SENSOR.md`).
+  /// The same rule the service warns with, over the same session history.
+  /// Null while the headline is stale: a sensor that stopped sending is not
+  /// claimed to be frozen on readings that are no longer current.
+  StuckValueRun? get stuckValue {
+    if (currentIsStale) {
+      return null;
+    }
+    return const StuckValueDetector().detect(_byTime);
   }
 
   /// Current glucose value to display: the live reading, else the newest point

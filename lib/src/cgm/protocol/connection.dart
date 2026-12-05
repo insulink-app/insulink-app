@@ -175,8 +175,8 @@ class G7Connection implements CgmConnection {
   @visibleForTesting
   void ingestBackfill(int secs, int mgdl) => _addReading(secs, mgdl);
 
-  @visibleForTesting
-  Map<int, int> get history => _byTime;
+  @override
+  SplayTreeMap<int, int> get history => _byTime;
 
   /// Drives the real live control/EGV handler end-to-end (covers the EGV-merge
   /// path the [ingestLive]/[ingestBackfill] shims bypass).
