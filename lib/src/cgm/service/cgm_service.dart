@@ -27,6 +27,7 @@ import '../../profile/prediction/profile_prediction_state.dart';
 import 'advisory_action_runner.dart';
 import 'split_bolus_runner.dart';
 import 'alarms.dart';
+import '../../analysis/weekly/weekly_summary_notice.dart';
 import '../cgm_connection.dart';
 import '../event_sync.dart';
 import '../glucose_prediction.dart';
@@ -77,6 +78,7 @@ class CgmTaskHandler extends TaskHandler {
   CgmConnection? _conn;
   G7AlarmManager? _alarms;
   BandBatteryWatch? _bandBattery;
+  WeeklySummaryNotice? _weeklySummary;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
   CgmStore? _store;
@@ -462,6 +464,7 @@ class CgmTaskHandler extends TaskHandler {
     // before the warning for that meal is looked at.
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
     unawaited(_watchBandBattery());
+    unawaited(_announceWeek());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
   }
@@ -475,6 +478,18 @@ class CgmTaskHandler extends TaskHandler {
     }
     final watch = _bandBattery ??= BandBatteryWatch(alarms.notifyBandBatteryLow);
     await watch.tick();
+  }
+
+  /// The Monday morning summary of the week before. Rides this service like
+  /// every other notification, so it needs no alarm of its own.
+  Future<void> _announceWeek() async {
+    final notifications = _notifications;
+    final store = _store;
+    if (notifications == null || store == null) {
+      return;
+    }
+    final notice = _weeklySummary ??= WeeklySummaryNotice(notifications, store);
+    await notice.tick(DateTime.now());
   }
 
   /// Carry out the countermeasures accepted from a pre-warning notification.

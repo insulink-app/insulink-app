@@ -14,7 +14,7 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 
 /// The notification topic, sorted by what each switch is about instead of one
 /// list of twenty: how the ongoing notification looks, then glucose, sensor,
-/// pump, Fitbit Air and training.
+/// pump, Fitbit Air, training and the weekly summary.
 class ProfileNotificationSettings extends StatelessWidget {
   const ProfileNotificationSettings({super.key});
 
@@ -49,6 +49,9 @@ class ProfileNotificationSettings extends StatelessWidget {
         ], infoKey: 'profile.band_vibration.legend'),
         _NotificationGroup('profile.notification_group.training', [
           NotificationToggle(NotificationSetting.training),
+        ]),
+        _NotificationGroup('profile.notification_group.statistics', [
+          NotificationToggle(NotificationSetting.weeklySummary),
         ]),
       ],
     );
