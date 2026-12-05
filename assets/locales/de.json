@@ -1694,7 +1694,29 @@
     "suggestions": {
       "_": "Einstellungsvorschläge",
       "description": "Liest Glukose, Mahlzeiten und Dosen der letzten 30 Tage und schlägt dein Basalprofil pro Stunde sowie Korrekturfaktor und Mahlzeitenfaktor pro Tageszeit vor. Nichts ändert sich, bis du einen Vorschlag selbst übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
-      "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt."
+      "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
+      "ai": {
+        "_": "KI fragen",
+        "privacy": "Sendet deine 24-Stunden-Einstellungen, Glukosestatistiken pro Tageszeit und die Vorschläge oben über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet.",
+        "consent": "Ich bin einverstanden, diese Daten an Anthropic zu senden",
+        "ask": "KI nach Vorschlägen fragen",
+        "cancel": "Abbrechen",
+        "progress": "Das Modell wird gefragt, bisher # s. Das kann bis zu zwei Minuten dauern.",
+        "open_editor": "Editor öffnen",
+        "disclaimer": "KI-Vorschläge können falsch sein. Es wurde nichts geändert. Prüfe jede Änderung selbst und besprich sie mit deinem Diabetesteam.",
+        "error": {
+          "timeout": "Keine Antwort rechtzeitig. Prüfe die Verbindung und versuche es später erneut.",
+          "limit": "Das Limit des Servers für KI-Anfragen ist erreicht. Versuche es morgen erneut.",
+          "unavailable": "Der Server konnte gerade keine Vorschläge vom Modell bekommen."
+        },
+        "setting": {
+          "basal": "Basalprofil",
+          "carb_ratio": "Mahlzeitenfaktor",
+          "correction_factor": "Korrekturfaktor",
+          "target": "Zielbereich",
+          "other": "Sonstiges"
+        }
+      }
     },
     "weekly_summary": {
       "description": "Wochenrückblick mit Einstellungsvorschlägen",

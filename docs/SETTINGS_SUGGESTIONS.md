@@ -19,7 +19,7 @@ The same two cards stay in the Bolus and Basal sections.
 ## Per stretch of the day
 
 The correction factor and the carb ratio are time-of-day schedules
-(`docs/FACTOR_SCHEDULE.md`), so `FactorCheck` solves them per `DayPeriod`:
+(`docs/FACTOR_SCHEDULE.md`), so `FactorCheck` solves them per `DayBlock`:
 night 00 to 06, morning 06 to 11, midday 11 to 17, evening 17 to 24. Fixed, not
 taken from the user's schedule, because a flat schedule has no stretches and the
 useful question is the classic one, breakfast against dinner. Each stretch uses
@@ -47,10 +47,8 @@ notification settings and synced with the account.
 
 ## AI suggestions
 
-Not built. The deterministic analysis is the source of every number. See the
-PR description for how the API's Claude meal-estimate plumbing could be reused
-to phrase a summary of these numbers, which is the only role it could safely
-take.
+An optional "Ask AI" section at the foot of the page, behind a one-time
+consent: `docs/AI_SUGGESTIONS.md`.
 
 ## Tests
 

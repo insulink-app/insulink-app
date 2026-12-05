@@ -20,7 +20,7 @@ unit of evidence: an hour there, the window after a logged dose here.
 
 ## Per stretch of the day
 
-The correction factor and the carb ratio are suggested per `DayPeriod` (night,
+The correction factor and the carb ratio are suggested per `DayBlock` (night,
 morning, midday, evening) by `FactorCheck`, each from the windows whose dose fell
 in that stretch, with a whole-day row only when no stretch has enough. The
 insulin duration stays one whole-day setting. Details:

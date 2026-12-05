@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/basal/profile_basal_selection.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestions_card.dart';
 import 'package:insulink/src/profile/tuning/basal_tuning_card.dart';
 import 'package:insulink/src/profile/tuning/factor_tuning_card.dart';
 
@@ -30,6 +31,9 @@ class SettingsSuggestionsSection extends StatelessWidget {
         const ProfileBasalSelection(),
         const SizedBox(height: 16),
         const BasalTuningCard(),
+        const SizedBox(height: 28),
+        _heading('profile.suggestions.ai._'),
+        const AiSuggestionsCard(),
       ],
     );
   }

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
-import 'package:insulink/src/profile/tuning/day_period.dart';
+import 'package:insulink/src/profile/tuning/day_block.dart';
 import 'package:insulink/src/profile/tuning/factor_check.dart';
 import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 
@@ -60,17 +60,17 @@ void main() {
         if (proposal.setting == 'carb') proposal.period: proposal.suggestion,
     };
 
-    expect(carb.keys, unorderedEquals([DayPeriod.morning, DayPeriod.evening]));
-    expect(carb[DayPeriod.morning]!.suggested, 10);
-    expect(carb[DayPeriod.morning]!.isChange, isTrue);
-    expect(carb[DayPeriod.evening]!.suggested, 15);
-    expect(carb[DayPeriod.evening]!.isChange, isFalse);
+    expect(carb.keys, unorderedEquals([DayBlock.morning, DayBlock.evening]));
+    expect(carb[DayBlock.morning]!.suggested, 10);
+    expect(carb[DayBlock.morning]!.isChange, isTrue);
+    expect(carb[DayBlock.evening]!.suggested, 15);
+    expect(carb[DayBlock.evening]!.isChange, isFalse);
   });
 
   test('a stretch is measured against the schedule over its own hours', () {
     final morning = run().firstWhere(
       (proposal) =>
-          proposal.setting == 'carb' && proposal.period == DayPeriod.morning,
+          proposal.setting == 'carb' && proposal.period == DayBlock.morning,
     );
     expect(morning.suggestion.current, 15);
   });

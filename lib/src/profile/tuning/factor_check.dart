@@ -1,5 +1,5 @@
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
-import 'package:insulink/src/profile/tuning/day_period.dart';
+import 'package:insulink/src/profile/tuning/day_block.dart';
 import 'package:insulink/src/profile/tuning/factor_suggestion.dart';
 import 'package:insulink/src/profile/tuning/settled_factors.dart';
 import 'package:insulink/src/profile/tuning/tuning_dose.dart';
@@ -18,7 +18,7 @@ class FactorProposal {
   /// `correction`, `carb` or `duration`, as in the bolus settings' keys.
   final String setting;
   final FactorSuggestion suggestion;
-  final DayPeriod? period;
+  final DayBlock? period;
 
   /// Unique per row, for the card's bookkeeping.
   String get id => '$setting.${period?.name ?? 'day'}';
@@ -27,7 +27,7 @@ class FactorProposal {
 /// The bolus analysis over [sources], per stretch of the day.
 ///
 /// The correction factor and the carbohydrate factor are time-of-day schedules
-/// (`docs/FACTOR_SCHEDULE.md`), so each [DayPeriod] is solved on its own: only
+/// (`docs/FACTOR_SCHEDULE.md`), so each [DayBlock] is solved on its own: only
 /// the windows whose dose fell inside it, measured against the schedule's
 /// average over its hours. A factor no stretch has enough windows for falls
 /// back to the whole day, which is what the analysis offered before. The
@@ -63,7 +63,7 @@ class FactorCheck {
     Map<String, FactorSuggestion> wholeDay,
   ) {
     final periods = [
-      for (final period in DayPeriod.values)
+      for (final period in DayBlock.values)
         if (_solve(period)[setting] case final suggestion?)
           FactorProposal(
             setting: setting,
@@ -80,7 +80,7 @@ class FactorCheck {
 
   /// [SettledFactors] over the windows of [period] (all of them when null),
   /// against the schedules' average over its hours.
-  Map<String, FactorSuggestion> _solve(DayPeriod? period) {
+  Map<String, FactorSuggestion> _solve(DayBlock? period) {
     final hours = period?.hours;
     return SettledFactors(
       windowsFor: (durationH) => _windowsIn(period, durationH),
@@ -94,7 +94,7 @@ class FactorCheck {
     ).solve();
   }
 
-  List<TuningDose> _windowsIn(DayPeriod? period, int durationH) {
+  List<TuningDose> _windowsIn(DayBlock? period, int durationH) {
     final all = _windows.putIfAbsent(durationH, () => _find(durationH));
     if (period == null) {
       return all;

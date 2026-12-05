@@ -1694,7 +1694,29 @@
     "suggestions": {
       "_": "Settings suggestions",
       "description": "Reads the last 30 days of glucose, meals and doses and suggests your basal profile per hour and your correction factor and carb ratio per time of day. Nothing is changed until you adopt a suggestion yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
-      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device."
+      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
+      "ai": {
+        "_": "Ask AI",
+        "privacy": "Sends your 24 hour settings, glucose statistics per time of day and the suggestions above through your Insulink server to Anthropic's Claude model. No names, photos or meal descriptions are sent.",
+        "consent": "I agree to send this data to Anthropic",
+        "ask": "Ask AI for suggestions",
+        "cancel": "Cancel",
+        "progress": "Asking the model, # s so far. This can take up to two minutes.",
+        "open_editor": "Open editor",
+        "disclaimer": "AI suggestions can be wrong. Nothing was changed. Check every change yourself and discuss it with your diabetes team.",
+        "error": {
+          "timeout": "No answer in time. Check the connection and try again later.",
+          "limit": "The server's limit for AI requests is reached. Try again tomorrow.",
+          "unavailable": "The server could not get suggestions from the model right now."
+        },
+        "setting": {
+          "basal": "Basal profile",
+          "carb_ratio": "Carb ratio",
+          "correction_factor": "Correction factor",
+          "target": "Target range",
+          "other": "Other"
+        }
+      }
     },
     "weekly_summary": {
       "description": "Weekly review with settings suggestions",

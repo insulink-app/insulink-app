@@ -4,13 +4,13 @@
 /// stretches at all, and the question worth asking is the classic one, whether
 /// breakfast, lunch, dinner and the night need different factors. Each stretch
 /// holds one main meal, so a month of data gives each its own few dozen windows.
-enum DayPeriod {
+enum DayBlock {
   night(0, 6),
   morning(6, 11),
   midday(11, 17),
   evening(17, 24);
 
-  const DayPeriod(this.startHour, this.endHour);
+  const DayBlock(this.startHour, this.endHour);
 
   /// First hour of the stretch, inclusive.
   final int startHour;
