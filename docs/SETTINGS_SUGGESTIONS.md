@@ -32,27 +32,18 @@ basal suggestion was per hour already.
 
 ## The weekly check
 
-`SettingsCheckReminder` rides the service's watchdog tick. A stamp
-(`tuning.checked_at`) keeps it to once every seven days across restarts; the
-very first tick only starts the clock. When due it runs both analyses in the
+There is ONE weekly notification: the weekly review's (`docs/WEEKLY_REVIEW.md`,
+`WeeklySummaryNotice`). When it is posted it also runs both analyses in the
 service isolate (`SettingsCheck`, from the same stores the providers sit on,
-through `TuningSources`) and posts a notification only when either would offer a
-change. So it never announces a proposal the page then does not find, and stays
-silent in a week with nothing to say.
+through `TuningSources`) and appends one sentence when either would offer a
+change, so it never announces a proposal the page then does not find. Its tap
+opens the weekly review, which ends in a link to this page
+(`SettingsSuggestionsLink`) that opens it with the read-only factor check
+already run. The basal check is not run on open because it writes a profile.
 
-| | |
-|---|---|
-| notification id | 125 |
-| channel | `insulink_settings_suggestions`, default importance |
-| switch | `settings_suggestions_alert` (on by default, on the page, synced) |
-| muted by | the switch, and silent mode "everything" |
-
-A tap opens the page with the factor check already run
-(`SettingsSuggestionsTap`, routed in `serviceNotificationAction`, launch case in
-`main.dart`). The basal check is not run on open because it writes a profile.
-
-The weekly statistics summary has its own notification (id 120); the two are
-deliberately separate and could share one tap router.
+One switch (`weekly_summary_notification`) and one weekday
+(`weekly_summary_weekday`, Monday by default) cover both; both are in the
+notification settings and synced with the account.
 
 ## AI suggestions
 

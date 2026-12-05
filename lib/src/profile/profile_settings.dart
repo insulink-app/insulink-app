@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/battery/profile_battery_state.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
@@ -83,8 +84,9 @@ class ProfileSettings {
       "sensor_expiry_alert": "${await NotificationSetting.expiry.load()}",
       "sensor_halftime_alert": "${await NotificationSetting.halftime.load()}",
       "training_detected_alert": "${await NotificationSetting.training.load()}",
-      NotificationSetting.settingsSuggestions.storageKey:
-          "${await NotificationSetting.settingsSuggestions.load()}",
+      NotificationSetting.weeklySummary.storageKey:
+          "${await NotificationSetting.weeklySummary.load()}",
+      WeeklySummaryDay.storageKey: "${await const WeeklySummaryDay().load()}",
       // Pod warnings: each toggle plus the number it fires at.
       "pod_expiry_alert": "${await NotificationSetting.podExpiry.load()}",
       "pod_expiry_hours": "${await NotificationThreshold.podExpiry.load()}",

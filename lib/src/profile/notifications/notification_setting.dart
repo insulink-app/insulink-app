@@ -36,12 +36,6 @@ class NotificationSetting {
     'profile.training.description',
   );
 
-  /// The weekly note that the settings suggestions found something to change
-  /// (`docs/SETTINGS_SUGGESTIONS.md`).
-  static const settingsSuggestions = NotificationSetting(
-    'settings_suggestions_alert',
-    'profile.suggestions.notification',
-  );
   static const advisory = NotificationSetting(
     'predictive_advisory_alert',
     'profile.advisory.description',
@@ -92,6 +86,12 @@ class NotificationSetting {
   static const bandBatteryLow = NotificationSetting(
     'band_battery_low_alert',
     'profile.band_battery.description',
+  );
+
+  /// The Monday morning summary of the week before ([WeeklySummaryNotice]).
+  static const weeklySummary = NotificationSetting(
+    'weekly_summary_notification',
+    'profile.weekly_summary.description',
   );
 
   Future<bool> load() async {

@@ -350,6 +350,13 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     return _store?.archiveRange(from, to) ?? SplayTreeMap<int, int>();
   }
 
+  /// Logged events in an explicit `[from, to]` window, newest first: the
+  /// weekly review counts its lows from here.
+  List<({DateTime time, String type, int? value})> eventsBetween(
+    DateTime from,
+    DateTime to,
+  ) => _store?.eventsBetween(from, to) ?? [];
+
   /// Builds a reading from a persisted/IPC map. The trend field is keyed
   /// differently by the cached headline ('trend') and the live service payload
   /// ('trendTenths'); the other fixed fields aren't carried across.

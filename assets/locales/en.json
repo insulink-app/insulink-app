@@ -302,6 +302,30 @@
       "hint": "A skill score above 0 means better than assuming glucose stays where it is. The model is scored on data it was also trained on, so these numbers flatter it.",
       "unmatched": "No readings to compare against",
       "unmatched_hint": "Forecasts came back, but this device holds no readings for the times they were made for."
+    },
+    "weekly": {
+      "title": "Weekly review",
+      "open": "Open the weekly review",
+      "previous": "Previous week",
+      "next": "Next week",
+      "empty": "Nothing recorded this week",
+      "glucose": "Glucose",
+      "insulin": "Insulin and food",
+      "activity": "Activity",
+      "below": "Below range",
+      "above": "Above range",
+      "total_insulin": "Total insulin",
+      "steps": "Steps per day",
+      "sleep": "Sleep per night",
+      "trainings": "Trainings",
+      "compared": "The arrows compare each figure with the week before.",
+      "notification": {
+        "title": "Your weekly review",
+        "body": "Time in range # %, average ##, lows ###.",
+        "before": "Week before: # %.",
+        "suggestions": "The last 30 days suggest changes to your settings. Tap to see them."
+      },
+      "suggestions_hint": "Basal profile and bolus factors, checked against the last 30 days."
     }
   },
   "sensor": {
@@ -1646,7 +1670,8 @@
       "sensor": "Sensor",
       "pump": "Pump",
       "band": "Fitbit Air",
-      "training": "Training"
+      "training": "Training",
+      "statistics": "Statistics"
     },
     "night": {
       "_": "Night mode",
@@ -1669,8 +1694,20 @@
     "suggestions": {
       "_": "Settings suggestions",
       "description": "Reads the last 30 days of glucose, meals and doses and suggests your basal profile per hour and your correction factor and carb ratio per time of day. Nothing is changed until you adopt a suggestion yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
-      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
-      "notification": "Weekly note when there are new suggestions"
+      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device."
+    },
+    "weekly_summary": {
+      "description": "Weekly review with settings suggestions",
+      "day": {
+        "_": "Arrives on",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "Su"
+      }
     }
   },
   "injection": {
@@ -1798,6 +1835,10 @@
       "pod_alarm": {
         "name": "Pod alarms",
         "desc": "The pod has stopped delivering insulin."
+      },
+      "weekly_summary": {
+        "name": "Weekly review",
+        "desc": "A short summary of the past week, every Monday morning."
       }
     },
     "advisory": {
@@ -1981,16 +2022,6 @@
       "protein": "Protein",
       "fat": "Fat",
       "kcal": "Energy"
-    }
-  },
-  "settings_suggestions": {
-    "notification": {
-      "title": "New settings suggestions",
-      "body": "The last 30 days suggest changes to your basal profile or bolus factors. Tap to review them."
-    },
-    "channel": {
-      "name": "Settings suggestions",
-      "desc": "Weekly note when the analysis has new suggestions for your settings"
     }
   }
 }

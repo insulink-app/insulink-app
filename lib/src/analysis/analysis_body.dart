@@ -9,6 +9,7 @@ import 'package:insulink/src/analysis/history/glucose_history_view.dart';
 import 'package:insulink/src/analysis/patterns/patterns_view.dart';
 import 'package:insulink/src/analysis/range_selector.dart';
 import 'package:insulink/src/analysis/ranges/time_in_range_view.dart';
+import 'package:insulink/src/analysis/weekly/weekly_stats_button.dart';
 import 'package:insulink/src/base/pill_scroll_row.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -48,9 +49,9 @@ class AnalysisBodyContent extends StatelessWidget {
     _AnalysisTab('analysis.tab.forecast', ForecastAccuracyView()),
   ];
 
-  /// The page title, the analyses as a scrolling row of pills, the window
-  /// picker, and the selected analysis. The pills drive the same tab
-  /// controller the views swipe with.
+  /// The page title with the weekly review beside it, the analyses as a
+  /// scrolling row of pills, the window picker, and the selected analysis. The
+  /// pills drive the same tab controller the views swipe with.
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -65,9 +66,16 @@ class AnalysisBodyContent extends StatelessWidget {
               InkSpace.page,
               14,
             ),
-            child: LocaleText(
-              'analysis.label',
-              style: InkText.bigValue.copyWith(fontSize: 30),
+            child: Row(
+              children: [
+                Expanded(
+                  child: LocaleText(
+                    'analysis.label',
+                    style: InkText.bigValue.copyWith(fontSize: 30),
+                  ),
+                ),
+                const WeeklyStatsButton(),
+              ],
             ),
           ),
           const _AnalysisPills(tabs: _tabs),

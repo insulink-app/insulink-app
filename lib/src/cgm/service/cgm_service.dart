@@ -12,7 +12,6 @@ import '../../google_health/google_health_importer.dart';
 import '../../google_health/intraday_pulse_store.dart';
 import '../../google_health/pulse_sync.dart';
 import '../../home_widget/home_widget_glucose.dart';
-import '../../profile/tuning/settings_check_reminder.dart';
 import '../../profile/battery/profile_battery_state.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../profile/notifications/profile_live_notification_state.dart';
@@ -28,6 +27,7 @@ import '../../profile/prediction/profile_prediction_state.dart';
 import 'advisory_action_runner.dart';
 import 'split_bolus_runner.dart';
 import 'alarms.dart';
+import '../../analysis/weekly/weekly_summary_notice.dart';
 import '../cgm_connection.dart';
 import '../event_sync.dart';
 import '../glucose_prediction.dart';
@@ -78,6 +78,7 @@ class CgmTaskHandler extends TaskHandler {
   CgmConnection? _conn;
   G7AlarmManager? _alarms;
   BandBatteryWatch? _bandBattery;
+  WeeklySummaryNotice? _weeklySummary;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
   CgmStore? _store;
@@ -463,25 +464,9 @@ class CgmTaskHandler extends TaskHandler {
     // before the warning for that meal is looked at.
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
     unawaited(_watchBandBattery());
-    unawaited(_checkSettingsWeekly());
+    unawaited(_announceWeek());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
-  }
-
-  /// The weekly settings suggestions check ([SettingsCheckReminder]). Its
-  /// arithmetic walks a month of data, so a failure is logged and the next week
-  /// tries again rather than taking the tick with it.
-  Future<void> _checkSettingsWeekly() async {
-    final store = _store;
-    final notifications = _notifications;
-    if (store == null || notifications == null) {
-      return;
-    }
-    try {
-      await const SettingsCheckReminder().tick(store, notifications);
-    } catch (error) {
-      _log('settings check failed: $error');
-    }
   }
 
   /// The Fitbit Air's hourly battery read and its low warning. Stands down with
@@ -493,6 +478,18 @@ class CgmTaskHandler extends TaskHandler {
     }
     final watch = _bandBattery ??= BandBatteryWatch(alarms.notifyBandBatteryLow);
     await watch.tick();
+  }
+
+  /// The Monday morning summary of the week before. Rides this service like
+  /// every other notification, so it needs no alarm of its own.
+  Future<void> _announceWeek() async {
+    final notifications = _notifications;
+    final store = _store;
+    if (notifications == null || store == null) {
+      return;
+    }
+    final notice = _weeklySummary ??= WeeklySummaryNotice(notifications, store);
+    await notice.tick(DateTime.now());
   }
 
   /// Carry out the countermeasures accepted from a pre-warning notification.
