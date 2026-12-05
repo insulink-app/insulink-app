@@ -9,7 +9,7 @@ import '../../profile/glucose/profile_glucose_state.dart';
 import '../../theme/insulink_theme.dart';
 import 'stuck_value_detector.dart';
 
-/// The sensor page's warning that the sensor keeps repeating one value
+/// The overview and sensor page warning that the sensor keeps repeating one value
 /// (`docs/STUCK_SENSOR.md`). Standing, not dismissible: it states what is true
 /// now and leaves with the next reading that differs.
 class StuckValueNotice extends StatelessWidget {

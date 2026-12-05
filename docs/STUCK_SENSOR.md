@@ -39,10 +39,11 @@ persisted and reloaded with the connection.
   holds it back without counting it as given, so it still comes when silent
   mode ends, like the expiry warning. The episode is kept in memory, so a
   service restart in the middle of one warns once more.
-- **Sensor page**: `CgmController.stuckValue` runs the same detector over the
-  same session history, and `SensorStatusBox` shows `StuckValueNotice` under the
-  sensor head while it holds. It is not dismissible: it states what is true
-  now.
+- **Overview and sensor page**: `CgmController.stuckValue` runs the same
+  detector over the same session history. While it holds, `StuckValueNotice`
+  stands above the overview chart, next to the other notices, and under the
+  sensor head in `SensorStatusBox`. It is not dismissible: it states what is
+  true now.
 
 ## What it does not do
 
