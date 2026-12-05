@@ -744,6 +744,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/DESIGN.md` — the theme/colour-role system: the two accents, the three
   foreground tones, the affordance shapes, both surface ladders, Flutter's
   silent `ColorScheme` fallbacks, and the measured contrast values.
+- `docs/TAB_SWIPE.md` — the flick between main tabs: why its slop is `kPanSlop`,
+  how an inner pager hands a flick on at its ends, and which tabs hold inner
+  horizontal gestures.
 - `docs/PERFORMANCE.md` — what made the UI stutter: the per-build archive parse,
   animating inside a chart, and the tab pages' scroll cache.
 - `docs/ACTIVE_WORKOUT.md` — the running workout shared with the panel: who
