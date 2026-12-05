@@ -7,6 +7,8 @@ import 'package:insulink/src/cgm/service/service_presence.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'band_device_info.dart';
+import 'google_health_archive_merge.dart';
+import 'google_health_handoff.dart';
 import 'fitbit_heart_rate_monitor.dart';
 import 'google_health_importer.dart';
 import 'google_health_models.dart';
@@ -21,9 +23,10 @@ import 'pulse_sync.dart';
 /// survive a relaunch. Provided above the page tree so the Devices sub-page and
 /// the Sport section observe the same value.
 class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
-  static const _kConnected = 'google_health.connected';
-  static const _kData = 'google_health.data';
+  static const _kConnected = GoogleHealthHandoff.connectedKey;
+  static const _kData = GoogleHealthHandoff.archiveKey;
   static const _storage = FlutterSecureStorage();
+  static const _handoff = GoogleHealthHandoff();
 
   /// Foreground live-HR poll cadence (mirrors the service-isolate cadence). Kept
   /// modest — Google Health syncs into Health Connect slowly, so faster only burns battery.
@@ -60,12 +63,17 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
   static const _pulseStore = IntradayPulseStore();
   DateTime? _lastPulseFlush;
 
+  /// The Health Connect reader. Injectable so a test can stand in for the
+  /// platform plugin.
+  final GoogleHealthImporter _importer;
+
   GoogleHealthState(
     this._connected,
     this._archive,
     this._latestHr,
-    this._latestHrAtMs,
-  );
+    this._latestHrAtMs, {
+    GoogleHealthImporter? importer,
+  }) : _importer = importer ?? GoogleHealthImporter();
 
   /// Registers the callback that receives live-HR pushes from the
   /// foreground-service isolate (see cgm_service `_maybePollHeartRate`). Called
@@ -308,8 +316,7 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
       _connected = true;
       await _persist();
     }
-    _connectFailure = ok ? null : data.result;
-    notifyListeners();
+    await _reportAccess(data.result);
     return data.result;
   }
 
@@ -319,8 +326,6 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     await _storage.write(key: _kConnected, value: 'false');
     notifyListeners();
   }
-
-  static const _kLastImport = 'google_health.last_import';
 
   /// A full metrics import (30 days × ~12 Health Connect types) deserializes on
   /// the UI thread and froze it for 100+ ms (measured on a cold start). So an
@@ -333,33 +338,71 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Re-reads the metrics when connected. Returns true only when it actually
   /// imported, so callers can skip their follow-up (e.g. the steps import) on a
-  /// throttled no-op. No-op when disconnected or throttled (unless [force]).
+  /// throttled no-op. No-op when disconnected, throttled (unless [force]),
+  /// already importing, or with the app in the background.
+  ///
+  /// The last two used to report success and stamp the throttle without reading
+  /// anything: a refresh that met a running import, or the Sport page's timer
+  /// firing in the background (where reads need a permission the user may not
+  /// have granted, and the service's `BackgroundSleepImport` is the one that
+  /// reads), then made the next resume skip its import, so new sleep could
+  /// wait for days. What the service read is adopted first, either way.
   Future<bool> refreshIfConnected({bool force = false}) async {
     if (!_connected) {
       return false;
     }
-    if (!force && await _importedRecently()) {
+    await _adoptBackgroundImport();
+    if (_busy || !_inForeground) {
+      return false;
+    }
+    if (!force && await _handoff.importedWithin(_autoImportThrottle)) {
       return false;
     }
     final data = await _run();
+    await _reportAccess(data.result);
     if (data.result != GoogleHealthImportResult.success) {
       return false;
     }
     await _persist();
-    await _storage.write(
-      key: _kLastImport,
-      value: DateTime.now().millisecondsSinceEpoch.toString(),
-    );
+    await _handoff.stampImport();
     return true;
   }
 
-  Future<bool> _importedRecently() async {
-    final last = int.tryParse(await _storage.read(key: _kLastImport) ?? '');
-    if (last == null) {
-      return false;
+  /// Whether Health Connect could serve the service's background import, but
+  /// the user has not allowed it yet.
+  bool get backgroundAccessMissing => _backgroundAccessMissing;
+  bool _backgroundAccessMissing = false;
+
+  /// Keeps the outcome of the last import visible on the device page. A
+  /// permission withdrawn in Health Connect used to stop every import silently,
+  /// with the old values still on screen as if nothing had happened.
+  Future<void> _reportAccess(GoogleHealthImportResult result) async {
+    final ok = result == GoogleHealthImportResult.success;
+    _connectFailure = ok ? null : result;
+    _backgroundAccessMissing = ok && await _importer.backgroundReadsMissing();
+    notifyListeners();
+  }
+
+  /// Folds in the days the service read while the app was closed
+  /// ([GoogleHealthHandoff]), then empties the inbox.
+  Future<void> _adoptBackgroundImport() async {
+    final inbox = await _handoff.inbox();
+    if (inbox.isEmpty) {
+      return;
     }
-    final age = DateTime.now().millisecondsSinceEpoch - last;
-    return age >= 0 && age < _autoImportThrottle.inMilliseconds;
+    _archive = GoogleHealthArchiveMerge(_archive).withFresh(inbox);
+    await _persist();
+    await _handoff.clearInbox();
+    notifyListeners();
+  }
+
+  /// Whether the app is on screen. An unknown state (before the first lifecycle
+  /// event) counts as on screen, so the cold-start import still runs.
+  bool get _inForeground {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state != AppLifecycleState.paused &&
+        state != AppLifecycleState.hidden &&
+        state != AppLifecycleState.detached;
   }
 
   Future<GoogleHealthImport> _run() async {
@@ -368,23 +411,23 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     }
     _busy = true;
     notifyListeners();
-    final data = await GoogleHealthImporter().import();
-    if (data.result == GoogleHealthImportResult.success) {
-      _merge(data);
-      GoogleHealthSync().push(_archive);
+    try {
+      final data = await _importer.import();
+      if (data.result == GoogleHealthImportResult.success) {
+        _merge(data);
+        GoogleHealthSync().push(_archive);
+      }
+      return data;
+    } finally {
+      _busy = false;
+      notifyListeners();
     }
-    _busy = false;
-    notifyListeners();
-    return data;
   }
 
+  /// Folds the fresh read in per metric ([GoogleHealthArchiveMerge]): a read
+  /// that came back empty never erases a stored night.
   void _merge(GoogleHealthImport data) {
-    final byKey = {for (final day in _archive) day.dateKey: day};
-    for (final day in data.days) {
-      byKey[day.dateKey] = day;
-    }
-    _archive = byKey.values.toList()
-      ..sort((a, b) => a.dateKey.compareTo(b.dateKey));
+    _archive = GoogleHealthArchiveMerge(_archive).withFresh(data.days);
     if (data.latestHr != null) {
       _latestHr = data.latestHr;
       _latestHrAtMs = data.latestHrAtMs;
@@ -404,10 +447,13 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  /// Merges backend-pulled days into the persisted archive (on sign-in), keeping
-  /// the connected flag and latest HR, and any local-only days. The provider
-  /// reads this on its next [load]. Static because the pull runs before/without a
-  /// provider handle (like the other sign-in sync pulls).
+  /// Merges backend-pulled days into the persisted archive (on sign-in and cold
+  /// start), keeping the connected flag and latest HR. The account copy only
+  /// fills what this device lacks ([GoogleHealthArchiveMerge.withAccount]): a
+  /// night read here whose push never landed is newer than the account's copy
+  /// and must survive it. The provider reads this on its next [load]. Static
+  /// because the pull runs before/without a provider handle (like the other
+  /// sign-in sync pulls).
   static Future<void> mergePersisted(List<GoogleHealthDay> days) async {
     if (days.isEmpty) {
       return;
@@ -416,15 +462,14 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     final map = raw == null
         ? <String, dynamic>{}
         : jsonDecode(raw) as Map<String, dynamic>;
-    final byKey = {
+    final local = [
       for (final day in (map['days'] as List? ?? []))
-        (day as Map)['d'] as String: day,
-    };
-    for (final day in days) {
-      byKey[day.dateKey] = day.toJson();
-    }
-    map['days'] = (byKey.values.toList())
-      ..sort((a, b) => (a['d'] as String).compareTo(b['d'] as String));
+        GoogleHealthDay.fromJson((day as Map).cast()),
+    ];
+    map['days'] = [
+      for (final day in GoogleHealthArchiveMerge(local).withAccount(days))
+        day.toJson(),
+    ];
     await _storage.write(key: _kData, value: jsonEncode(map));
   }
 
@@ -445,7 +490,10 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
       latestHrAtMs = map['hrAt'] as int?;
       bandInfo = BandDeviceInfo.fromJson(map['band']);
     }
-    return GoogleHealthState(connected, archive, latestHr, latestHrAtMs)
+    final withInbox = GoogleHealthArchiveMerge(
+      archive,
+    ).withFresh(await _handoff.inbox());
+    return GoogleHealthState(connected, withInbox, latestHr, latestHrAtMs)
       .._bandInfo = bandInfo;
   }
 }

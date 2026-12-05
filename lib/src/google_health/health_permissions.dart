@@ -5,7 +5,8 @@ import 'package:insulink/src/sport/activity/health_importer.dart';
 /// The ONE place that asks the user for Health Connect access: the union of what
 /// [GoogleHealthImporter] reads (pulse, sleep, respiratory rate) and what
 /// [HealthImporter] reads (steps, distance, calories, weight), plus the "read
-/// past data" grant everything older than 30 days needs.
+/// past data" grant everything older than 30 days needs and the "read in the
+/// background" grant the service's sleep import needs.
 ///
 /// Only user-initiated flows call this — connecting Google Health under
 /// Connections, or tapping the manual import. The importers themselves never
@@ -35,6 +36,17 @@ class HealthPermissions {
       return;
     }
     await _requestHistoryAccess();
+    await _requestBackgroundAccess();
+  }
+
+  /// The "read in the background" grant, so the service can import last night
+  /// while the app is closed. Best-effort like the history grant: without it
+  /// the import waits until the app is opened.
+  Future<void> _requestBackgroundAccess() async {
+    if (await _health.isHealthDataInBackgroundAvailable() &&
+        !await _health.isHealthDataInBackgroundAuthorized()) {
+      await _health.requestHealthDataInBackgroundAuthorization();
+    }
   }
 
   /// The "read past data" grant. Best-effort: without it the older reads simply

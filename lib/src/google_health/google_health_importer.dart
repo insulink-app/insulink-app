@@ -88,6 +88,18 @@ class GoogleHealthImporter {
     );
   }
 
+  /// Whether Health Connect offers background reads but this app does not hold
+  /// them. False where the feature does not exist: nothing to ask for there.
+  Future<bool> backgroundReadsMissing() async {
+    try {
+      return await _health.isHealthDataInBackgroundAvailable() &&
+          !await _health.isHealthDataInBackgroundAuthorized();
+    } catch (error) {
+      debugPrint('[gh-import] background access check failed: $error');
+      return false;
+    }
+  }
+
   // Per-day last numeric value of an instantaneous type (resting HR, breaths).
   Future<Map<String, int>> _dailyLast(
     HealthDataType type,
@@ -114,7 +126,10 @@ class GoogleHealthImporter {
     return out;
   }
 
-  // Sleep minutes per wake-day, from SLEEP_SESSION durations.
+  // Sleep minutes per wake-day, from SLEEP_SESSION durations. Two sessions
+  // ending on one day (a night and a nap) keep the longer one, like the stage
+  // timeline in [_byWakeDay]; the last one read used to win, so a nap could
+  // replace the night.
   Future<Map<String, int>> _sleepMinutes(DateTime start, DateTime end) async {
     final out = <String, int>{};
     try {
@@ -125,8 +140,9 @@ class GoogleHealthImporter {
       );
       for (final point in points) {
         final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
-        if (minutes > 0) {
-          out[_dateKey(point.dateTo.toLocal())] = minutes;
+        final key = _dateKey(point.dateTo.toLocal());
+        if (minutes > (out[key] ?? 0)) {
+          out[key] = minutes;
         }
       }
     } catch (_) {
