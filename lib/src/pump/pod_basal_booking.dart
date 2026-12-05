@@ -47,6 +47,10 @@ class PodBasalBooking {
   /// mark was cleared — left the ledger permanently shut. Nothing was booked,
   /// which emptied the insulin chart, the pump history and the samples the
   /// account gets, with no way back short of a pod change.
+  ///
+  /// **A mark ahead of the clock is rewound**: the phone clock was set forward
+  /// and back, and the booking made in between billed the whole jump as basal
+  /// in the future (a clock set eight days ahead once booked 135 U at once).
   Future<double?> book(PodStatusResponse status) async {
     final rates = store.basalRates;
     if (rates == null) {
@@ -58,6 +62,10 @@ class PodBasalBooking {
       return null;
     }
     final until = now();
+    if (countedTo.isAfter(until)) {
+      await store.rewindBasalAccounting(until);
+      return null;
+    }
     if (!until.isAfter(countedTo)) {
       return null;
     }
