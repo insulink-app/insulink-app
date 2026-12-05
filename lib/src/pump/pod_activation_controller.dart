@@ -172,6 +172,18 @@ class PodActivationController extends ChangeNotifier {
       !storedStep.isBefore(PodActivationStep.basalSet) &&
       storedStep != PodActivationStep.running;
 
+  /// Whether the cannula still has to go in, so starting needs the fingerprint.
+  ///
+  /// A resume past the insertion does not ask: the needle is already in, and a
+  /// prompt would read as though it were about to go in a second time.
+  bool get needsCannulaConfirmation =>
+      storedStep.isBefore(PodActivationStep.insertingCannula);
+
+  /// Whether the pod is running and nothing went wrong on the way, so the wizard
+  /// has nothing left to tell the user and can close by itself.
+  bool get finishedCleanly =>
+      _stage == PodActivationStage.running && _failure == null;
+
   /// How far the protocol got, from the durable record.
   PodActivationStep get storedStep {
     final stored = store.activationStep;

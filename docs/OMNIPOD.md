@@ -365,6 +365,18 @@ The properties worth keeping:
 - **Failure offers both ways out**: retry the same pod, or discard it. A failed
   activation often means the pod is scrap, and pretending otherwise with a silent
   retry loop would be worse.
+- **Only two taps consent to something, and nothing else asks.** "Find and prime
+  pod" consents to binding and filling the pod; "Pod is attached, continue" plus
+  the fingerprint consents to the cannula. Everything else advances by itself or
+  happens once: the wizard closes on its own once the pod runs (the pump page
+  behind it shows the pod, and a screen whose only button is "Done" told the user
+  nothing), staying only when a problem has to be read. The stop button stops
+  without a second "are you sure", since stopping loses nothing; only the back
+  arrow and back gesture still ask, because a swipe is easy to make by accident.
+  A retry of phase two goes through the same start as the attach button
+  (`PodActivationStart`), so it asks for the fingerprint itself; it used to skip
+  it and answered every retry with the "not confirmed" notice. A resume of a pod
+  that is already on the body hides the attach checklist.
 
 #### The cannula confirmation
 
@@ -384,7 +396,9 @@ Consequences that are deliberate:
   the body. A second identical prompt in front of it would train the user to tap
   through both.
 - **A resume past the insertion does not ask again.** The needle is already in;
-  prompting would imply it is about to happen a second time.
+  prompting would imply it is about to happen a second time. The button honours
+  that too (`PodActivationController.needsCannulaConfirmation`); before, it asked
+  at the tap even though the protocol would never spend the answer.
 - **A decline is not a failure.** `PodActivationCancelled` is its own exception,
   the step is not recorded, the pod is untouched, and the wizard says so in the
   warning tone rather than the error one.
@@ -734,8 +748,9 @@ missing enrolment as a possible cause.
 **17. The wizard could not be left while it was searching.** The back arrow was
 hidden for the whole busy stage and there was no cancel, so a scan that found
 nothing held the screen for up to a minute with no way out. The back arrow, the
-system back gesture and a stop button now all work mid-operation, all through
-`PodActivationExit`, which warns first and says the honest thing: what already
+system back gesture and a stop button now all work mid-operation. The back
+navigation goes through `PodActivationExit`, which warns first and says the
+honest thing (the stop button no longer asks, see the activation section): what already
 happened to the pod cannot be undone, but nothing is lost, because every step is
 recorded before the next one runs and the wizard resumes from it. Stopping ends
 the scan (`PodScanner.stop`) and drops the link rather than waiting out the

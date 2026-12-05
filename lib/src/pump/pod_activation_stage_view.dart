@@ -53,11 +53,7 @@ class PodActivationStageView extends StatelessWidget {
           const SizedBox(height: 18),
           _progress(context, progressKey),
         ],
-        // Only the attach stage walks through steps. That is where the user has
-        // something physical to do in a fixed order, right before the needle goes
-        // in; everywhere else the app is working and a checklist would just be
-        // something to scroll past.
-        if (controller.stage == PodActivationStage.attachPod) ...[
+        if (_showsAttachSteps) ...[
           const SizedBox(height: 20),
           const PodActivationSteps(prefix: 'pump.activate.attach'),
         ],
@@ -145,6 +141,14 @@ class PodActivationStageView extends StatelessWidget {
       ),
     );
   }
+
+  /// Only the attach stage walks through steps, and only for a pod that is not
+  /// on the body yet. That is where the user has something physical to do in a
+  /// fixed order, right before the needle goes in; a resumed pod is already
+  /// attached, and everywhere else the app is working.
+  bool get _showsAttachSteps =>
+      controller.stage == PodActivationStage.attachPod &&
+      !controller.isAlreadyAttached;
 
   IconData get _stageIcon => switch (controller.stage) {
     PodActivationStage.explaining => PhosphorIconsBold.info,
