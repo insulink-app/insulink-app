@@ -1720,7 +1720,10 @@
         "looking": "Looking at the photo",
         "searching": "Searching online: #",
         "estimating": "Looking at #"
-      }
+      },
+      "uploading": "Uploading #%",
+      "remaining": " · about # s left",
+      "almost": " · almost done"
     },
     "split": {
       "_": "Deliver delayed",

@@ -1720,7 +1720,10 @@
         "looking": "Schaue mir das Foto an",
         "searching": "Suche online: #",
         "estimating": "Schaue mir # an"
-      }
+      },
+      "uploading": "Wird hochgeladen: #%",
+      "remaining": " · noch etwa # s",
+      "almost": " · gleich fertig"
     },
     "split": {
       "_": "Verzögert abgeben",

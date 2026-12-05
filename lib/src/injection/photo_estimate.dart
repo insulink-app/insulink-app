@@ -52,21 +52,24 @@ class PhotoEstimate {
     photoId: json['photo_id'] as String?,
   );
 
-  /// Sends the [jpeg] to the server and reads its estimate. Null when the
-  /// request failed or the server had none (no token, timeout). Throws
-  /// [PhotoEstimateLimit] when the server's usage limit refused the photo.
-  /// [runId] names the run for a cancel, and [abortTrigger] drops the request
-  /// (see `PhotoEstimateRun`).
+  /// Sends the [photos] (from above, then optionally at an angle from the
+  /// front) to the server and reads its estimate. Null when the request failed
+  /// or the server had none (no token, timeout). Throws [PhotoEstimateLimit]
+  /// when the server's usage limit refused the photos. [runId] names the run
+  /// for a cancel, [abortTrigger] drops the request (see `PhotoEstimateRun`),
+  /// and [onUploadProgress] hears the share uploaded.
   static Future<PhotoEstimate?> request(
     BuildContext context,
-    Uint8List jpeg, {
+    List<Uint8List> photos, {
     required String runId,
     required Future<void> abortTrigger,
+    void Function(double sent)? onUploadProgress,
   }) async {
     final response = await Request.post(
       url: '/nutrition/estimate/',
+      onUploadProgress: onUploadProgress,
       body: {
-        'image': base64Encode(jpeg),
+        'images': [for (final photo in photos) base64Encode(photo)],
         'language': Locales.lang,
         'run_id': runId,
       },

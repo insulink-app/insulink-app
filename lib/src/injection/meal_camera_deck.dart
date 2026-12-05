@@ -24,6 +24,7 @@ class MealCameraDeck extends StatelessWidget {
   });
 
   final VoidCallback? onManual;
+
   final VoidCallback? onShutter;
   final VoidCallback? onTorch;
   final bool torch;

@@ -13,6 +13,7 @@ import 'package:insulink/src/config/environment_options.dart';
 import 'package:insulink/src/request/request_refresh.dart';
 import 'package:insulink/src/request/request_reset.dart';
 import 'package:insulink/src/request/server_reachability.dart';
+import 'package:insulink/src/request/upload_progress_request.dart';
 
 class Request {
   final String url;
@@ -28,6 +29,10 @@ class Request {
   /// Completing it drops the request on the spot, whatever stage it is at,
   /// and nothing is retried after that. Only a POST takes one.
   final Future<void>? abortTrigger;
+
+  /// Told the share of the body sent so far, for a large upload's progress
+  /// bar ([UploadProgressRequest]). Only a POST takes one.
+  final void Function(double sent)? onUploadProgress;
   static final RequestRefresh _refresh = RequestRefresh();
   // 10s, not 5: a backgrounded device's radio is asleep, so a cold DNS+TLS
   // handshake on the first request after idle often needs more than 5s.
@@ -56,7 +61,8 @@ class Request {
   }) : url = "https://${EnvironmentOptions.environment.endpoint}/v1$url",
        path = url,
        method = "GET",
-       abortTrigger = null;
+       abortTrigger = null,
+       onUploadProgress = null;
 
   Request.post({
     required String url,
@@ -64,6 +70,7 @@ class Request {
     this.body = const {},
     this.timeout = const Duration(seconds: _timeout),
     this.abortTrigger,
+    this.onUploadProgress,
   }) : url = "https://${EnvironmentOptions.environment.endpoint}/v1$url",
        path = url,
        method = "POST";
@@ -168,16 +175,24 @@ class Request {
     }
   }
 
-  /// The POST, sent so that [abortTrigger] can drop it when there is one.
+  /// The POST, sent so that [abortTrigger] can drop it when there is one and
+  /// [onUploadProgress] hears how much of it left.
   Future<Response> _post(Map<String, String> headers, String body) async {
     final trigger = abortTrigger;
-    if (trigger == null) {
+    final progress = onUploadProgress;
+    if (trigger == null && progress == null) {
       return post(Uri.parse(url), headers: headers, body: body);
     }
-    final request =
-        AbortableRequest('POST', Uri.parse(url), abortTrigger: trigger)
-          ..headers.addAll(headers)
-          ..body = body;
+    final BaseRequest request = progress == null
+        ? (AbortableRequest('POST', Uri.parse(url), abortTrigger: trigger)
+            ..body = body)
+        : UploadProgressRequest(
+            Uri.parse(url),
+            utf8.encode(body),
+            onProgress: progress,
+            abortTrigger: trigger,
+          );
+    request.headers.addAll(headers);
     final client = Client();
     try {
       return await Response.fromStream(await client.send(request));
