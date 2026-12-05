@@ -531,7 +531,14 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// The run of one value the sensor keeps repeating at the newest end of this
   /// session, or null while its readings still move (`docs/STUCK_SENSOR.md`).
   /// The same rule the service warns with, over the same session history.
-  StuckValueRun? get stuckValue => const StuckValueDetector().detect(_byTime);
+  /// Null while the headline is stale: a sensor that stopped sending is not
+  /// claimed to be frozen on readings that are no longer current.
+  StuckValueRun? get stuckValue {
+    if (currentIsStale) {
+      return null;
+    }
+    return const StuckValueDetector().detect(_byTime);
+  }
 
   /// Current glucose value to display: the live reading, else the newest point
   /// of the (archive-backed) chart series — so a returning device shows its last

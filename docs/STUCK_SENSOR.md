@@ -43,7 +43,9 @@ persisted and reloaded with the connection.
   detector over the same session history. While it holds, `StuckValueNotice`
   stands above the overview chart, next to the other notices, and under the
   sensor head in `SensorStatusBox`. It is not dismissible: it states what is
-  true now.
+  true now. It also leaves once the headline value goes stale (no reading for
+  10 min): a sensor that stopped sending is a connection problem, not a frozen
+  value, and the stale headline already says so.
 
 ## What it does not do
 

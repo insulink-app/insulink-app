@@ -424,7 +424,7 @@
       "libre3": "FreeStyle Libre 3"
     },
     "stuck_value": {
-      "title": "Wert unverändert",
+      "title": "Sensorwert unverändert",
       "body": "Genau # seit ## min. Der Sensor liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest."
     }
   },
