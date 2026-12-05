@@ -48,15 +48,31 @@ class NutritionSync {
     _timers[key]?.cancel();
     _unsent.add(key);
     unawaited(_ledger.mark(_ledgerKey(key)));
-    _timers[key] = Timer(const Duration(seconds: 3), () async {
-      try {
-        if (await send()) {
+    late final Timer timer;
+    timer = Timer(const Duration(seconds: 3), () => _send(key, send, timer));
+    _timers[key] = timer;
+  }
+
+  /// Sends one armed push and then releases its guard and ledger mark, but only
+  /// while no newer push of [key] has been armed in the meantime. A change made
+  /// while this POST was on its way is not in it: releasing then let a pull
+  /// replace that change with the account's older copy before its own push.
+  Future<void> _send(
+    String key,
+    Future<bool> Function() send,
+    Timer timer,
+  ) async {
+    var accepted = false;
+    try {
+      accepted = await send();
+    } finally {
+      if (identical(_timers[key], timer)) {
+        _unsent.remove(key);
+        if (accepted) {
           await _ledger.clear(_ledgerKey(key));
         }
-      } finally {
-        _unsent.remove(key);
       }
-    });
+    }
   }
 
   String _ledgerKey(String collection) => 'nutrition.$collection';

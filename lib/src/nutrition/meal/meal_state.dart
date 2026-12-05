@@ -62,6 +62,7 @@ class MealState extends ChangeNotifier {
   /// Logs a meal, kept in time order so a meal restored from the trash lands
   /// where it belongs rather than as the newest.
   Future<void> addMeal(Meal meal) async {
+    await _absorbStored();
     _meals
       ..add(meal)
       ..sort((first, second) => first.time.compareTo(second.time));
@@ -85,6 +86,7 @@ class MealState extends ChangeNotifier {
   /// showing the delivery, the chart drew no bolus, and the loop, which takes its
   /// insulin on board from the meal log, dosed on top of insulin already given.
   Future<bool> updateMeal(Meal old, Meal updated) async {
+    await _absorbStored();
     final index = _meals.indexWhere((meal) => meal.logKey == old.logKey);
     if (index < 0) {
       return false;
@@ -100,10 +102,29 @@ class MealState extends ChangeNotifier {
   /// [updateMeal] is: a delete issued from a sheet opened before a pull would
   /// otherwise leave the meal on screen and in storage.
   Future<void> removeMeal(Meal meal) async {
+    await _absorbStored();
     _meals.removeWhere((logged) => logged.logKey == meal.logKey);
     await const TrashStore().keep(TrashKind.meal, meal.toJson());
     notifyListeners();
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
+  }
+
+  /// Takes in the meals the service isolate appended to the store since this
+  /// list was read (a bolus given from a notification, a split bolus part), so
+  /// the save that follows a UI change does not write over them. The service
+  /// only ever appends, so a stored meal this list lacks is always one of
+  /// those; the instances this list already holds are kept as they are.
+  Future<void> _absorbStored() async {
+    final held = {for (final meal in _meals) meal.logKey};
+    final appended = (await _store.loadMeals()).where(
+      (meal) => !held.contains(meal.logKey),
+    );
+    if (appended.isEmpty) {
+      return;
+    }
+    _meals
+      ..addAll(appended)
+      ..sort((first, second) => first.time.compareTo(second.time));
   }
 }
