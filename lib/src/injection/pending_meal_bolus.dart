@@ -21,11 +21,11 @@ class PendingMealBolus {
     this.warned = false,
   });
 
-  /// The meal as the camera hands it on, before any calculator has seen it:
-  /// the estimate's carbs and foods, no dose. Written by the camera because the
-  /// calculator page is only built once a frame is drawn, and with the screen
-  /// off or the app in the background none is, so the page alone would leave
-  /// the service nothing to warn about until the app is opened again.
+  /// The meal as the estimate brought it, before any calculator has seen it:
+  /// the estimate's carbs and foods, no dose. Written by the service that ran
+  /// the estimate (`BackgroundEstimateJob`), because the calculator page is
+  /// only built once a frame is drawn, and with the screen off, the app in the
+  /// background or swiped away none is.
   factory PendingMealBolus.photographed(PhotoEstimate estimate) {
     final takenAt = DateTime.now();
     return PendingMealBolus(

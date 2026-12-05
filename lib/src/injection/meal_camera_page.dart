@@ -4,7 +4,6 @@ import 'package:insulink/src/base/ink_dialog.dart';
 import 'package:insulink/src/injection/meal_analysing_label.dart';
 import 'package:insulink/src/injection/meal_analysing_overlay.dart';
 import 'package:insulink/src/injection/meal_analysis_progress.dart';
-import 'package:insulink/src/injection/meal_bolus_nudge.dart';
 import 'package:insulink/src/injection/meal_camera_parts.dart';
 import 'package:insulink/src/injection/meal_camera_setup.dart';
 import 'package:insulink/src/injection/meal_tilt.dart';
@@ -36,9 +35,9 @@ Future<PhotoEstimate?> photographMeal(BuildContext context) {
 /// The photos then stay on screen under [MealAnalysingOverlay] while the server
 /// estimates them, with the upload and the expected time in the foot
 /// ([MealAnalysisProgress]). A failed estimate, or one that saw no food, says
-/// so and hands back the live picture. A meal estimate is recorded for the
-/// missing-bolus warning at once ([MealBolusNudge.photographed]), since the
-/// calculator after it is not built while the screen is off. "New photo" calls the estimate off,
+/// so and hands back the live picture. The estimate itself runs in a service
+/// isolate where one can take it ([PhotoEstimateRun]), which also records the
+/// meal for the missing-bolus warning. "New photo" calls the estimate off,
 /// and so does leaving the page ([PhotoEstimateRun]), so the server stops.
 ///
 /// With [next] it is the first step of the bolus flow: a "manual" button sits
@@ -156,10 +155,7 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       );
       return;
     }
-    await const MealBolusNudge().photographed(estimate);
-    if (mounted) {
-      _finish(estimate);
-    }
+    _finish(estimate);
   }
 
   /// Calls the running estimate off and goes back to the live picture.

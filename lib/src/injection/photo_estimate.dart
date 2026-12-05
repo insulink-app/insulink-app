@@ -65,14 +65,32 @@ class PhotoEstimate {
     required Future<void> abortTrigger,
     void Function(double sent)? onUploadProgress,
   }) async {
+    final reply = await PhotoEstimate.reply(
+      context,
+      [for (final photo in photos) base64Encode(photo)],
+      language: Locales.lang,
+      runId: runId,
+      abortTrigger: abortTrigger,
+      onUploadProgress: onUploadProgress,
+    );
+    return reply == null ? null : PhotoEstimate.fromJson(reply);
+  }
+
+  /// The server's JSON estimate of the base64 [photos], or null when the
+  /// request failed. Also what a service isolate sends, which has no
+  /// [BuildContext] and no [Locales], hence [language].
+  static Future<Map<String, dynamic>?> reply(
+    BuildContext? context,
+    List<String> photos, {
+    required String language,
+    required String runId,
+    Future<void>? abortTrigger,
+    void Function(double sent)? onUploadProgress,
+  }) async {
     final response = await Request.post(
       url: '/nutrition/estimate/',
       onUploadProgress: onUploadProgress,
-      body: {
-        'images': [for (final photo in photos) base64Encode(photo)],
-        'language': Locales.lang,
-        'run_id': runId,
-      },
+      body: {'images': photos, 'language': language, 'run_id': runId},
       timeout: _timeout,
       abortTrigger: abortTrigger,
     ).send(context);
@@ -83,7 +101,7 @@ class PhotoEstimate {
     if (json == null || !response!.isApiSuccess) {
       return null;
     }
-    return PhotoEstimate.fromJson(json);
+    return json;
   }
 
   /// The estimate with [item] swapped for [replacement] (recounted or edited

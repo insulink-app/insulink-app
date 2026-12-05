@@ -1728,6 +1728,10 @@
         "tilt": "Second photo: tilt the phone towards you until the pointer is in the coloured field",
         "hold": "Hold still, the photo takes itself",
         "skip": "Skip"
+      },
+      "service": {
+        "channel": "Meal photo analysis",
+        "text": "Analysing your meal photo. You can leave the app."
       }
     },
     "split": {

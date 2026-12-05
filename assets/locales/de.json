@@ -1728,6 +1728,10 @@
         "tilt": "Zweites Foto: Handy zu dir neigen, bis der Zeiger im farbigen Feld steht",
         "hold": "Stillhalten, das Foto macht sich selbst",
         "skip": "Überspringen"
+      },
+      "service": {
+        "channel": "Analyse von Mahlzeitfotos",
+        "text": "Dein Mahlzeitfoto wird analysiert. Du kannst die App verlassen."
       }
     },
     "split": {
