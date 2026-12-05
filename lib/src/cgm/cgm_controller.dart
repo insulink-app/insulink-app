@@ -147,7 +147,13 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Stop one additional sensor without touching the others.
+  /// The account keeps its record, stamped as gone, like the primary's.
   Future<void> stopCompanion(String key) async {
+    await _store?.reload();
+    final backendId = _store?.backendSensorId(key);
+    if (backendId != null) {
+      await _tellTheAccountSensorIsGone(backendId);
+    }
     await fleet?.stop(key);
     _append('sensor $key stopped');
     notifyListeners();

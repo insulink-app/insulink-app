@@ -292,8 +292,17 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
     await _store?.reload();
     _connectAll(await links.reconcile());
+    _registerHeldSensors(links);
     _shownNotification = null;
     FlutterForegroundTask.sendDataToMain({'t': 'update'});
+  }
+
+  /// Register every held sensor with the account as soon as its identity is
+  /// complete: a Libre 3 right after its NFC scan, a G7 with its first reading.
+  void _registerHeldSensors(SensorLinkSet links) {
+    for (final link in links.all) {
+      unawaited(SensorSync().syncSlot(_store!, link.slot));
+    }
   }
 
   /// Every sensor reports here. Only the primary feeds alarms, notification,
@@ -310,6 +319,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     if (link.primary) {
       _handleReading(reading);
     } else {
+      SensorSync().syncSlot(_store!, link.slot);
       FlutterForegroundTask.sendDataToMain({'t': 'update'});
     }
   }

@@ -68,9 +68,22 @@ proves the BLE stack is alive. The connection-lost alarm follows the primary.
   dimmed until every held sensor has been found.
 - The Fitbit band and the pod never scan and are unaffected.
 
-## Not done
+## Every held sensor is in the account
 
-- Additional sensors are registered with the account only once they become the
-  primary, so a sensor worn only alongside never shows up in the device history.
+`SensorSync.syncSlot` registers each held sensor, not only the primary, as soon as
+its identity is complete: a Libre 3 right after its NFC scan (the service syncs
+all sensors when the UI reports a change), a G7 with its first reading, which is
+the first moment its session key exists. Stopping an additional sensor stamps its
+record as discarded, like stopping the primary does. So the device history lists
+a sensor that was only ever worn alongside.
+
+Two side effects of the account's existing rules (`docs/DEVICE_HISTORY.md`):
+
+- The history ends a sensor at the start of the next one, so during an overlap
+  the old sensor reads as ended when the new one started, although it ran on.
+- `/sensor/current/` offers one sensor to restore after a reinstall; with two
+  held, which one the account picks is its choice. The other is re-added by hand.
+
+## Not done
 - No per-sensor alarms and no combined value.
 - Two Libre 3 at once share the one native security channel; untested.

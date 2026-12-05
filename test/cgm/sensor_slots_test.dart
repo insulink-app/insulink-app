@@ -89,4 +89,39 @@ void main() {
     expect(slots.store.loadReadings('OTHER'), isEmpty);
     expect(slots.primary?.key, 'OLD');
   });
+
+  test('a slot survives its JSON form', () {
+    final slot = SensorSlot(
+      type: SensorType.dexcomG7,
+      key: 'K',
+      pairingCode: '9',
+      takeover: true,
+    );
+    final copy = SensorSlot.fromJson(slot.toJson());
+    expect(copy.type, SensorType.dexcomG7);
+    expect(copy.key, 'K');
+    expect(copy.pairingCode, '9');
+    expect(copy.takeover, isTrue);
+  });
+
+  test('sameSensor matches by key, or by code while unresolved', () {
+    final pending = SensorSlot(type: SensorType.dexcomG7, pairingCode: '1');
+    expect(
+      pending.sameSensor(
+        SensorSlot(type: SensorType.dexcomG7, pairingCode: '1'),
+      ),
+      isTrue,
+    );
+    expect(
+      pending.sameSensor(SensorSlot(type: SensorType.dexcomG7, key: 'K')),
+      isFalse,
+    );
+    expect(
+      SensorSlot(
+        type: SensorType.dexcomG7,
+        key: 'K',
+      ).sameSensor(SensorSlot(type: SensorType.abbottLibre3, key: 'K')),
+      isFalse,
+    );
+  });
 }

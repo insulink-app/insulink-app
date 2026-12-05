@@ -10,6 +10,7 @@ import '../../cgm/sensor_slot.dart';
 import '../../localization/locales.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../profile/security/profile_security_state.dart';
+import '../../theme/glucose_colors.dart';
 
 /// One sensor held next to the primary: its type, its last value or warm-up,
 /// a tap to make it the main sensor, and its own stop button that leaves every
@@ -24,38 +25,53 @@ class SensorCompanionRow extends StatelessWidget {
   final CgmController controller;
   final SensorSlot slot;
 
+  /// The disc is the sensor's identity: the same glyph the type selector uses
+  /// for that sensor. Once it delivers, disc and value take the glucose zone
+  /// colour, the language glucose speaks everywhere in the app; while it waits
+  /// the row stays neutral, since a waiting sensor only informs
+  /// (`docs/DESIGN.md`, three foreground tones).
   @override
   Widget build(BuildContext context) {
+    final mgdl = controller.fleet?.latestMgdl(slot);
+    final zone = mgdl == null ? null : _zoneColor(context, mgdl);
     return ListRow(
-      icon: PhosphorIconsBold.drop,
+      icon: _typeIcon,
       title: Locales.string(context, _typeKey),
-      subtitle: _status(context),
+      subtitle: _status(context, mgdl),
+      tone: zone == null ? ListRowTone.neutral : ListRowTone.accent,
+      glyphColor: zone,
+      subtitleColor: zone,
       onTap: () => _confirmPrimary(context),
       trailing: _stopButton(context),
     );
   }
+
+  Color _zoneColor(BuildContext context, int mgdl) => Theme.of(context)
+      .extension<GlucoseColors>()!
+      .forValue(mgdl, context.watch<ProfileGlucoseState>());
+
+  IconData get _typeIcon => slot.type == SensorType.abbottLibre3
+      ? PhosphorIconsBold.broadcast
+      : PhosphorIconsFill.drop;
 
   String get _typeKey => slot.type == SensorType.abbottLibre3
       ? 'sensor.type.libre3'
       : 'sensor.type.g7';
 
   /// The last value, or what the sensor is waiting for, plus the takeover note.
-  String _status(BuildContext context) {
-    final fleet = controller.fleet;
-    final mgdl = fleet?.latestMgdl(slot);
+  String _status(BuildContext context, int? mgdl) {
     final state = mgdl != null
         ? context.watch<ProfileGlucoseState>().formatWithUnit(mgdl)
-        : Locales.string(
-            context,
-            fleet?.warmingUp(slot) ?? false
-                ? 'sensor.companions.warming_up'
-                : 'sensor.companions.waiting',
-          );
+        : Locales.string(context, _waitingKey);
     if (!slot.takeover) {
       return state;
     }
     return '$state, ${Locales.string(context, 'sensor.companions.takes_over')}';
   }
+
+  String get _waitingKey => controller.fleet?.warmingUp(slot) ?? false
+      ? 'sensor.companions.warming_up'
+      : 'sensor.companions.waiting';
 
   Widget _stopButton(BuildContext context) {
     final label = Locales.string(context, 'sensor.companions.stop');
