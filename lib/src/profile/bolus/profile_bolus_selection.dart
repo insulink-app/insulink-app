@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/setting_value_card.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule_card.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:provider/provider.dart';
 
-/// The bolus settings: the two calculator factors (correction + carb ratio),
+/// The bolus settings: the two calculator factors (correction + carb ratio,
+/// each a time-of-day schedule edited like the basal profile),
 /// the maximum bolus the injection sheet accepts, and how long insulin stays
 /// active.
 ///
@@ -20,24 +23,20 @@ class ProfileBolusSelection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingValueCard(
+        FactorScheduleCard(
           labelKey: 'profile.bolus.correction',
           valueKey: 'profile.bolus.correction.value',
-          value: state.correctionFactor,
-          min: ProfileBolusState.minCorrection,
-          max: ProfileBolusState.maxCorrection,
-          step: ProfileBolusState.correctionStep,
-          onChanged: state.setCorrectionFactor,
+          setting: FactorScheduleSetting.correction,
+          schedule: state.correctionSchedule,
+          onSave: state.setCorrectionSchedule,
         ),
         const SizedBox(height: 12),
-        SettingValueCard(
+        FactorScheduleCard(
           labelKey: 'profile.bolus.carb',
           valueKey: 'profile.bolus.carb.value',
-          value: state.carbFactor,
-          min: ProfileBolusState.minCarb,
-          max: ProfileBolusState.maxCarb,
-          step: ProfileBolusState.carbStep,
-          onChanged: state.setCarbFactor,
+          setting: FactorScheduleSetting.carb,
+          schedule: state.carbSchedule,
+          onSave: state.setCarbSchedule,
         ),
         const SizedBox(height: 12),
         SettingValueCard(

@@ -28,8 +28,9 @@ class CarbsOnBoard {
     return meals.fold(0, (sum, meal) => sum + _remaining(meal, at));
   }
 
-  /// The insulin the unabsorbed carbs of [meals] still call for at
-  /// [carbFactor] grams per unit — what the loop must not read as correction.
+  /// The insulin the unabsorbed carbs of [meals] still call for, each at the
+  /// carb factor [carbFactorAt] gives for the meal's own time (the one its bolus
+  /// was sized with). What the loop must not read as correction.
   ///
   /// Each meal is capped at what is left of its OWN bolus under [insulin], so
   /// carbs eaten with less bolus than they call for (a snack treating a low)
@@ -43,14 +44,14 @@ class CarbsOnBoard {
   /// withhold basal while its carbs come in.
   double coverUnits(
     List<Meal> meals, {
-    required int carbFactor,
+    required int Function(DateTime moment) carbFactorAt,
     required ActiveInsulin insulin,
     SplitBolusPlan? split,
     DateTime? now,
   }) {
     final at = now ?? DateTime.now();
     return meals.fold(0, (sum, meal) {
-      final carbUnits = _remaining(meal, at) / carbFactor;
+      final carbUnits = _remaining(meal, at) / carbFactorAt(meal.time);
       return sum + min(carbUnits, _dosedFor(meal, meals, insulin, split, at));
     });
   }

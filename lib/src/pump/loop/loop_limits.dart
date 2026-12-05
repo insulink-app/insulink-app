@@ -38,7 +38,7 @@ class LoopLimits {
     return LoopLimits(
       targetMgdl: glucose.targetMid,
       suspendBelowMgdl: await LoopSettings.suspendBelow.load(),
-      correctionFactorMgdl: bolus.correctionFactor,
+      correctionFactorMgdl: bolus.correctionFactorAt(DateTime.now()),
       insulinDuration: Duration(hours: bolus.insulinDurationH),
       maxUnitsPerHour: (await LoopSettings.maxRate.load()).toDouble(),
       maxIobUnits: (await LoopSettings.maxIob.load()).toDouble(),

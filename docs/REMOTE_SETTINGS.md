@@ -20,7 +20,7 @@ the one in use; it is held under `settings.pending_remote` instead:
 
 | Group | Keys |
 |---|---|
-| Bolus and basal | correction and carb factor, maximum bolus, insulin duration, basal profiles |
+| Bolus and basal | correction and carb factor (the single values and the hourly schedules), maximum bolus, insulin duration, basal profiles |
 | Target range | `glucose_target_low`, `glucose_target_high` (the automation aims at their middle) |
 | Automation | the three `LoopSettings` limits, the activity-mode settings, `loop_mode_backup` |
 | Alarms | the glucose alarm thresholds, `notifications`, `alarm_sound`, `connection_lost_alert`, silent mode, battery saver |
