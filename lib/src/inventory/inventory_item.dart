@@ -1,3 +1,7 @@
+import 'inventory_delivery.dart';
+
+export 'inventory_delivery.dart';
+
 /// How urgently an item needs restocking, derived (never stored).
 enum StockStatus { ok, low, shortage }
 
@@ -79,21 +83,6 @@ enum PumpBrand {
   }
 }
 
-/// One scheduled delivery: when it arrives and how many units.
-class Delivery {
-  const Delivery({required this.atEpochMs, required this.quantity});
-
-  final int atEpochMs;
-  final int quantity;
-
-  DateTime get date => DateTime.fromMillisecondsSinceEpoch(atEpochMs);
-
-  factory Delivery.fromJson(Map<String, dynamic> json) =>
-      Delivery(atEpochMs: json['at'] as int, quantity: json['quantity'] as int);
-
-  Map<String, dynamic> toJson() => {'at': atEpochMs, 'quantity': quantity};
-}
-
 /// A tracked supply (sensor, pod, cannula, …). Only the raw facts are stored —
 /// stock, weekly consumption and the planned deliveries. Everything the UI
 /// shows (run-out date, surplus, warning status) is DERIVED from those by the
@@ -118,7 +107,7 @@ class InventoryItem {
   /// How many units are on hand right now.
   final int stock;
 
-  /// The full/target amount ("Grundbestand") — the denominator of the stock
+  /// The full/target amount ("base stock") — the denominator of the stock
   /// bar. A restock brings [stock] back up towards this.
   final int baseStock;
 
@@ -140,8 +129,8 @@ class InventoryItem {
   /// decremented on pairing, not by elapsed time).
   final int anchorMs;
 
-  /// Vorwarnzeit für die Low-Warnung (Artikel ohne geplante Lieferung).
-  // ponytail: fixe Vorwarnzeit, pro-Artikel-Feld erst wenn jemand es braucht.
+  /// Lead time for the low-stock warning (items without a planned delivery).
+  // ponytail: a fixed lead time; a per-item field only once someone needs it.
   static const lowStockLeadDays = 7;
 
   double get perDay => daysPerUnit > 0 ? 1 / daysPerUnit : 0;
@@ -189,8 +178,8 @@ class InventoryItem {
   }
 
   /// Stock left the instant BEFORE the next delivery arrives, assuming
-  /// everything goes to plan — the leftover that carries over ("Überschuss vor
-  /// Lieferung"). Null if no delivery is scheduled.
+  /// everything goes to plan — the leftover that carries over ("surplus before
+  /// delivery"). Null if no delivery is scheduled.
   double? surplusBeforeNextDelivery(DateTime now) {
     final next = nextDelivery(now);
     if (next == null) {
@@ -260,7 +249,28 @@ class InventoryItem {
     return copyWith(stock: stock - consumed, anchorMs: advancedAnchor);
   }
 
-  InventoryItem copyWith({int? stock, int? anchorMs}) => InventoryItem(
+  /// The item once [delivery] has arrived with [quantity] units: the units are
+  /// added to [stock] and the delivery leaves the plan. [quantity] may differ
+  /// from the planned amount, since a parcel can arrive short or over.
+  ///
+  /// An empty item restarts its decay anchor at [now]: decay pauses at zero
+  /// stock, so the old anchor would otherwise eat the new units for the time
+  /// the shelf stood empty. With stock left, the anchor keeps running.
+  InventoryItem withDeliveryReceived(
+    Delivery delivery,
+    int quantity,
+    DateTime now,
+  ) => copyWith(
+    stock: stock + quantity,
+    anchorMs: stock > 0 ? anchorMs : now.millisecondsSinceEpoch,
+    deliveries: [...deliveries]..remove(delivery),
+  );
+
+  InventoryItem copyWith({
+    int? stock,
+    int? anchorMs,
+    List<Delivery>? deliveries,
+  }) => InventoryItem(
     id: id,
     name: name,
     stock: stock ?? this.stock,
@@ -270,7 +280,7 @@ class InventoryItem {
     type: type,
     sensorBrand: sensorBrand,
     pumpBrand: pumpBrand,
-    deliveries: deliveries,
+    deliveries: deliveries ?? this.deliveries,
   );
 
   factory InventoryItem.fromJson(Map<String, dynamic> json) => InventoryItem(

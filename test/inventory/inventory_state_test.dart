@@ -95,6 +95,31 @@ void main() {
     expect(state.items.single.stock, 5);
   });
 
+  test('confirming a delivery books its stock and persists it', () async {
+    const delivery = Delivery(atEpochMs: 1000, quantity: 10);
+    final state = await InventoryState.load();
+    await state.addOrUpdate(item('pods', stock: 5, deliveries: [delivery]));
+
+    await state.confirmDelivery('pods', delivery, 8);
+
+    final stored = (await const InventoryStore().load()).single;
+    expect(stored.stock, 13);
+    expect(stored.deliveries, isEmpty);
+  });
+
+  test('confirming a delivery that is not stored is a no-op', () async {
+    const stored = Delivery(atEpochMs: 1000, quantity: 10);
+    const unsaved = Delivery(atEpochMs: 2000, quantity: 4);
+    final state = await InventoryState.load();
+    await state.addOrUpdate(item('pods', stock: 5, deliveries: [stored]));
+
+    await state.confirmDelivery('pods', unsaved, 4);
+    await state.confirmDelivery('gone', stored, 10);
+
+    expect(state.items.single.stock, 5);
+    expect(state.items.single.deliveries, [stored]);
+  });
+
   test('removing an item persists the shorter list', () async {
     final state = await InventoryState.load();
     await state.addOrUpdate(item('pods'));

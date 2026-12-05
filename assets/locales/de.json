@@ -871,6 +871,8 @@
     "add_title": "Artikel hinzufügen",
     "add_delivery": "Lieferung hinzufügen",
     "remove_delivery": "Lieferung entfernen",
+    "confirm_delivery": "Lieferung bestätigen",
+    "confirm": "Bestätigen",
     "delete": "Artikel löschen",
     "runs_out_never": "Reicht dauerhaft",
     "surplus": "Überschuss vor Lieferung: #",
