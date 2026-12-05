@@ -1723,12 +1723,7 @@
       },
       "uploading": "Uploading #%",
       "remaining": " · about # s left",
-      "almost": " · almost done",
-      "front": {
-        "tilt": "Second photo: tilt the phone towards you until the pointer is in the coloured field",
-        "hold": "Hold still, the photo takes itself",
-        "skip": "Skip"
-      }
+      "almost": " · almost done"
     },
     "split": {
       "_": "Deliver delayed",

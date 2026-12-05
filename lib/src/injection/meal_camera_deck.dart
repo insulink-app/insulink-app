@@ -21,14 +21,10 @@ class MealCameraDeck extends StatelessWidget {
     required this.onTorch,
     required this.torch,
     this.onRetake,
-    this.onSkip,
   });
 
   final VoidCallback? onManual;
 
-  /// While the second photo is wanted: analyse with the first alone. Takes the
-  /// manual entry's slot.
-  final VoidCallback? onSkip;
   final VoidCallback? onShutter;
   final VoidCallback? onTorch;
   final bool torch;
@@ -84,14 +80,6 @@ class MealCameraDeck extends StatelessWidget {
   }
 
   Widget _manual() {
-    final skip = onSkip;
-    if (skip != null) {
-      return _DeckButton(
-        icon: PhosphorIconsBold.fastForward,
-        labelKey: 'injection.photo.front.skip',
-        onPressed: skip,
-      );
-    }
     final manual = onManual;
     if (manual == null) {
       return _emptySlot();

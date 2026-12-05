@@ -1723,12 +1723,7 @@
       },
       "uploading": "Wird hochgeladen: #%",
       "remaining": " · noch etwa # s",
-      "almost": " · gleich fertig",
-      "front": {
-        "tilt": "Zweites Foto: Handy zu dir neigen, bis der Zeiger im farbigen Feld steht",
-        "hold": "Stillhalten, das Foto macht sich selbst",
-        "skip": "Überspringen"
-      }
+      "almost": " · gleich fertig"
     },
     "split": {
       "_": "Verzögert abgeben",

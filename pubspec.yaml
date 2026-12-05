@@ -69,7 +69,6 @@ dependencies:
   phosphoricons_flutter: ^1.1.1
   camera: ^0.12.2
   fitbit_air: ^0.4.0
-  sensors_plus: ^7.1.1
 dependency_overrides:
   device_info_plus: ^13.2.0
 

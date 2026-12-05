@@ -7,9 +7,8 @@ import 'package:insulink/src/injection/meal_camera_zoom.dart';
 /// The meal camera's chrome around [picture], black and white like the barcode
 /// scanner: close at the top, the zoom and [MealCameraDeck] at the foot. A null
 /// [onTorch] or [onManual] hides that control and a null [onShutter] dims it
-/// (camera starting, or the camera opened just for a photo). While the second
-/// photo is wanted, [onSkip] takes the manual entry's place. While the photos
-/// are analysed, [status] takes the zoom's place and [onRetake] the shutter's.
+/// (camera starting, or the camera opened just for a photo). While the photo
+/// is analysed, [status] takes the zoom's place and [onRetake] the shutter's.
 class MealCameraFrame extends StatelessWidget {
   const MealCameraFrame({
     super.key,
@@ -20,7 +19,6 @@ class MealCameraFrame extends StatelessWidget {
     required this.onShutter,
     this.onManual,
     this.onRetake,
-    this.onSkip,
     this.status,
   });
 
@@ -33,16 +31,12 @@ class MealCameraFrame extends StatelessWidget {
   final VoidCallback? onShutter;
   final VoidCallback? onManual;
   final VoidCallback? onRetake;
-  final VoidCallback? onSkip;
 
   /// What the analysis is doing, shown above the deck instead of the zoom.
   final Widget? status;
 
   bool get _hasFoot =>
-      onShutter != null ||
-      onManual != null ||
-      onRetake != null ||
-      onSkip != null;
+      onShutter != null || onManual != null || onRetake != null;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +87,6 @@ class MealCameraFrame extends StatelessWidget {
                   onManual: onManual,
                   onShutter: onShutter,
                   onRetake: onRetake,
-                  onSkip: onSkip,
                   onTorch: onTorch,
                   torch: torch,
                 ),
