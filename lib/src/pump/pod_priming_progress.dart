@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
-import 'package:insulink/src/theme/accent_colors.dart';
+import 'package:insulink/src/pump/pod_activation_bar.dart';
 
 /// The bar under the priming stage.
 ///
@@ -43,14 +43,7 @@ class _PodPrimingProgressState extends State<PodPrimingProgress> {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: LinearProgressIndicator(
-        value: _fraction,
-        minHeight: 6,
-        color: context.accent,
-      ),
-    );
+    return PodActivationBar(value: _fraction);
   }
 
   /// The share of the priming time that has passed, or null (an indeterminate

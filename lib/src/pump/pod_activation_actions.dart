@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
+import 'package:insulink/src/pump/pod_activation_exit.dart';
 import 'package:insulink/src/pump/pod_activation_start.dart';
 import 'package:insulink/src/pump/pod_basal_adapter.dart';
 import 'package:insulink/src/pump/protocol/pod_activation_state.dart';
@@ -51,9 +52,6 @@ class PodActivationActions extends StatelessWidget {
 
   /// The spinner paired with a way out, disabled once the stop is under way so it
   /// cannot be asked for twice.
-  ///
-  /// The button stops at once, without a second "are you sure": stopping loses
-  /// nothing, because the wizard resumes from the last recorded step.
   Widget _busy(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,7 +63,9 @@ class PodActivationActions extends StatelessWidget {
               ? 'pump.activate.stopping'
               : 'pump.activate.stop',
           icon: PhosphorIconsBold.x,
-          onPressed: controller.isStopping ? null : controller.stopAttempt,
+          onPressed: controller.isStopping
+              ? null
+              : () => PodActivationExit(controller).confirmStopping(context),
         ),
       ],
     );

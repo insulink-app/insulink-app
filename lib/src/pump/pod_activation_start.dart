@@ -23,12 +23,12 @@ class PodActivationStart {
   /// scan, a handshake and two programming commands before the prompt appeared.
   /// [CannulaConfirmation] bridges the two: asked here, spent there, single use.
   Future<void> run(BuildContext context) async {
-    if (!await _confirmed(context)) {
+    if (!await context.read<CannulaConfirmation>().ask()) {
       controller.reportCannulaDeclined();
       return;
     }
     await controller.startDelivery(basal.program);
-    if (!controller.finishedCleanly) {
+    if (!controller.closesBySelf) {
       return;
     }
     await Future<void>.delayed(doneScreenFor);
@@ -40,20 +40,13 @@ class PodActivationStart {
   /// How long "Pod is running" stays up before the wizard closes by itself.
   static const doneScreenFor = Duration(seconds: 3);
 
-  Future<bool> _confirmed(BuildContext context) async {
-    if (!controller.needsCannulaConfirmation) {
-      return true;
-    }
-    return context.read<CannulaConfirmation>().ask();
-  }
-
   /// Returns to the pump page, which shows the running pod, once "Pod is
   /// running" has been seen, so "Done" need not be tapped. Stays when there is
   /// something to read (a failed backup lands in those seconds too), and never
   /// pops a route the user has already left.
   void _closeWhenRunning(BuildContext context) {
     final route = ModalRoute.of(context);
-    if (controller.finishedCleanly && route != null && route.isCurrent) {
+    if (controller.closesBySelf && route != null && route.isCurrent) {
       Navigator.of(context).pop();
     }
   }

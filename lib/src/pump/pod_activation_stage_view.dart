@@ -3,6 +3,7 @@ import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
 import 'package:insulink/src/pump/pod_activation_steps.dart';
 import 'package:insulink/src/pump/pod_priming_progress.dart';
+import 'package:insulink/src/pump/pod_running_countdown.dart';
 import 'package:insulink/src/theme/accent_colors.dart';
 import 'package:insulink/src/theme/brand_tints.dart';
 import 'package:insulink/src/theme/status_colors.dart';
@@ -58,7 +59,15 @@ class PodActivationStageView extends StatelessWidget {
           const SizedBox(height: 16),
           PodPrimingProgress(controller: controller),
         ],
-        if (_showsAttachSteps) ...[
+        if (controller.closesBySelf) ...[
+          const SizedBox(height: 24),
+          const PodRunningCountdown(),
+        ],
+        // Only the attach stage walks through steps. That is where the user has
+        // something physical to do in a fixed order, right before the needle goes
+        // in; everywhere else the app is working and a checklist would just be
+        // something to scroll past.
+        if (controller.stage == PodActivationStage.attachPod) ...[
           const SizedBox(height: 20),
           const PodActivationSteps(prefix: 'pump.activate.attach'),
         ],
@@ -146,14 +155,6 @@ class PodActivationStageView extends StatelessWidget {
       ),
     );
   }
-
-  /// Only the attach stage walks through steps, and only for a pod that is not
-  /// on the body yet. That is where the user has something physical to do in a
-  /// fixed order, right before the needle goes in; a resumed pod is already
-  /// attached, and everywhere else the app is working.
-  bool get _showsAttachSteps =>
-      controller.stage == PodActivationStage.attachPod &&
-      !controller.isAlreadyAttached;
 
   IconData get _stageIcon => switch (controller.stage) {
     PodActivationStage.explaining => PhosphorIconsBold.info,

@@ -8,10 +8,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// The ways out of the activation wizard, and the warning in front of them.
 ///
 /// A search that cannot be left is a trap: it runs for up to a minute, and the
-/// priming wait for another. So the back arrow and the system back gesture both
-/// work while something is in flight, and both come through here. They ask
-/// first because a back swipe is easy to make by accident; the stop button,
-/// which nobody presses by accident, stops without asking.
+/// priming wait for another. So the back arrow, the system back gesture and the
+/// stop button all work while something is in flight, and all three come through
+/// here.
 ///
 /// Stopping never discards what was recorded. Every protocol step is written
 /// before the next one runs, so the wizard picks the attempt up exactly where it
@@ -29,11 +28,11 @@ class PodActivationExit {
       return;
     }
     final navigator = Navigator.of(context);
-    _confirmStopping(context, then: navigator.pop);
+    confirmStopping(context, then: navigator.pop);
   }
 
   /// Asks before stopping, then stops and runs [then].
-  void _confirmStopping(BuildContext context, {VoidCallback? then}) {
+  void confirmStopping(BuildContext context, {VoidCallback? then}) {
     Alert(
       icon: PhosphorIconsBold.warning,
       iconColor: context.warning,

@@ -84,6 +84,7 @@ class PodActivationController extends ChangeNotifier {
   int? _podUniqueId;
   PodSession? _session;
   DateTime? _primingStartedAt;
+  bool _deliveredThisRun = false;
 
   PodActivationStage get stage => _stage;
 
@@ -178,17 +179,14 @@ class PodActivationController extends ChangeNotifier {
       !storedStep.isBefore(PodActivationStep.basalSet) &&
       storedStep != PodActivationStep.running;
 
-  /// Whether the cannula still has to go in, so starting needs the fingerprint.
-  ///
-  /// A resume past the insertion does not ask: the needle is already in, and a
-  /// prompt would read as though it were about to go in a second time.
-  bool get needsCannulaConfirmation =>
-      storedStep.isBefore(PodActivationStep.insertingCannula);
-
-  /// Whether the pod is running and nothing went wrong on the way, so the wizard
-  /// has nothing left to tell the user and can close by itself.
-  bool get finishedCleanly =>
-      _stage == PodActivationStage.running && _failure == null;
+  /// Whether THIS run brought the pod to running, bookkeeping included, with
+  /// nothing left to tell the user, so the wizard can close by itself. A pod
+  /// that was already running when the wizard opened does not count: nothing
+  /// is counting it down.
+  bool get closesBySelf =>
+      _deliveredThisRun &&
+      _stage == PodActivationStage.running &&
+      _failure == null;
 
   /// How far the protocol got, from the durable record.
   PodActivationStep get storedStep {
@@ -297,6 +295,8 @@ class PodActivationController extends ChangeNotifier {
     _enter(PodActivationStage.running);
     await _logActivationDelivery(PodDeliveryKind.cannula);
     await _recordRunningPod(basalProgram);
+    _deliveredThisRun = true;
+    _notify();
   }
 
   /// The protocol half. Returns whether the pod came out of it delivering.
