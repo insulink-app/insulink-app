@@ -35,6 +35,7 @@ class NotificationSetting {
     'training_detected_alert',
     'profile.training.description',
   );
+
   static const advisory = NotificationSetting(
     'predictive_advisory_alert',
     'profile.advisory.description',
@@ -85,6 +86,12 @@ class NotificationSetting {
   static const bandBatteryLow = NotificationSetting(
     'band_battery_low_alert',
     'profile.band_battery.description',
+  );
+
+  /// The Monday morning summary of the week before ([WeeklySummaryNotice]).
+  static const weeklySummary = NotificationSetting(
+    'weekly_summary_notification',
+    'profile.weekly_summary.description',
   );
 
   Future<bool> load() async {

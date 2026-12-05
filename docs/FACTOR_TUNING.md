@@ -18,6 +18,14 @@ unit of evidence: an hour there, the window after a logged dose here.
 
 > Not a medical device, and not a prescription.
 
+## Per stretch of the day
+
+The correction factor and the carb ratio are suggested per `DayBlock` (night,
+morning, midday, evening) by `FactorCheck`, each from the windows whose dose fell
+in that stretch, with a whole-day row only when no stretch has enough. The
+insulin duration stays one whole-day setting. Details:
+`docs/SETTINGS_SUGGESTIONS.md`.
+
 ## What counts as evidence
 
 A window is not required to be quiet, it is required to be **measured**. What
@@ -190,8 +198,10 @@ the proposed one in the same words the setting itself uses, with an **Adopt**
 button. Nothing changes until that is tapped, and an adopted row disappears
 because the setting now IS that number.
 
-Unlike the basal suggestion, there is no new profile to write: these are three
-single numbers, so the row itself is the whole proposal.
+Unlike the basal suggestion, there is no new profile to write: the row itself is
+the whole proposal. The two factors are time-of-day schedules
+(`docs/FACTOR_SCHEDULE.md`); the proposal is about their daily average, and
+adopting it scales the schedule to that average rather than flattening it.
 
 ## Tests
 

@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
 
 /// User-tunable bolus-calculator settings. Two linear factors drive the
-/// suggested dose:
-///   * [correctionFactor] — mg/dL of glucose lowered per 1 unit of insulin
+/// suggested dose, each a time-of-day [FactorSchedule] (one value per hour, like
+/// the basal profile, see `docs/FACTOR_SCHEDULE.md`):
+///   * [correctionSchedule]: mg/dL of glucose lowered per 1 unit of insulin
 ///     (insulin-sensitivity factor). Default 35 mg/dL per unit.
-///   * [carbFactor] — grams of carbohydrate covered per 1 unit of insulin
+///   * [carbSchedule]: grams of carbohydrate covered per 1 unit of insulin
 ///     (carb ratio). Default 15 g per unit.
 ///
 /// Plus two safety/behaviour limits:
@@ -17,8 +20,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Provided above the page tree (see `main.dart`) so the injection sheet and
 /// profile page can observe it; persisted in secure storage.
 class ProfileBolusState extends ChangeNotifier {
-  static const _kCorrection = 'bolus_correction_factor';
-  static const _kCarb = 'bolus_carb_factor';
   static const _kMaxBolus = 'bolus_max';
   static const _kInsulinDuration = 'bolus_insulin_duration_h';
 
@@ -45,21 +46,27 @@ class ProfileBolusState extends ChangeNotifier {
   static const maxInsulinDuration = 8;
   static const insulinDurationStep = 1;
 
-  int _correctionFactor;
-  int _carbFactor;
+  FactorSchedule _correctionSchedule;
+  FactorSchedule _carbSchedule;
   int _maxBolus;
   int _insulinDurationH;
 
   ProfileBolusState({
-    required this._correctionFactor,
-    required this._carbFactor,
+    required this._correctionSchedule,
+    required this._carbSchedule,
     required this._maxBolus,
     required this._insulinDurationH,
   });
 
-  int get correctionFactor => _correctionFactor;
+  FactorSchedule get correctionSchedule => _correctionSchedule;
 
-  int get carbFactor => _carbFactor;
+  FactorSchedule get carbSchedule => _carbSchedule;
+
+  /// mg/dL one unit lowers at [moment]'s hour of day.
+  int correctionFactorAt(DateTime moment) => _correctionSchedule.at(moment);
+
+  /// Grams one unit covers at [moment]'s hour of day.
+  int carbFactorAt(DateTime moment) => _carbSchedule.at(moment);
 
   /// Upper bound for a single logged bolus, in units.
   int get maxBolus => _maxBolus;
@@ -72,24 +79,33 @@ class ProfileBolusState extends ChangeNotifier {
 
   static const _storage = FlutterSecureStorage();
 
-  Future<void> setCorrectionFactor(int v) async {
-    v = v.clamp(minCorrection, maxCorrection);
-    if (v == _correctionFactor) {
+  Future<void> setCorrectionSchedule(FactorSchedule schedule) async {
+    final bounded = schedule.clamped(minCorrection, maxCorrection);
+    if (bounded == _correctionSchedule) {
       return;
     }
-    _correctionFactor = v;
+    _correctionSchedule = bounded;
     notifyListeners();
-    await _storage.write(key: _kCorrection, value: '$v');
+    await _writeSchedule(FactorScheduleSetting.correction, bounded);
   }
 
-  Future<void> setCarbFactor(int v) async {
-    v = v.clamp(minCarb, maxCarb);
-    if (v == _carbFactor) {
+  Future<void> setCarbSchedule(FactorSchedule schedule) async {
+    final bounded = schedule.clamped(minCarb, maxCarb);
+    if (bounded == _carbSchedule) {
       return;
     }
-    _carbFactor = v;
+    _carbSchedule = bounded;
     notifyListeners();
-    await _storage.write(key: _kCarb, value: '$v');
+    await _writeSchedule(FactorScheduleSetting.carb, bounded);
+  }
+
+  Future<void> _writeSchedule(
+    FactorScheduleSetting setting,
+    FactorSchedule schedule,
+  ) async {
+    for (final entry in setting.entries(schedule).entries) {
+      await _storage.write(key: entry.key, value: entry.value);
+    }
   }
 
   Future<void> setMaxBolus(int v) async {
@@ -114,7 +130,8 @@ class ProfileBolusState extends ChangeNotifier {
 
   /// Suggested bolus (units) for [carbs] g of carbohydrate at the current
   /// [glucoseMgdl], correcting toward [targetMgdl], less the [iobUnits] of
-  /// insulin still active from earlier boluses (see [ActiveInsulin]).
+  /// insulin still active from earlier boluses (see [ActiveInsulin]). Both
+  /// factors are the ones in force at [at], now when left out.
   ///
   /// [iobUnits] is REQUIRED rather than defaulting to 0 on purpose: a caller that
   /// forgets it would silently get the old stacking-prone dose, and there are
@@ -129,12 +146,20 @@ class ProfileBolusState extends ChangeNotifier {
     required int targetMgdl,
     required double iobUnits,
     double cobGrams = 0,
+    DateTime? at,
   }) {
-    final meal = carbs / _carbFactor;
-    final correction = (glucoseMgdl - targetMgdl) / _correctionFactor;
+    final moment = at ?? DateTime.now();
+    final carbFactor = carbFactorAt(moment);
+    final meal = carbs / carbFactor;
+    final correction = (glucoseMgdl - targetMgdl) / correctionFactorAt(moment);
     final suggestion = correction > 0
         ? meal + _correctionAfterIob(correction, iobUnits)
-        : meal + _lowCorrectionAfterCob(correction, cobGrams, iobUnits);
+        : meal +
+              _lowCorrectionAfterCob(
+                correction,
+                cobGrams / carbFactor,
+                iobUnits,
+              );
     return suggestion > 0 ? suggestion : 0;
   }
 
@@ -160,29 +185,33 @@ class ProfileBolusState extends ChangeNotifier {
   /// low: the carbs eaten to treat the low were still being absorbed, yet the
   /// next meal lost the whole deficit again, so repeated meals in one low got
   /// almost no insulin. Only carbs NOT already covered by active insulin count
-  /// ([cobGrams] as units minus [iobUnits], never below 0), so a meal that was
-  /// fully bolused before the low lifts nothing. It never turns positive: pending
-  /// carbs can cancel the low, never add a correction on top.
+  /// ([cobUnits], the carbs on board as units, minus [iobUnits], never below
+  /// 0), so a meal that was fully bolused before the low lifts nothing. It never
+  /// turns positive: pending carbs can cancel the low, never add a correction
+  /// on top.
   double _lowCorrectionAfterCob(
     double correction,
-    double cobGrams,
+    double cobUnits,
     double iobUnits,
   ) {
-    final uncoveredCarbs = cobGrams / _carbFactor - iobUnits;
+    final uncoveredCarbs = cobUnits - iobUnits;
     final lifted = correction + (uncoveredCarbs > 0 ? uncoveredCarbs : 0);
     return lifted < 0 ? lifted : 0;
   }
 
   /// Grams of fast carbs to raise [glucoseMgdl] up to [targetMgdl]. Derived from
-  /// the same two factors: 1 unit covers [carbFactor] g AND lowers glucose by
-  /// [correctionFactor] mg/dL, so [carbFactor] g ≈ raises glucose by
-  /// [correctionFactor] mg/dL. One-sided (0 at/above target).
+  /// the same two factors in force at [at] (now when left out): 1 unit covers
+  /// the carb factor's grams AND lowers glucose by the correction factor, so
+  /// those grams raise glucose by about that much. One-sided (0 at/above
+  /// target).
   double suggestedRescueCarbs({
     required int glucoseMgdl,
     required int targetMgdl,
+    DateTime? at,
   }) {
+    final moment = at ?? DateTime.now();
     final rise = targetMgdl - glucoseMgdl;
-    final grams = rise * _carbFactor / _correctionFactor;
+    final grams = rise * carbFactorAt(moment) / correctionFactorAt(moment);
     return grams > 0 ? grams : 0;
   }
 
@@ -198,13 +227,16 @@ class ProfileBolusState extends ChangeNotifier {
   static Future<ProfileBolusState> load() async {
     final all = await _storage.readAll();
     return ProfileBolusState(
-      correctionFactor: _readInt(all[_kCorrection], defCorrection)
-          .clamp(minCorrection, maxCorrection),
-      carbFactor: _readInt(all[_kCarb], defCarb).clamp(minCarb, maxCarb),
-      maxBolus: _readInt(all[_kMaxBolus], defMaxBolus)
-          .clamp(minMaxBolus, maxMaxBolus),
-      insulinDurationH: _readInt(all[_kInsulinDuration], defInsulinDuration)
-          .clamp(minInsulinDuration, maxInsulinDuration),
+      correctionSchedule: FactorScheduleSetting.correction.read(all),
+      carbSchedule: FactorScheduleSetting.carb.read(all),
+      maxBolus: _readInt(
+        all[_kMaxBolus],
+        defMaxBolus,
+      ).clamp(minMaxBolus, maxMaxBolus),
+      insulinDurationH: _readInt(
+        all[_kInsulinDuration],
+        defInsulinDuration,
+      ).clamp(minInsulinDuration, maxInsulinDuration),
     );
   }
 }

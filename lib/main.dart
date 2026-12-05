@@ -4,6 +4,9 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:fitbit_air/fitbit_air.dart';
 import 'package:insulink/src/analysis/compression/night_compression_state.dart';
+import 'package:insulink/src/analysis/weekly/weekly_stats_page.dart';
+import 'package:insulink/src/analysis/weekly/weekly_stats_tap.dart';
+import 'package:insulink/src/cgm/service/notification_body_tap.dart';
 import 'package:insulink/src/google_health/band/band_battery_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -451,7 +454,8 @@ class _AppLifecycleState extends State<_AppLifecycle>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     DetectedTrainingTap.requested.addListener(_openDetectedTraining);
-    unawaited(DetectedTrainingTap.start());
+    WeeklyStatsTap.requested.addListener(_openWeeklyStats);
+    unawaited(NotificationBodyTap.start());
     FlutterForegroundTask.addTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
@@ -459,6 +463,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
   @override
   void dispose() {
     DetectedTrainingTap.requested.removeListener(_openDetectedTraining);
+    WeeklyStatsTap.requested.removeListener(_openWeeklyStats);
     FlutterForegroundTask.removeTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -504,6 +509,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
     }
     context.read<SportActivityState>().startIfPermitted();
     unawaited(_reloadCardio());
+    _openWeeklyStats();
     // Re-read the meal log: the background service writes to it when the user
     // accepts a countermeasure from a pre-warning notification, and this state
     // holds the log in memory. Without this the new meal is invisible AND the
@@ -547,6 +553,20 @@ class _AppLifecycleState extends State<_AppLifecycle>
       MaterialPageRoute<void>(
         builder: (_) => CardioDetailPage(training: training),
       ),
+    );
+  }
+
+  /// Open the weekly review a tap on the weekly summary asked for. Kept asked
+  /// for until a navigator exists: a tap that launched the app lands before
+  /// the first frame, and the post-frame refresh tries again.
+  void _openWeeklyStats() {
+    final navigator = widget.navigatorKey.currentState;
+    if (!WeeklyStatsTap.requested.value || !mounted || navigator == null) {
+      return;
+    }
+    WeeklyStatsTap.requested.value = false;
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const WeeklyStatsPage()),
     );
   }
 

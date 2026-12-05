@@ -302,6 +302,30 @@
       "hint": "A skill score above 0 means better than assuming glucose stays where it is. The model is scored on data it was also trained on, so these numbers flatter it.",
       "unmatched": "No readings to compare against",
       "unmatched_hint": "Forecasts came back, but this device holds no readings for the times they were made for."
+    },
+    "weekly": {
+      "title": "Weekly review",
+      "open": "Open the weekly review",
+      "previous": "Previous week",
+      "next": "Next week",
+      "empty": "Nothing recorded this week",
+      "glucose": "Glucose",
+      "insulin": "Insulin and food",
+      "activity": "Activity",
+      "below": "Below range",
+      "above": "Above range",
+      "total_insulin": "Total insulin",
+      "steps": "Steps per day",
+      "sleep": "Sleep per night",
+      "trainings": "Trainings",
+      "compared": "The arrows compare each figure with the week before.",
+      "notification": {
+        "title": "Your weekly review",
+        "body": "Time in range # %, average ##, lows ###.",
+        "before": "Week before: # %.",
+        "suggestions": "The last 30 days suggest changes to your settings. Tap to see them."
+      },
+      "suggestions_hint": "Basal profile and bolus factors, checked against the last 30 days."
     }
   },
   "sensor": {
@@ -1392,6 +1416,11 @@
       "duration": {
         "_": "Insulin duration",
         "value": "# h"
+      },
+      "schedule": {
+        "hint": "Drag over the bars to set an hour, or tap one and use the buttons. The bolus calculator and the automation use the value of the hour they dose in.",
+        "apply_all": "Use this value all day",
+        "varies": "Changes over the day, # to #"
       }
     },
     "basal": {
@@ -1433,7 +1462,8 @@
       "share": "share link family parents partner access follower glucose show",
       "activity_mode": "sport activity mode training endurance strength weights running cycling walking routine workout basal target",
       "appearance": "language german english flag theme appearance light dark color mode display",
-      "night": "night night mode sleep pulse band vibration partner"
+      "night": "night night mode sleep pulse band vibration partner",
+      "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend"
     },
     "prediction": {
       "_": "Prediction",
@@ -1532,7 +1562,13 @@
         },
         "samples_inferred": "inferred across # meals, not measured directly"
       },
-      "since_change": "Your basal schedule changed recently. The suggestion only uses hours the running schedule actually ran, so it needs a few days under it before it can say anything."
+      "since_change": "Your basal schedule changed recently. The suggestion only uses hours the running schedule actually ran, so it needs a few days under it before it can say anything.",
+      "period": {
+        "night": "Night, 00:00 to 06:00",
+        "morning": "Morning, 06:00 to 11:00",
+        "midday": "Midday, 11:00 to 17:00",
+        "evening": "Evening, 17:00 to 24:00"
+      }
     },
     "share": {
       "_": "Share glucose",
@@ -1634,7 +1670,8 @@
       "sensor": "Sensor",
       "pump": "Pump",
       "band": "Fitbit Air",
-      "training": "Training"
+      "training": "Training",
+      "statistics": "Statistics"
     },
     "night": {
       "_": "Night mode",
@@ -1652,6 +1689,51 @@
       "status": {
         "asleep": "Detected right now: night",
         "awake": "Detected right now: awake"
+      }
+    },
+    "suggestions": {
+      "_": "Settings suggestions",
+      "description": "Reads the last 30 days of glucose, meals and doses and suggests your basal profile per hour and your correction factor and carb ratio per time of day. Nothing is changed until you adopt a suggestion yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
+      "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
+      "ai": {
+        "_": "Ask AI",
+        "privacy": "Sends your 24 hour settings, glucose statistics per time of day and the suggestions above through your Insulink server to Anthropic's Claude model. No names, photos or meal descriptions are sent.",
+        "consent": "I agree to send this data to Anthropic",
+        "ask": "Ask AI for suggestions",
+        "cancel": "Cancel",
+        "progress": "Asking the model, # s so far. This can take up to two minutes.",
+        "open_editor": "Open editor",
+        "disclaimer": "AI suggestions can be wrong. Nothing was changed. Check every change yourself and discuss it with your diabetes team.",
+        "error": {
+          "timeout": "No answer in time. Check the connection and try again later.",
+          "limit": "You have used today's AI requests (five per day). Try again tomorrow.",
+          "unavailable": "The server could not get suggestions from the model right now.",
+          "invalid": "The server refused the request as invalid or too large."
+        },
+        "setting": {
+          "basal": "Basal profile",
+          "carb_ratio": "Carb ratio",
+          "correction_factor": "Correction factor",
+          "target": "Target range",
+          "other": "Other"
+        },
+        "note": {
+          "mismatch": "The model misread your current value, so its number is not shown. The reason may still help.",
+          "limited": "Held to at most 20 % away from your current value."
+        }
+      }
+    },
+    "weekly_summary": {
+      "description": "Weekly review with settings suggestions",
+      "day": {
+        "_": "Arrives on",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "Su"
       }
     }
   },
@@ -1780,6 +1862,10 @@
       "pod_alarm": {
         "name": "Pod alarms",
         "desc": "The pod has stopped delivering insulin."
+      },
+      "weekly_summary": {
+        "name": "Weekly review",
+        "desc": "A short summary of the past week, every Monday morning."
       }
     },
     "advisory": {

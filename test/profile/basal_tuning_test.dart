@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/profile/tuning/basal_suggestion.dart';
 import 'package:insulink/src/profile/tuning/tuning_hour.dart';
@@ -175,8 +176,8 @@ void main() {
 
   group('what the hours suggest', () {
     final suggest = BasalSuggestion(
-      correctionFactor: 50,
-      carbFactor: 10,
+      correctionSchedule: FactorSchedule.flat(50),
+      carbSchedule: FactorSchedule.flat(10),
       currentRates: List<double>.filled(24, 1.0),
     );
 
@@ -293,8 +294,8 @@ void main() {
     /// hours before the change gone there is nothing left to repeat it FROM.
     test('nothing is left to say right after a change', () {
       final suggest = BasalSuggestion(
-        correctionFactor: 50,
-        carbFactor: 10,
+        correctionSchedule: FactorSchedule.flat(50),
+        carbSchedule: FactorSchedule.flat(10),
         currentRates: List<double>.filled(24, 1.2),
       );
 
@@ -304,8 +305,8 @@ void main() {
 
   group('a proposal can only ever move a rate a little', () {
     final suggest = BasalSuggestion(
-      correctionFactor: 50,
-      carbFactor: 10,
+      correctionSchedule: FactorSchedule.flat(50),
+      carbSchedule: FactorSchedule.flat(10),
       currentRates: List<double>.filled(24, 1.0),
     );
 
@@ -330,8 +331,8 @@ void main() {
 
     test('it never proposes a negative rate', () {
       final zeroed = BasalSuggestion(
-        correctionFactor: 50,
-        carbFactor: 10,
+        correctionSchedule: FactorSchedule.flat(50),
+        carbSchedule: FactorSchedule.flat(10),
         currentRates: List<double>.filled(24, 0.05),
       );
 
@@ -355,8 +356,8 @@ void main() {
   /// shuffled around the clock.
   group('the daily amount is free to change', () {
     final suggest = BasalSuggestion(
-      correctionFactor: 50,
-      carbFactor: 10,
+      correctionSchedule: FactorSchedule.flat(50),
+      carbSchedule: FactorSchedule.flat(10),
       currentRates: List<double>.filled(24, 1.0),
     );
 

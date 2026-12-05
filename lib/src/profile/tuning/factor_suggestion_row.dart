@@ -19,7 +19,11 @@ class FactorSuggestionRow extends StatelessWidget {
     required this.valueKey,
     required this.suggestion,
     required this.onApply,
+    this.periodKey,
   });
+
+  /// The stretch of the day the proposal is about, or null for the whole day.
+  final String? periodKey;
 
   /// The setting's own label and value format, e.g. `profile.bolus.correction`
   /// and `profile.bolus.correction.value`.
@@ -57,6 +61,11 @@ class FactorSuggestionRow extends StatelessWidget {
           labelKey,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
+        if (periodKey case final period?)
+          LocaleText(
+            period,
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
         const SizedBox(height: 4),
         Row(
           children: [

@@ -78,8 +78,9 @@ insulin do not account for is basal that was missing:
 suggested = currentRate + medianUnexplained / correctionFactorAt(hour)
 ```
 
-The correction factor is read per hour, so a user on a daily profile
-(`CorrectionProfile`) gets night hours judged by their night factor.
+Both factors are read per hour from their time-of-day schedules
+(`docs/FACTOR_SCHEDULE.md`), so a user with a stronger night factor gets night
+hours judged by it.
 
 ## What holds the proposal down
 
@@ -129,7 +130,9 @@ then edit and compare against what they were running.
 ## Generated on demand, always over 30 days
 
 The person asking has a reason to ask, and a proposal that appears on a schedule
-by itself is one nobody reads. So it is a button.
+by itself is one nobody reads. So it is a button. A weekly check only says THAT
+there is something to look at (`docs/SETTINGS_SUGGESTIONS.md`); the profile is
+still made by the button.
 
 The period is fixed at `TuningControls.windowDays`. There used to be a picker for
 7, 30 or 90 days, and it was removed: it is a decision the user has no basis for

@@ -547,7 +547,11 @@ alarms fire with the app closed. `init()` must be called once per isolate
 - **A tap on the "training detected" notification opens that training**
   (`DetectedTrainingTap` + the navigator key in `main.dart`); the two buttons on
   it still decide without opening anything. The detail page carries
-  Confirm/Reject while the training is pending.
+  Confirm/Reject while the training is pending. Body taps that open a page go
+  through ONE router, `NotificationBodyTap` (also on the launch details).
+- **The Monday weekly summary** (`WeeklySummaryNotice`, id 120) rides the
+  watchdog tick, not a scheduled notification, and a tap opens the weekly
+  review page (`WeeklyStatsTap`). Details: `docs/WEEKLY_REVIEW.md`.
 - **Insulin delivered from a notification is repeated in the app** as a
   dismissible panel on the overview (`AdvisoryDeliveryStore` →
   `CgmController.advisoryDelivery` → `AdvisoryBolusNotice`): the notification
@@ -718,6 +722,14 @@ the widget cannot drift away from the app on what is in range.
   error that refuses it when the bolus only ever follows the carbohydrates), the
   two refusals that keep a wrong factor from claiming insulin is weak, and why
   each row is adopted by hand.
+- `docs/FACTOR_SCHEDULE.md` — the correction and carb factor as **time-of-day
+  schedules**: who reads which hour, the two settings keys and how a single
+  legacy value migrates, and why adopting a suggestion scales the schedule.
+- `docs/SETTINGS_SUGGESTIONS.md` — the **settings suggestions** page, the bolus
+  factors suggested per stretch of the day, and the weekly check in the service
+  that notifies only when a suggestion would change something.
+- `docs/AI_SUGGESTIONS.md` — "Ask AI" on the suggestions page: the consent,
+  the request and reply contract with the api, and how waiting and failing look.
 - `docs/CONNECTIONS.md` — the reception page behind the overview clock: why the
   data each device leaves behind IS the connection log, why the pod needed its
   own contact log, and what a gap does and does not claim.
