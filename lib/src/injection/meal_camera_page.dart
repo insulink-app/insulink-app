@@ -137,7 +137,7 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
         List.of(_photos),
         onUploadProgress: progress.onUploaded,
       );
-      _answer(run, estimate);
+      await _answer(run, estimate);
     } on PhotoEstimateLimit catch (limit) {
       if (mounted && !run.cancelled) {
         await _fail('injection.photo.limit', message: limit.resetText(context));
@@ -146,7 +146,7 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
   }
 
   /// Hands a found meal on, or says why there is none.
-  void _answer(PhotoEstimateRun run, PhotoEstimate? estimate) {
+  Future<void> _answer(PhotoEstimateRun run, PhotoEstimate? estimate) async {
     if (!mounted || run.cancelled) {
       return;
     }
