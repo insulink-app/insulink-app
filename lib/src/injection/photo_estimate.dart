@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
+import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/request/request.dart';
@@ -53,9 +54,10 @@ class PhotoEstimate {
 
   /// Sends the [photos] (from above, then optionally at an angle from the
   /// front) to the server and reads its estimate. Null when the request failed
-  /// or the server had none (no token, usage limit, timeout). [runId] names the
-  /// run for a cancel, [abortTrigger] drops the request (see
-  /// `PhotoEstimateRun`), and [onUploadProgress] hears the share uploaded.
+  /// or the server had none (no token, timeout). Throws [PhotoEstimateLimit]
+  /// when the server's usage limit refused the photos. [runId] names the run
+  /// for a cancel, [abortTrigger] drops the request (see `PhotoEstimateRun`),
+  /// and [onUploadProgress] hears the share uploaded.
   static Future<PhotoEstimate?> request(
     BuildContext context,
     List<Uint8List> photos, {
@@ -75,6 +77,9 @@ class PhotoEstimate {
       abortTrigger: abortTrigger,
     ).send(context);
     final json = response?.jsonObject;
+    if (response.apiErrorCode == PhotoEstimateLimit.code) {
+      throw PhotoEstimateLimit.fromJson(json);
+    }
     if (json == null || !response!.isApiSuccess) {
       return null;
     }

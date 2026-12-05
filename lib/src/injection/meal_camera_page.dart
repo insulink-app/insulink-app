@@ -10,6 +10,7 @@ import 'package:insulink/src/injection/meal_camera_setup.dart';
 import 'package:insulink/src/injection/meal_tilt.dart';
 import 'package:insulink/src/injection/meal_tilt_guide.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
+import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/injection/photo_estimate_run.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -130,18 +131,30 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       _run = run;
     });
     torchOff();
-    final estimate = await run.result(
-      context,
-      List.of(_photos),
-      onUploadProgress: progress.onUploaded,
-    );
+    try {
+      final estimate = await run.result(
+        context,
+        List.of(_photos),
+        onUploadProgress: progress.onUploaded,
+      );
+      _answer(run, estimate);
+    } on PhotoEstimateLimit catch (limit) {
+      if (mounted && !run.cancelled) {
+        await _fail('injection.photo.limit', message: limit.resetText(context));
+      }
+    }
+  }
+
+  /// Hands a found meal on, or says why there is none.
+  void _answer(PhotoEstimateRun run, PhotoEstimate? estimate) {
     if (!mounted || run.cancelled) {
       return;
     }
     if (estimate == null || !estimate.hasFood) {
-      return _fail(
+      _fail(
         estimate == null ? 'injection.photo.failed' : 'injection.photo.no_food',
       );
+      return;
     }
     await const MealBolusNudge().photographed(estimate);
     if (mounted) {
@@ -175,9 +188,13 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
     ).pushReplacement(MaterialPageRoute(builder: (_) => next(estimate)));
   }
 
-  /// Says what went wrong, then either leaves or goes back to the live picture
-  /// once the dialog is closed.
-  Future<void> _fail(String messageKey, {bool leave = false}) async {
+  /// Says what went wrong, with an optional resolved [message] under it, then
+  /// either leaves or goes back to the live picture once the dialog is closed.
+  Future<void> _fail(
+    String messageKey, {
+    bool leave = false,
+    String? message,
+  }) async {
     if (!mounted) {
       return;
     }
@@ -185,6 +202,9 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       icon: PhosphorIconsBold.warningCircle,
       tone: InkDialogTone.danger,
       titleKey: messageKey,
+      content: message == null
+          ? null
+          : Text(message, textAlign: TextAlign.center),
     ).show(context);
     if (!mounted) {
       return;

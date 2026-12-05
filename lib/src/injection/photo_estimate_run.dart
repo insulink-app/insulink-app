@@ -21,21 +21,25 @@ class PhotoEstimateRun {
   bool get cancelled => _abort.isCompleted;
 
   /// The estimate of [photos], or null when it failed or was called off.
-  /// [onUploadProgress] hears the share uploaded.
+  /// [onUploadProgress] hears the share uploaded. Throws
+  /// [PhotoEstimate.request]'s usage limit.
   Future<PhotoEstimate?> result(
     BuildContext context,
     List<Uint8List> photos, {
     void Function(double sent)? onUploadProgress,
   }) async {
-    final estimate = await PhotoEstimate.request(
-      context,
-      photos,
-      runId: id,
-      abortTrigger: _abort.future,
-      onUploadProgress: onUploadProgress,
-    );
-    _answered = true;
-    return cancelled ? null : estimate;
+    try {
+      final estimate = await PhotoEstimate.request(
+        context,
+        photos,
+        runId: id,
+        abortTrigger: _abort.future,
+        onUploadProgress: onUploadProgress,
+      );
+      return cancelled ? null : estimate;
+    } finally {
+      _answered = true;
+    }
   }
 
   /// Drops the upload or the wait and stops the server's run. Does nothing once
