@@ -111,6 +111,9 @@ class Libre3Connection implements CgmConnection {
     expectsContinuousLink: true,
   );
 
+  @override
+  SplayTreeMap<int, int> get history => _byTime;
+
   void _log(String line) => onLog?.call(line);
 
   String _hex(List<int> bytes) =>

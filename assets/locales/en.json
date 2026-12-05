@@ -422,6 +422,10 @@
       "_": "Sensor type",
       "g7": "Dexcom G7",
       "libre3": "FreeStyle Libre 3"
+    },
+    "stuck_value": {
+      "title": "Value unchanged",
+      "body": "Exactly # for ## min. The sensor may be delivering wrong values. Check with a finger prick."
     }
   },
   "pump": {
@@ -1870,6 +1874,10 @@
       "low": "Delayed bolus stopped: glucose is low or falling into a low. The rest was not delivered.",
       "meal_gone": "Delayed bolus stopped: its meal is no longer logged. The rest was not delivered.",
       "unknown": "Delayed bolus stopped: it is unclear whether a part was delivered. Please check the pod in the app before injecting again."
+    },
+    "stuck_value": {
+      "title": "Sensor value unchanged",
+      "body": "The sensor has reported exactly # for ## min. It may be delivering wrong values. Check with a finger prick before you act on it."
     }
   },
   "hba1c": {

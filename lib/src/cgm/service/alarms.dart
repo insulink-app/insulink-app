@@ -236,6 +236,9 @@ class G7AlarmManager {
   /// Notification id for the "no bolus after the meal photo" warning.
   static const _mealBolusId = 107;
 
+  /// Notification id for the "sensor keeps repeating one value" warning.
+  static const _stuckValueId = 108;
+
   /// How often the shade is checked while a tone plays, to notice the alarm
   /// notification being swiped away ([_silenceWhenDismissed]). Short enough that
   /// the tone cuts off as the swipe finishes, long enough not to poll per frame.
@@ -877,6 +880,32 @@ class G7AlarmManager {
 
   /// Withdraw the warning once its meal has been dealt with.
   Future<void> clearMealBolusWarning() => _plugin.cancel(id: _mealBolusId);
+
+  /// Warn that the sensor has reported [mgdl] unchanged for [span]
+  /// (`docs/STUCK_SENSOR.md`). Returns false while silent mode holds
+  /// notifications back, so the caller does not count it as given and it still
+  /// fires once silent mode ends (same rule as [checkExpiry]).
+  Future<bool> notifyStuckValue(int mgdl, Duration span) async {
+    if ((await ProfileSilentState.load()).mutesNotifications) {
+      return false;
+    }
+    final unit = (await ProfileGlucoseState.loadThresholds()).unit;
+    await _plugin.show(
+      id: _stuckValueId,
+      title: await _strings.get('alarm.stuck_value.title'),
+      body: await _strings.formatAll('alarm.stuck_value.body', [
+        _formatMgdl(mgdl, unit),
+        span.inMinutes,
+      ]),
+      notificationDetails: NotificationDetails(
+        android: await _warningChannel(),
+      ),
+    );
+    return true;
+  }
+
+  /// Withdraw the stuck-value warning once the sensor reports a new value.
+  Future<void> clearStuckValue() => _plugin.cancel(id: _stuckValueId);
 
   /// Fire a test alarm on demand from the settings UI: the low/high glucose
   /// notification plus its tone and the band buzz, with a sample value. Bypasses the edge-trigger
