@@ -47,6 +47,7 @@ import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../injection/active_insulin.dart';
 import '../../injection/carbs_on_board.dart';
+import '../../injection/meal_bolus_nudge.dart';
 import '../../injection/pending_meal_bolus.dart';
 import '../../profile/bolus/profile_bolus_state.dart';
 import '../../libre3/libre3_connection.dart';
@@ -473,7 +474,9 @@ class CgmTaskHandler extends TaskHandler {
     if (alarms == null || _batteryMode.pausesBand) {
       return;
     }
-    final watch = _bandBattery ??= BandBatteryWatch(alarms.notifyBandBatteryLow);
+    final watch = _bandBattery ??= BandBatteryWatch(
+      alarms.notifyBandBatteryLow,
+    );
     await watch.tick();
   }
 
@@ -519,7 +522,8 @@ class CgmTaskHandler extends TaskHandler {
   /// Warn about a photographed meal that is still waiting for its bolus, and
   /// withdraw that warning once it is not. Silent mode holds it back without
   /// marking it, so it still fires if the meal is still waiting when that ends.
-  Future<void> _remindMealBolus() async {
+  /// [userAway] comes with the UI's [MealBolusNudge] and skips the grace.
+  Future<void> _remindMealBolus({bool userAway = false}) async {
     final alarms = _alarms;
     if (alarms == null) {
       return;
@@ -532,7 +536,8 @@ class CgmTaskHandler extends TaskHandler {
     if (pending.isLapsed) {
       return store.clear();
     }
-    if (!pending.isDue || (await ProfileSilentState.load()).mutesNotifications) {
+    if (!pending.isDue(userAway: userAway) ||
+        (await ProfileSilentState.load()).mutesNotifications) {
       return;
     }
     await store.save(pending.markedWarned());
@@ -789,6 +794,9 @@ class CgmTaskHandler extends TaskHandler {
   void onReceiveData(Object data) {
     if (data == 'disconnect') {
       _conn?.dispose();
+    }
+    if (data == MealBolusNudge.message) {
+      unawaited(_remindMealBolus(userAway: true));
     }
   }
 

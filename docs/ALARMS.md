@@ -309,12 +309,33 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
 A photo estimate means somebody is about to eat. Two minutes
 (`PendingMealBolus.remindAfter`) after one without a confirmed bolus, a warning
 goes up, with the app closed too. Its button delivers the calculator's dose.
+The two minutes are a grace for a user reading the calculator: when the user is
+away from the app, the warning goes up at once.
 
-- **The injection page writes, the service reads.** The page saves its state to
-  secure storage (`PendingMealBolusStore`) on every change, so the warning offers
-  what the page shows now, a corrected carb count included. The watchdog tick
+- **The camera and the injection page write, the service reads.** The camera
+  saves the meal the moment its estimate lands (`PendingMealBolus.photographed`:
+  carbs and foods, no dose). It has to: the calculator page after it is only
+  built once a frame is drawn, and with the screen off or the app in the
+  background Flutter draws none, so a page-only record waited until the app was
+  opened again and the warning came two minutes after that. The page then saves
+  its state (`PendingMealBolusStore`) on every change, so the warning offers what
+  the page shows now, a corrected carb count included. The watchdog tick
   (`_remindMealBolus`) decides, so the warning arrives on a 30 s grid and only
   while a service runs.
+- **Away means now** (`MealBolusNudge`). When the app is not in front, the UI
+  isolate sends the service `meal_bolus_away` through `sendDataToTask`: on going
+  to `paused` (screen off, home, recents) and when an estimate lands while it is
+  off screen. The service runs `_remindMealBolus(userAway: true)` at once, which
+  skips the grace but still warns only once and still obeys silent mode. The
+  service's wake and Wi-Fi locks keep the estimate request alive with the screen
+  off, so the warning comes when the analysis finishes, on the high importance
+  warning channel. An estimate that lands off screen has no dose yet, so its
+  warning has no button; opening the app builds the calculator, whose fresh
+  record brings the button two minutes later if the meal still waits.
+- **Swiping the app away during the analysis loses the estimate.** The request
+  lives in the UI isolate, which dies with the activity; the warning only comes
+  for an estimate that arrived. Swiping away after it arrived is covered: the
+  record is in storage and `paused` came first.
 - **The record is what makes the button valid.** Confirming in the app clears it
   first, and the runner refuses a meal tap with no record behind it, reporting
   `alarm.meal_bolus.handled`. The next tick also takes the notification away.
