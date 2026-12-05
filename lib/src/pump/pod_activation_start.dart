@@ -22,8 +22,15 @@ class PodActivationStart {
   /// immediately before the command, but it left the user waiting through a
   /// scan, a handshake and two programming commands before the prompt appeared.
   /// [CannulaConfirmation] bridges the two: asked here, spent there, single use.
+  ///
+  /// A tap while the prompt is already out is ignored, so a double tap cannot
+  /// start the delivery twice.
   Future<void> run(BuildContext context) async {
-    if (!await context.read<CannulaConfirmation>().ask()) {
+    final confirmation = context.read<CannulaConfirmation>();
+    if (confirmation.isAsking) {
+      return;
+    }
+    if (!await confirmation.ask()) {
       controller.reportCannulaDeclined();
       return;
     }

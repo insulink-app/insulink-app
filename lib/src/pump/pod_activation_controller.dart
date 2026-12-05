@@ -223,7 +223,13 @@ class PodActivationController extends ChangeNotifier {
   }
 
   /// Phase one: pair a pod and prime it, with the pod still off the body.
+  ///
+  /// The priming stage is entered BEFORE the permission prompt. The wizard
+  /// starts this the moment it opens, so the explanation and its start button
+  /// would otherwise stay up while the prompt is out, and a tap on that button
+  /// would start a second search next to the first.
   Future<void> primePod() async {
+    _beginPriming();
     if (!await permissions.ensure()) {
       _fail(
         'Bluetooth permission is needed to find the pod',
@@ -231,9 +237,10 @@ class PodActivationController extends ChangeNotifier {
       );
       return;
     }
-    _stopped = false;
-    _enter(PodActivationStage.priming);
-    _reportProgress('searching');
+    if (_stopped) {
+      restoreStage();
+      return;
+    }
     try {
       final activation = await _openActivation();
       try {
@@ -253,6 +260,13 @@ class PodActivationController extends ChangeNotifier {
       _session = null;
       await _connection.close();
     }
+  }
+
+  void _beginPriming() {
+    _stopped = false;
+    _primingStartedAt = null;
+    _enter(PodActivationStage.priming);
+    _reportProgress('searching');
   }
 
   /// Calls the user back once the pod is primed and can go on the body.

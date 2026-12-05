@@ -354,7 +354,9 @@ The properties worth keeping:
   above the "Activate pod" button, that activation ties the pod to this app for
   good and that the user's PDM will no longer reach it, along with filling the pod
   first and the fingerprint the cannula needs. That tap is the consent: the wizard
-  opens straight into finding and priming (`PodActivationPage._primeRightAway`).
+  opens straight into finding and priming (`PodActivationPage._primeRightAway`),
+  already in the priming stage while the Bluetooth prompt is out, so no start
+  button is left to tap a second search with.
   The explanation screen with its "Find and prime pod" button now only appears
   where an attempt cannot start by itself: after a stop before priming finished,
   after a discard, or with a basal profile the pod cannot hold.
