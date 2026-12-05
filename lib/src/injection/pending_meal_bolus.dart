@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../cgm/service/advisory_action.dart';
 import '../nutrition/meal/meal.dart';
 import '../pump/protocol/pod_bolus_command.dart';
+import 'photo_estimate.dart';
 
 /// A photographed meal whose bolus has not been confirmed yet.
 ///
@@ -20,6 +21,25 @@ class PendingMealBolus {
     this.warned = false,
   });
 
+  /// The meal as the estimate brought it, before any calculator has seen it:
+  /// the estimate's carbs and foods, no dose. Written by the service that ran
+  /// the estimate (`BackgroundEstimateJob`), because the calculator page is
+  /// only built once a frame is drawn, and with the screen off, the app in the
+  /// background or swiped away none is.
+  factory PendingMealBolus.photographed(PhotoEstimate estimate) {
+    final takenAt = DateTime.now();
+    return PendingMealBolus(
+      takenAt: takenAt,
+      meal: Meal(
+        time: takenAt,
+        carbs: estimate.carbs,
+        glucoseMgdl: 0,
+        bolus: 0,
+        entries: estimate.entries(),
+      ),
+    );
+  }
+
   /// How long a photographed meal may wait for its bolus before the warning.
   /// Long enough to read the calculator, short enough to precede the first bites.
   static const remindAfter = Duration(minutes: 2);
@@ -33,7 +53,11 @@ class PendingMealBolus {
 
   Duration get age => DateTime.now().difference(takenAt);
 
-  bool get isDue => !warned && age >= remindAfter;
+  /// Whether the warning should go up now: once, after [remindAfter] while the
+  /// user may still be looking at the calculator, at once when the user is
+  /// known to be away from the app ([userAway]).
+  bool isDue({bool userAway = false}) =>
+      !warned && (userAway || age >= remindAfter);
 
   /// Past the point a button on it would still be honoured. Measured from the
   /// photo, because that is what the calculator's dose was sized around.

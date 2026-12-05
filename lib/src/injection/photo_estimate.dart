@@ -52,24 +52,45 @@ class PhotoEstimate {
     photoId: json['photo_id'] as String?,
   );
 
-  /// Sends the [jpeg] to the server and reads its estimate. Null when the
-  /// request failed or the server had none (no token, timeout). Throws
-  /// [PhotoEstimateLimit] when the server's usage limit refused the photo.
-  /// [runId] names the run for a cancel, and [abortTrigger] drops the request
-  /// (see `PhotoEstimateRun`).
+  /// Sends the [photos] (from above, then optionally at an angle from the
+  /// front) to the server and reads its estimate. Null when the request failed
+  /// or the server had none (no token, timeout). Throws [PhotoEstimateLimit]
+  /// when the server's usage limit refused the photos. [runId] names the run
+  /// for a cancel, [abortTrigger] drops the request (see `PhotoEstimateRun`),
+  /// and [onUploadProgress] hears the share uploaded.
   static Future<PhotoEstimate?> request(
     BuildContext context,
-    Uint8List jpeg, {
+    List<Uint8List> photos, {
     required String runId,
     required Future<void> abortTrigger,
+    void Function(double sent)? onUploadProgress,
+  }) async {
+    final reply = await PhotoEstimate.reply(
+      context,
+      [for (final photo in photos) base64Encode(photo)],
+      language: Locales.lang,
+      runId: runId,
+      abortTrigger: abortTrigger,
+      onUploadProgress: onUploadProgress,
+    );
+    return reply == null ? null : PhotoEstimate.fromJson(reply);
+  }
+
+  /// The server's JSON estimate of the base64 [photos], or null when the
+  /// request failed. Also what a service isolate sends, which has no
+  /// [BuildContext] and no [Locales], hence [language].
+  static Future<Map<String, dynamic>?> reply(
+    BuildContext? context,
+    List<String> photos, {
+    required String language,
+    required String runId,
+    Future<void>? abortTrigger,
+    void Function(double sent)? onUploadProgress,
   }) async {
     final response = await Request.post(
       url: '/nutrition/estimate/',
-      body: {
-        'image': base64Encode(jpeg),
-        'language': Locales.lang,
-        'run_id': runId,
-      },
+      onUploadProgress: onUploadProgress,
+      body: {'images': photos, 'language': language, 'run_id': runId},
       timeout: _timeout,
       abortTrigger: abortTrigger,
     ).send(context);
@@ -80,7 +101,7 @@ class PhotoEstimate {
     if (json == null || !response!.isApiSuccess) {
       return null;
     }
-    return PhotoEstimate.fromJson(json);
+    return json;
   }
 
   /// The estimate with [item] swapped for [replacement] (recounted or edited

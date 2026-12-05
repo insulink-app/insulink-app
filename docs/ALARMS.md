@@ -309,12 +309,27 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
 A photo estimate means somebody is about to eat. Two minutes
 (`PendingMealBolus.remindAfter`) after one without a confirmed bolus, a warning
 goes up, with the app closed too. Its button delivers the calculator's dose.
+The two minutes are a grace for a user reading the calculator: when the user is
+away from the app, the warning goes up at once.
 
-- **The injection page writes, the service reads.** The page saves its state to
-  secure storage (`PendingMealBolusStore`) on every change, so the warning offers
-  what the page shows now, a corrected carb count included. The watchdog tick
-  (`_remindMealBolus`) decides, so the warning arrives on a 30 s grid and only
-  while a service runs.
+- **The estimate runs in a service, which writes first.** The camera hands the
+  photos to a service isolate (see Estimating in the background below), which
+  uploads them, waits for the server and saves the meal the moment the
+  estimate lands (`PendingMealBolus.photographed`: carbs and foods, no dose).
+  The calculator page could not: it is only built once a frame is drawn, and
+  with the screen off or the app in the background Flutter draws none. The page
+  then saves its state (`PendingMealBolusStore`) on every change, so the
+  warning offers what the page shows now, a corrected carb count included.
+- **In front: two minutes. Away: now** (`MealBolusReminder`, shared by both
+  services). Each check asks the platform whether the app is in front
+  (`FlutterForegroundTask.isAppOnForeground`); the grace only holds when it is.
+  The service checks right after an estimate, on every 30 s tick, and at once
+  on `meal_bolus_away` (`MealBolusNudge`), which the UI sends on going to
+  `paused` (screen off, home, recents). It still warns only once and obeys
+  silent mode, on the high importance warning channel. A warning raised before
+  the calculator ran has no dose, so no button; opening the app builds the
+  calculator, whose fresh record brings the button two minutes later if the
+  meal still waits.
 - **The record is what makes the button valid.** Confirming in the app clears it
   first, and the runner refuses a meal tap with no record behind it, reporting
   `alarm.meal_bolus.handled`. The next tick also takes the notification away.
@@ -327,6 +342,35 @@ goes up, with the app closed too. Its button delivers the calculator's dose.
   `AdvisoryRequest.validFor` after it. Silent mode holds the warning back without
   marking it. Without a pod, or with a dose the page would not confirm (no glucose,
   above the maximum), the warning goes up with no button.
+
+### Estimating in the background
+
+The estimate request used to live in the UI isolate, which dies when the app is
+swiped away, taking the request and its warning with it. Now:
+
+- **Handoff.** The camera writes the photos to the app's temp directory and
+  leaves their paths, the run id and the language in the plugin's key value
+  store (`EstimateHandoff`). Files, because a JPEG pair is too big for a
+  message; the store, because a service started for it reads it in `onStart`,
+  before any message could reach its handler.
+- **Who runs it.** A running CGM service is pinged (`meal_estimate`) and also
+  looks on every tick, so a lost ping costs at most 30 s. Without one the UI
+  starts a short `dataSync` foreground service (`MealEstimateService`,
+  `MealEstimateTask`, quiet channel `insulink_meal_estimate`, wake and Wi-Fi
+  locks), which runs the estimate, stays while the meal still waits for its
+  warning and stops itself after. It is started while the camera is in front,
+  as Android requires. Only the browser demo, or a service that will not
+  start, falls back to the request in the UI isolate.
+- **Relay.** The service sends `estimate_upload` (share sent) and
+  `estimate_done` (the server's JSON as text) to the UI with the run id. The
+  camera's progress bar and the server's steps work as before; the UI waits
+  175 s at most.
+- **Cancel** stays the HTTP call from the UI: the server stops the run and the
+  service's request answers `1604`, which records nothing. Swiping the app away
+  sends no cancel, so the run finishes and warns.
+- **Known edge:** while the short service runs, the CGM controller cannot start
+  its own (the plugin hosts one service), and the Sport tab's detection service
+  sees one running and stays off until it is next asked for.
 
 ## Predictive advisory pre-warning (`checkAdvisory`)
 
