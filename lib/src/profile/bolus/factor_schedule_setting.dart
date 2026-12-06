@@ -8,9 +8,11 @@ import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 /// panel) keeps being written under [legacyKey] as the daily average. Reading
 /// prefers the schedule, and falls back to the single value when there is no
 /// schedule, which is the migration: a stored single value becomes a flat
-/// schedule. A flat schedule whose legacy value was changed from outside since
-/// takes that newer value, so an edit made by a client that only knows the
-/// single number is not silently lost. See `docs/FACTOR_SCHEDULE.md`.
+/// schedule. A schedule whose legacy value was changed from outside since (it
+/// no longer matches the daily average) takes that newer value: a flat one
+/// becomes exactly it, a shaped one is scaled to average it with its shape
+/// kept, so an edit made by a client that only knows the single number is not
+/// silently lost. See `docs/FACTOR_SCHEDULE.md`.
 class FactorScheduleSetting {
   const FactorScheduleSetting({
     required this.scheduleKey,
@@ -51,14 +53,17 @@ class FactorScheduleSetting {
   FactorSchedule read(Map<String, String> stored) {
     final legacy = int.tryParse(stored[legacyKey] ?? '');
     final schedule = FactorSchedule.decode(stored[scheduleKey]);
-    if (schedule == null || _legacyIsNewer(schedule, legacy)) {
+    if (schedule == null ||
+        (legacy != null &&
+            schedule.isFlat &&
+            schedule.values.first != legacy)) {
       return FactorSchedule.flat(legacy ?? fallback).clamped(lowest, highest);
+    }
+    if (legacy != null && schedule.average != legacy) {
+      return adopted(schedule, legacy.clamp(lowest, highest));
     }
     return schedule.clamped(lowest, highest);
   }
-
-  bool _legacyIsNewer(FactorSchedule schedule, int? legacy) =>
-      legacy != null && schedule.isFlat && schedule.values.first != legacy;
 
   /// [schedule] with the stretch of the day at [hours] moved to average
   /// [target], on this factor's grid and inside its bounds.
