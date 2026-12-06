@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
 import 'package:insulink/src/pump/pod_activation_steps.dart';
+import 'package:insulink/src/pump/pod_priming_progress.dart';
+import 'package:insulink/src/pump/pod_running_countdown.dart';
 import 'package:insulink/src/theme/accent_colors.dart';
 import 'package:insulink/src/theme/brand_tints.dart';
 import 'package:insulink/src/theme/status_colors.dart';
@@ -52,6 +54,14 @@ class PodActivationStageView extends StatelessWidget {
         if (progressKey != null) ...[
           const SizedBox(height: 18),
           _progress(context, progressKey),
+        ],
+        if (controller.stage == PodActivationStage.priming) ...[
+          const SizedBox(height: 16),
+          PodPrimingProgress(controller: controller),
+        ],
+        if (controller.closesBySelf) ...[
+          const SizedBox(height: 24),
+          const PodRunningCountdown(),
         ],
         // Only the attach stage walks through steps. That is where the user has
         // something physical to do in a fixed order, right before the needle goes

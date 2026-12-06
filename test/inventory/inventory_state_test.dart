@@ -41,16 +41,19 @@ void main() {
     expect(state.hasWarning, isFalse);
   });
 
-  test('addOrUpdate inserts a new item and replaces one with the same id', () async {
-    final state = await InventoryState.load();
+  test(
+    'addOrUpdate inserts a new item and replaces one with the same id',
+    () async {
+      final state = await InventoryState.load();
 
-    await state.addOrUpdate(item('pods', stock: 5));
-    await state.addOrUpdate(item('sensors', stock: 3));
-    await state.addOrUpdate(item('pods', stock: 8));
+      await state.addOrUpdate(item('pods', stock: 5));
+      await state.addOrUpdate(item('sensors', stock: 3));
+      await state.addOrUpdate(item('pods', stock: 8));
 
-    expect(state.items.length, 2);
-    expect(state.items.first.stock, 8);
-  });
+      expect(state.items.length, 2);
+      expect(state.items.first.stock, 8);
+    },
+  );
 
   test('a tap while the page re-reads the store is not overwritten', () async {
     final state = await InventoryState.load();
@@ -95,6 +98,31 @@ void main() {
     expect(state.items.single.stock, 5);
   });
 
+  test('confirming a delivery books its stock and persists it', () async {
+    const delivery = Delivery(atEpochMs: 1000, quantity: 10);
+    final state = await InventoryState.load();
+    await state.addOrUpdate(item('pods', stock: 5, deliveries: [delivery]));
+
+    await state.confirmDelivery('pods', delivery, 8);
+
+    final stored = (await const InventoryStore().load()).single;
+    expect(stored.stock, 13);
+    expect(stored.deliveries, isEmpty);
+  });
+
+  test('confirming an unstored delivery still books its units', () async {
+    const stored = Delivery(atEpochMs: 1000, quantity: 10);
+    const unsaved = Delivery(atEpochMs: 2000, quantity: 4);
+    final state = await InventoryState.load();
+    await state.addOrUpdate(item('pods', stock: 5, deliveries: [stored]));
+
+    await state.confirmDelivery('pods', unsaved, 4);
+    await state.confirmDelivery('gone', stored, 10);
+
+    expect(state.items.single.stock, 9);
+    expect(state.items.single.deliveries, [stored]);
+  });
+
   test('removing an item persists the shorter list', () async {
     final state = await InventoryState.load();
     await state.addOrUpdate(item('pods'));
@@ -127,20 +155,23 @@ void main() {
     expect(state.hasWarning, isTrue);
   });
 
-  test('loading applies the elapsed-time consumption and persists it', () async {
-    final anchor = DateTime.now()
-        .subtract(const Duration(days: 9))
-        .millisecondsSinceEpoch;
-    backing['inventory.items'] = jsonEncode([
-      item('pods', stock: 10, daysPerUnit: 3, anchorMs: anchor).toJson(),
-    ]);
+  test(
+    'loading applies the elapsed-time consumption and persists it',
+    () async {
+      final anchor = DateTime.now()
+          .subtract(const Duration(days: 9))
+          .millisecondsSinceEpoch;
+      backing['inventory.items'] = jsonEncode([
+        item('pods', stock: 10, daysPerUnit: 3, anchorMs: anchor).toJson(),
+      ]);
 
-    final state = await InventoryState.load();
+      final state = await InventoryState.load();
 
-    expect(state.items.single.stock, 7);
-    final stored = (jsonDecode(backing['inventory.items']!) as List).single;
-    expect(stored['stock'], 7, reason: 'the decay is written back');
-  });
+      expect(state.items.single.stock, 7);
+      final stored = (jsonDecode(backing['inventory.items']!) as List).single;
+      expect(stored['stock'], 7, reason: 'the decay is written back');
+    },
+  );
 
   test('sensors are never consumed by elapsed time', () async {
     final anchor = DateTime.now()

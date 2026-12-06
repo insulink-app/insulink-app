@@ -8,11 +8,12 @@ import '../localization/locales.dart';
 import 'inventory_item.dart';
 
 /// A bottom sheet asking for a single whole number (stock, quantity). Returns
-/// the entered value, or null if dismissed.
+/// the entered value, or null if dismissed. [actionKey] labels its button.
 Future<int?> showNumberSheet(
   BuildContext context, {
   required String titleKey,
   int? initial,
+  String actionKey = 'inventory.save',
 }) {
   final controller = TextEditingController(text: initial?.toString() ?? '');
   return showInkSheet<int>(
@@ -30,7 +31,7 @@ Future<int?> showNumberSheet(
         FilledButton(
           onPressed: () =>
               Navigator.pop(sheetContext, int.tryParse(controller.text)),
-          child: LocaleText('inventory.save'),
+          child: LocaleText(actionKey),
         ),
       ],
     ),
