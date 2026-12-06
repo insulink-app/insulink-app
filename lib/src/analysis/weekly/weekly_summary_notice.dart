@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/analysis/weekly/stats_week.dart';
 import 'package:insulink/src/analysis/weekly/weekly_figures.dart';
+import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_text.dart';
 import 'package:insulink/src/analysis/weekly/weekly_sources.dart';
 import 'package:insulink/src/cgm/cgm_store.dart';
@@ -9,8 +11,11 @@ import 'package:insulink/src/localization/service_strings.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/profile/notifications/notification_setting.dart';
 import 'package:insulink/src/profile/silent/profile_silent_state.dart';
+import 'package:insulink/src/profile/tuning/settings_check.dart';
 
-/// The Monday morning summary of the week before, posted from the service
+/// The weekly summary of the week before, on the weekday the user picked
+/// ([WeeklySummaryDay], Monday by default), with a line when the settings
+/// suggestions would change something, posted from the service
 /// isolate's watchdog so it arrives with the app closed. A tap opens the weekly
 /// review ([WeeklyStatsTap]).
 ///
@@ -39,7 +44,10 @@ class WeeklySummaryNotice {
   /// One watchdog tick: posts the summary once it is due and not yet given.
   Future<void> tick(DateTime now) async {
     final week = StatsWeek.lastCompleted(now);
-    if (_busy || _announced == week.key || !isDue(now)) {
+    if (_busy || _announced == week.key) {
+      return;
+    }
+    if (!isDue(now, weekday: await const WeeklySummaryDay().load())) {
       return;
     }
     _busy = true;
@@ -50,13 +58,17 @@ class WeeklySummaryNotice {
     }
   }
 
-  /// Whether [now] lies between Monday [dueHour] and the end of Tuesday of
-  /// its own week. Past that the summary is stale news: a phone that was off
-  /// until Thursday, or a fresh install, waits for the next Monday.
-  bool isDue(DateTime now) {
-    final monday = StatsWeek.containing(now).start;
-    final from = DateTime(monday.year, monday.month, monday.day, dueHour);
-    final until = DateTime(monday.year, monday.month, monday.day + 2);
+  /// Whether [now] lies between [dueHour] on the chosen [weekday]
+  /// ([WeeklySummaryDay]) and the end of the day after it, never past the end
+  /// of its own week. Past that the summary is stale news: a phone that was off
+  /// for longer, or a fresh install, waits for the next week.
+  bool isDue(DateTime now, {int weekday = DateTime.monday}) {
+    final week = StatsWeek.containing(now);
+    final monday = week.start;
+    final day = monday.day + weekday - DateTime.monday;
+    final from = DateTime(monday.year, monday.month, day, dueHour);
+    final dayAfter = DateTime(monday.year, monday.month, day + 2);
+    final until = dayAfter.isAfter(week.end) ? week.end : dayAfter;
     return !now.isBefore(from) && now.isBefore(until);
   }
 
@@ -93,12 +105,30 @@ class WeeklySummaryNotice {
     if (body == null) {
       return;
     }
+    final full = '$body${await _suggestionsLine()}';
     await _plugin.show(
       id: id,
       title: await _strings.get('analysis.weekly.notification.title'),
-      body: body,
+      body: full,
       notificationDetails: NotificationDetails(android: await _channel()),
     );
+  }
+
+  /// One more sentence when the settings suggestions would change something
+  /// (`docs/SETTINGS_SUGGESTIONS.md`), so one weekly note carries both. The
+  /// analysis walks a month of data; when it fails the summary still goes out
+  /// without the line.
+  Future<String> _suggestionsLine() async {
+    try {
+      final check = await SettingsCheck.load(_store, DateTime.now());
+      if (!check.hasNews) {
+        return '';
+      }
+      return ' ${await _strings.get('analysis.weekly.notification.suggestions')}';
+    } catch (error) {
+      debugPrint('weekly summary: settings check failed: $error');
+      return '';
+    }
   }
 
   /// A quiet channel of its own: a weekly summary is worth a glance, never a

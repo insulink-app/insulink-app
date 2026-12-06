@@ -6,6 +6,7 @@ import 'package:insulink/src/analysis/weekly/weekly_review.dart';
 import 'package:insulink/src/base/day_pager.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
+import 'package:insulink/src/profile/tuning/settings_suggestions_link.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:intl/intl.dart';
 
@@ -51,6 +52,8 @@ class _WeeklyStatsPageState extends State<WeeklyStatsPage> {
             current: WeeklyFigures(_week, sources),
             previous: WeeklyFigures(_week.previous, sources),
           ),
+          const SizedBox(height: 20),
+          const SettingsSuggestionsLink(),
         ],
       ),
     );

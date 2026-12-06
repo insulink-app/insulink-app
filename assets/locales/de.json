@@ -323,8 +323,10 @@
       "notification": {
         "title": "Dein Wochenrückblick",
         "body": "Zeit im Zielbereich # %, Durchschnitt ##, Unterzuckerungen ###.",
-        "before": "Vorwoche: # %."
-      }
+        "before": "Vorwoche: # %.",
+        "suggestions": "Die letzten 30 Tage legen Änderungen an deinen Einstellungen nahe. Zum Ansehen tippen."
+      },
+      "suggestions_hint": "Basalprofil und Bolusfaktoren, geprüft an den letzten 30 Tagen."
     }
   },
   "sensor": {
@@ -1490,7 +1492,8 @@
       "share": "teilen link freigabe familie eltern partner zugriff follower blutzucker zeigen",
       "activity_mode": "sport sportmodus training ausdauer kraft kraftsport laufen radfahren gehen routine workout basal zielwert",
       "appearance": "sprache deutsch englisch flagge design darstellung hell dunkel farbe modus erscheinungsbild",
-      "night": "nacht nachtmodus schlaf puls armband vibration partner"
+      "night": "nacht nachtmodus schlaf puls armband vibration partner",
+      "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung"
     },
     "prediction": {
       "_": "Vorhersage",
@@ -1589,7 +1592,13 @@
         },
         "samples_inferred": "aus # Mahlzeiten erschlossen, nicht direkt gemessen"
       },
-      "since_change": "Dein Basalprofil wurde kürzlich geändert. Der Vorschlag rechnet nur mit Stunden, in denen das laufende Profil auch lief, er braucht also erst ein paar Tage damit."
+      "since_change": "Dein Basalprofil wurde kürzlich geändert. Der Vorschlag rechnet nur mit Stunden, in denen das laufende Profil auch lief, er braucht also erst ein paar Tage damit.",
+      "period": {
+        "night": "Nacht, 00:00 bis 06:00",
+        "morning": "Morgen, 06:00 bis 11:00",
+        "midday": "Mittag, 11:00 bis 17:00",
+        "evening": "Abend, 17:00 bis 24:00"
+      }
     },
     "share": {
       "_": "Blutzucker teilen",
@@ -1713,8 +1722,50 @@
         "awake": "Gerade erkannt: wach"
       }
     },
+    "suggestions": {
+      "_": "Einstellungsvorschläge",
+      "description": "Liest Glukose, Mahlzeiten und Dosen der letzten 30 Tage und schlägt dein Basalprofil pro Stunde sowie Korrekturfaktor und Mahlzeitenfaktor pro Tageszeit vor. Nichts ändert sich, bis du einen Vorschlag selbst übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
+      "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
+      "ai": {
+        "_": "KI fragen",
+        "privacy": "Sendet deine 24-Stunden-Einstellungen, Glukosestatistiken pro Tageszeit und die Vorschläge oben über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet.",
+        "consent": "Ich bin einverstanden, diese Daten an Anthropic zu senden",
+        "ask": "KI nach Vorschlägen fragen",
+        "cancel": "Abbrechen",
+        "progress": "Das Modell wird gefragt, bisher # s. Das kann bis zu zwei Minuten dauern.",
+        "open_editor": "Editor öffnen",
+        "disclaimer": "KI-Vorschläge können falsch sein. Es wurde nichts geändert. Prüfe jede Änderung selbst und besprich sie mit deinem Diabetesteam.",
+        "error": {
+          "timeout": "Keine Antwort rechtzeitig. Prüfe die Verbindung und versuche es später erneut.",
+          "limit": "Die KI-Anfragen für heute sind aufgebraucht (fünf pro Tag). Versuche es morgen erneut.",
+          "unavailable": "Der Server konnte gerade keine Vorschläge vom Modell bekommen.",
+          "invalid": "Der Server hat die Anfrage als ungültig oder zu groß abgelehnt."
+        },
+        "setting": {
+          "basal": "Basalprofil",
+          "carb_ratio": "Mahlzeitenfaktor",
+          "correction_factor": "Korrekturfaktor",
+          "target": "Zielbereich",
+          "other": "Sonstiges"
+        },
+        "note": {
+          "mismatch": "Das Modell hat deinen aktuellen Wert falsch gelesen, daher wird seine Zahl nicht gezeigt. Die Begründung kann trotzdem helfen.",
+          "limited": "Auf höchstens 20 % Abstand zu deinem aktuellen Wert begrenzt."
+        }
+      }
+    },
     "weekly_summary": {
-      "description": "Wochenrückblick jeden Montagmorgen"
+      "description": "Wochenrückblick mit Einstellungsvorschlägen",
+      "day": {
+        "_": "Kommt am",
+        "mon": "Mo",
+        "tue": "Di",
+        "wed": "Mi",
+        "thu": "Do",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "So"
+      }
     },
     "sleep_summary": {
       "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"

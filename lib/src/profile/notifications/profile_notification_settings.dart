@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/analysis/weekly/weekly_summary_day_picker.dart';
 import 'package:insulink/src/base/info_button.dart';
 import 'package:insulink/src/google_health/band/band_vibration_settings.dart';
 import 'package:insulink/src/base/section_header.dart';
@@ -55,6 +56,7 @@ class ProfileNotificationSettings extends StatelessWidget {
         ]),
         _NotificationGroup('profile.notification_group.statistics', [
           NotificationToggle(NotificationSetting.weeklySummary),
+          WeeklySummaryDayPicker(),
         ]),
       ],
     );

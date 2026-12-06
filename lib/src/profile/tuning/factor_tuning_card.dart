@@ -1,22 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/localization/locale_text.dart';
-import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
-import 'package:insulink/src/profile/tuning/tuning_dose.dart';
-import 'package:insulink/src/profile/tuning/tuning_glucose.dart';
-import 'package:insulink/src/profile/tuning/tuning_model.dart';
-import 'package:insulink/src/profile/tuning/factor_suggestion.dart';
-import 'package:insulink/src/profile/tuning/settled_factors.dart';
+import 'package:insulink/src/profile/tuning/factor_check.dart';
 import 'package:insulink/src/profile/tuning/factor_suggestion_row.dart';
 import 'package:insulink/src/profile/tuning/tuning_controls.dart';
-import 'package:insulink/src/pump/pod_controller.dart';
-import 'package:insulink/src/pump/pod_store.dart';
+import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 import 'package:provider/provider.dart';
 
-/// What the logged doses suggest for the correction factor, the carbohydrate
-/// factor and the insulin duration.
+/// What the logged doses suggest for the correction factor and the carbohydrate
+/// factor, per stretch of the day, and for the insulin duration.
 ///
 /// The bolus counterpart of `BasalTuningCard`, and it keeps that card's rule:
 /// **nothing is applied by the analysis**. Each proposal is shown beside the
@@ -24,16 +17,21 @@ import 'package:provider/provider.dart';
 /// doses do not justify software changing what a bolus calculator hands
 /// somebody.
 class FactorTuningCard extends StatefulWidget {
-  const FactorTuningCard({super.key});
+  const FactorTuningCard({super.key, this.runOnOpen = false});
+
+  /// Whether to run the analysis as soon as the card is shown, for the
+  /// suggestions page opened from the weekly notification. It only reads, so
+  /// running it unasked changes nothing.
+  final bool runOnOpen;
 
   @override
   State<FactorTuningCard> createState() => _FactorTuningCardState();
 }
 
 class _FactorTuningCardState extends State<FactorTuningCard> {
-  /// The proposals from the last run, keyed by the setting they are about. Empty
-  /// until the button is pressed, and an entry disappears as it is adopted.
-  final Map<String, FactorSuggestion> _found = {};
+  /// The changed proposals of the last run. Empty until the button is pressed,
+  /// and an entry disappears as it is adopted.
+  final List<FactorProposal> _found = [];
 
   /// Settings the run could measure nothing for, so the card can say WHICH data
   /// is missing instead of leaving the user to wonder why only one row appeared.
@@ -41,6 +39,16 @@ class _FactorTuningCardState extends State<FactorTuningCard> {
 
   /// What to say when the run produced nothing to offer.
   String? _nothingKey;
+
+  static const _settings = ['correction', 'carb', 'duration'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.runOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _generate());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,149 +60,88 @@ class _FactorTuningCardState extends State<FactorTuningCard> {
           descriptionKey: 'profile.tuning.factors.description',
           onGenerate: _generate,
         ),
-        for (final entry in _found.entries) ...[
+        for (final proposal in _found) ...[
           const SizedBox(height: 12),
           FactorSuggestionRow(
-            labelKey: 'profile.bolus.${entry.key}._',
-            valueKey: 'profile.bolus.${entry.key}.value',
-            suggestion: entry.value,
-            onApply: () => _apply(entry.key, entry.value),
+            labelKey: 'profile.bolus.${proposal.setting}._',
+            valueKey: 'profile.bolus.${proposal.setting}.value',
+            periodKey: proposal.period?.labelKey,
+            suggestion: proposal.suggestion,
+            onApply: () => _apply(proposal),
           ),
         ],
-        ..._unmeasuredNotes(context),
-        ..._nothingNote(context),
+        for (final setting in _unmeasured)
+          _note(context, 'profile.tuning.factors.missing.$setting'),
+        if (_nothingKey case final key?) _note(context, key),
       ],
     );
   }
 
-  /// One line per setting the data could not answer for, naming what it would
-  /// take. The correction factor is the one that needs a dose with no food:
-  /// inside a meal the food and the insulin cannot be told apart.
-  List<Widget> _unmeasuredNotes(BuildContext context) {
-    return [
-      for (final setting in _unmeasured) ...[
-        const SizedBox(height: 12),
-        LocaleText(
-          'profile.tuning.factors.missing.$setting',
-          style: TextStyle(
-            fontSize: 13,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    ];
-  }
-
-  /// Only spoken when nothing was offered. A button that silently does nothing
-  /// looks broken.
-  List<Widget> _nothingNote(BuildContext context) {
-    final key = _nothingKey;
-    if (key == null) {
-      return const [];
-    }
-    return [
-      const SizedBox(height: 12),
-      LocaleText(
+  Widget _note(BuildContext context, String key) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: LocaleText(
         key,
         style: TextStyle(
           fontSize: 13,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-    ];
+    );
   }
 
   /// Adopts one proposal, and drops it from the list: the setting now IS that
   /// number, so an offer to change it to itself would only invite a second tap.
   ///
-  /// A factor is a time-of-day schedule, and the proposal is about its daily
-  /// average, so adopting it scales the schedule rather than flattening it: the
-  /// shape the user drew is kept (`FactorSchedule.scaledTo`).
-  void _apply(String setting, FactorSuggestion suggestion) {
+  /// A factor is a time-of-day schedule. The proposal is about the average over
+  /// its stretch of the day (the whole day when it has none), so adopting it
+  /// scales those hours rather than flattening them: the shape the user drew is
+  /// kept (`FactorSchedule.scaledTo`).
+  void _apply(FactorProposal proposal) {
     final bolus = context.read<ProfileBolusState>();
-    switch (setting) {
+    final value = proposal.suggestion.suggested;
+    final hours = proposal.period?.hours;
+    switch (proposal.setting) {
       case 'correction':
         bolus.setCorrectionSchedule(
           FactorScheduleSetting.correction.adopted(
             bolus.correctionSchedule,
-            suggestion.suggested,
+            value,
+            hours: hours,
           ),
         );
       case 'carb':
         bolus.setCarbSchedule(
           FactorScheduleSetting.carb.adopted(
             bolus.carbSchedule,
-            suggestion.suggested,
+            value,
+            hours: hours,
           ),
         );
       case 'duration':
-        bolus.setInsulinDurationH(suggestion.suggested);
+        bolus.setInsulinDurationH(value);
     }
-    setState(() => _found.remove(setting));
+    setState(() => _found.remove(proposal));
   }
 
-  /// Solves the three settings TOGETHER, through [SettledFactors].
-  ///
-  /// They move each other: the carbohydrate factor is measured against the
-  /// correction factor, and the insulin duration decides what counts as insulin
-  /// acting in a window. Offering one round of that meant the user adopted three
-  /// numbers, pressed again, and got a second round of changes. The fixed point
-  /// is what a person pressing the button repeatedly would have arrived at, so
-  /// it is what the button gives them the first time.
+  /// Runs [FactorCheck], which solves the three settings together per stretch
+  /// of the day (`docs/FACTOR_TUNING.md`).
   void _generate() {
-    final bolus = context.read<ProfileBolusState>();
-    final settled = SettledFactors(
-      windowsFor: _windowsFor,
-      correctionFactor: bolus.correctionSchedule.average,
-      carbFactor: bolus.carbSchedule.average,
-      insulinDurationH: bolus.insulinDurationH,
-    ).solve();
+    final proposals = FactorCheck(
+      sources: TuningSources.of(context),
+      bolus: context.read<ProfileBolusState>(),
+    ).proposals();
+    final answered = {for (final proposal in proposals) proposal.setting};
     setState(() {
       _found
         ..clear()
-        ..addAll({
-          for (final entry in settled.entries)
-            if (entry.value.isChange) entry.key: entry.value,
-        });
+        ..addAll(proposals.where((proposal) => proposal.suggestion.isChange));
       _unmeasured
         ..clear()
-        ..addAll(
-          [
-            'correction',
-            'carb',
-            'duration',
-          ].where((setting) => !settled.containsKey(setting)),
-        );
+        ..addAll(_settings.where((setting) => !answered.contains(setting)));
       _nothingKey = _found.isNotEmpty || _unmeasured.isNotEmpty
           ? null
           : 'profile.tuning.factors.no_change';
     });
-  }
-
-  /// The dose windows in the last [TuningControls.windowDays]. Same sources as the basal tuning:
-  /// the stored glucose archive, the meal log, and the durable record of what
-  /// the automation added.
-  List<TuningDose> _windowsFor(int insulinDurationH) {
-    const window = Duration(days: TuningControls.windowDays);
-    final now = DateTime.now();
-    final archive = context.read<CgmController>().archiveSince(window);
-    final pod = context.read<PodController>().store;
-    debugPrint(
-      'factor tuning: ${archive.length} archived readings, '
-      '${context.read<MealState>().meals.length} meals, '
-      'insulin duration ${insulinDurationH}h',
-    );
-    return TuningDoseFinder(
-      model: TuningModel(insulinDuration: Duration(hours: insulinDurationH)),
-    ).find(
-      from: now.subtract(window),
-      to: now,
-      meals: context.read<MealState>().meals,
-      // Through [TuningGlucose], NOT a direct lookup: the archive is keyed by
-      // the minute a reading happened, and asking for an exact hour boundary or
-      // dose time misses four times out of five.
-      glucoseAt: TuningGlucose(archive).at,
-      automationExcessAt: pod.automationExcessInHour,
-    );
   }
 }

@@ -53,6 +53,26 @@ void main() {
     expect(summary.isDue(DateTime(2026, 12, 6, 12)), isFalse);
   });
 
+  test('a chosen weekday moves the window, never past Sunday', () async {
+    final summary = notice();
+    expect(
+      summary.isDue(DateTime(2026, 12, 9, 9), weekday: DateTime.wednesday),
+      isTrue,
+    );
+    expect(
+      summary.isDue(DateTime(2026, 12, 7, 9), weekday: DateTime.wednesday),
+      isFalse,
+    );
+    expect(
+      summary.isDue(DateTime(2026, 12, 13, 20), weekday: DateTime.sunday),
+      isTrue,
+    );
+    expect(
+      summary.isDue(DateTime(2026, 12, 14, 9), weekday: DateTime.sunday),
+      isFalse,
+    );
+  });
+
   test('posts the week before once, also across a restart', () async {
     await notice().tick(monday);
     await notice().tick(monday.add(const Duration(hours: 1)));

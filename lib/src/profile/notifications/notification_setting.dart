@@ -35,6 +35,7 @@ class NotificationSetting {
     'training_detected_alert',
     'profile.training.description',
   );
+
   static const advisory = NotificationSetting(
     'predictive_advisory_alert',
     'profile.advisory.description',

@@ -49,9 +49,14 @@ change that rounds away in the figure's own precision.
 
 `WeeklySummaryNotice` runs on the service watchdog (no alarm, no scheduled
 notification), so it needs a running service: a sensor or a workout. From
-Monday 08:00 until the end of Tuesday it posts the week before once (a phone
-off for longer, or a fresh install midweek, waits for the next Monday): time in range, average and lows,
-plus the week before's time in range. The announced week is persisted, so a
+08:00 on the weekday the user picked (`WeeklySummaryDay`, Monday by default,
+in the notification settings and synced) until the end of the day after, but
+never past Sunday, it posts the week before once (a phone off for longer, or a
+fresh install midweek, waits for the next week): time in range, average and
+lows, plus the week before's time in range. When the settings suggestions
+would change something it adds one sentence saying so, and the page ends in a
+link to them (`docs/SETTINGS_SUGGESTIONS.md`); there is no second weekly
+notification. The announced week is persisted, so a
 restarted service does not post it twice. Silent mode holds it back without
 marking it; switched off in the settings, the week is marked so turning it on
 midweek posts nothing stale.
