@@ -24,11 +24,12 @@ class MealAnalysingLabel extends StatelessWidget {
         borderRadius: BorderRadius.circular(InkRadius.field),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 7, 14, 9),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
         child: ListenableBuilder(
           listenable: progress,
           builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 6,
             children: [_line(), _bar(context)],
           ),
@@ -39,7 +40,7 @@ class MealAnalysingLabel extends StatelessWidget {
 
   Widget _bar(BuildContext context) {
     return SizedBox(
-      width: 220,
+      width: double.infinity,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: progress.fraction),
         duration: const Duration(milliseconds: 250),
@@ -58,7 +59,7 @@ class MealAnalysingLabel extends StatelessWidget {
   /// grow while the user decides.
   Widget _line() {
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Flexible(
           child: AnimatedSwitcher(
