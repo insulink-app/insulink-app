@@ -303,6 +303,28 @@
       "hint": "A skill score above 0 means better than assuming glucose stays where it is. The model is scored on data it was also trained on, so these numbers flatter it.",
       "unmatched": "No readings to compare against",
       "unmatched_hint": "Forecasts came back, but this device holds no readings for the times they were made for."
+    },
+    "weekly": {
+      "title": "Weekly review",
+      "open": "Open the weekly review",
+      "previous": "Previous week",
+      "next": "Next week",
+      "empty": "Nothing recorded this week",
+      "glucose": "Glucose",
+      "insulin": "Insulin and food",
+      "activity": "Activity",
+      "below": "Below range",
+      "above": "Above range",
+      "total_insulin": "Total insulin",
+      "steps": "Steps per day",
+      "sleep": "Sleep per night",
+      "trainings": "Trainings",
+      "compared": "The arrows compare each figure with the week before.",
+      "notification": {
+        "title": "Your weekly review",
+        "body": "Time in range # %, average ##, lows ###.",
+        "before": "Week before: # %."
+      }
     }
   },
   "sensor": {
@@ -1670,6 +1692,7 @@
       "pump": "Pump",
       "band": "Fitbit Air",
       "training": "Training",
+      "statistics": "Statistics",
       "sleep": "Sleep"
     },
     "night": {
@@ -1689,6 +1712,9 @@
         "asleep": "Detected right now: night",
         "awake": "Detected right now: awake"
       }
+    },
+    "weekly_summary": {
+      "description": "Weekly review every Monday morning"
     },
     "sleep_summary": {
       "description": "Report last night's sleep once it has arrived"
@@ -1826,6 +1852,10 @@
       "pod_alarm": {
         "name": "Pod alarms",
         "desc": "The pod has stopped delivering insulin."
+      },
+      "weekly_summary": {
+        "name": "Weekly review",
+        "desc": "A short summary of the past week, every Monday morning."
       },
       "sleep_summary": {
         "name": "Sleep summary",

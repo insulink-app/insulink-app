@@ -26,9 +26,8 @@ import '../../profile/glucose/profile_glucose_state.dart';
 import '../../profile/prediction/profile_prediction_state.dart';
 import '../../profile/silent/profile_silent_state.dart';
 import '../../sport/sport_store.dart';
-import '../../google_health/sleep/sleep_notification_tap.dart';
 import '../../sport/sport_format.dart';
-import '../../sport/training/detected_training_tap.dart';
+import 'notification_body_tap.dart';
 import '../../sport/training/cardio_models.dart';
 import '../cgm_store.dart';
 import '../glucose_prediction.dart';
@@ -86,14 +85,10 @@ void serviceNotificationAction(NotificationResponse response) {
     _advisoryNotificationAction(actionId!, response.payload);
     return;
   }
-  // A tap on the body rather than a button: show the detected training instead
-  // of deciding on it. Android launches the app; the UI picks this up.
-  if (actionId == null && response.id == G7AlarmManager.trainingDetectedId) {
-    DetectedTrainingTap.record(response.payload);
-    return;
-  }
-  if (actionId == null && response.id == G7AlarmManager.sleepSummaryId) {
-    SleepNotificationTap.record();
+  // A tap on the body rather than a button: show the detected training (instead
+  // of deciding on it), the weekly review or last night's sleep. Android launches the app; the UI
+  // picks this up.
+  if (NotificationBodyTap(response).route()) {
     return;
   }
   trainingNotificationAction(response);
@@ -224,7 +219,7 @@ class G7AlarmManager {
 
   /// Notification id for the "training detected" confirm prompt. Public because
   /// a tap on it opens the training, and the UI has to recognise the tap that
-  /// launched the app ([DetectedTrainingTap.start]).
+  /// launched the app ([NotificationBodyTap.start]).
   static const trainingDetectedId = 102;
 
   /// Notification id for the "sensor halfway through its life" reminder.

@@ -547,7 +547,11 @@ alarms fire with the app closed. `init()` must be called once per isolate
 - **A tap on the "training detected" notification opens that training**
   (`DetectedTrainingTap` + the navigator key in `main.dart`); the two buttons on
   it still decide without opening anything. The detail page carries
-  Confirm/Reject while the training is pending.
+  Confirm/Reject while the training is pending. Body taps that open a page go
+  through ONE router, `NotificationBodyTap` (also on the launch details).
+- **The Monday weekly summary** (`WeeklySummaryNotice`, id 120) rides the
+  watchdog tick, not a scheduled notification, and a tap opens the weekly
+  review page (`WeeklyStatsTap`). Details: `docs/WEEKLY_REVIEW.md`.
 - **Insulin delivered from a notification is repeated in the app** as a
   dismissible panel on the overview (`AdvisoryDeliveryStore` →
   `CgmController.advisoryDelivery` → `AdvisoryBolusNotice`): the notification

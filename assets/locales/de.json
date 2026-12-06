@@ -303,6 +303,28 @@
       "hint": "Skill-Score über 0 heißt: besser als die Annahme, dass der Wert bleibt, wo er ist. Bewertet wird das Modell auf Daten, mit denen es auch trainiert wurde. Die Werte fallen daher eher zu gut aus.",
       "unmatched": "Noch keine Messwerte zum Abgleich",
       "unmatched_hint": "Es liegen Vorhersagen vor, aber für ihren Zeitpunkt keine Messwerte auf diesem Gerät."
+    },
+    "weekly": {
+      "title": "Wochenrückblick",
+      "open": "Wochenrückblick öffnen",
+      "previous": "Vorherige Woche",
+      "next": "Nächste Woche",
+      "empty": "In dieser Woche wurde nichts aufgezeichnet",
+      "glucose": "Glukose",
+      "insulin": "Insulin und Ernährung",
+      "activity": "Aktivität",
+      "below": "Unter dem Zielbereich",
+      "above": "Über dem Zielbereich",
+      "total_insulin": "Insulin gesamt",
+      "steps": "Schritte pro Tag",
+      "sleep": "Schlaf pro Nacht",
+      "trainings": "Trainings",
+      "compared": "Die Pfeile vergleichen jeden Wert mit der Vorwoche.",
+      "notification": {
+        "title": "Dein Wochenrückblick",
+        "body": "Zeit im Zielbereich # %, Durchschnitt ##, Unterzuckerungen ###.",
+        "before": "Vorwoche: # %."
+      }
     }
   },
   "sensor": {
@@ -1670,6 +1692,7 @@
       "pump": "Pumpe",
       "band": "Fitbit Air",
       "training": "Training",
+      "statistics": "Statistik",
       "sleep": "Schlaf"
     },
     "night": {
@@ -1689,6 +1712,9 @@
         "asleep": "Gerade erkannt: Nacht",
         "awake": "Gerade erkannt: wach"
       }
+    },
+    "weekly_summary": {
+      "description": "Wochenrückblick jeden Montagmorgen"
     },
     "sleep_summary": {
       "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
@@ -1826,6 +1852,10 @@
       "pod_alarm": {
         "name": "Pod-Alarme",
         "desc": "Der Pod hat die Insulinabgabe gestoppt."
+      },
+      "weekly_summary": {
+        "name": "Wochenrückblick",
+        "desc": "Jeden Montagmorgen eine kurze Zusammenfassung der vergangenen Woche."
       },
       "sleep_summary": {
         "name": "Schlafbericht",

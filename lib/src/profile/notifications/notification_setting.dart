@@ -87,6 +87,12 @@ class NotificationSetting {
     'profile.band_battery.description',
   );
 
+  /// The Monday morning summary of the week before ([WeeklySummaryNotice]).
+  static const weeklySummary = NotificationSetting(
+    'weekly_summary_notification',
+    'profile.weekly_summary.description',
+  );
+
   /// Whether the morning summary of last night's sleep is posted.
   static const sleepSummary = NotificationSetting(
     'sleep_summary_alert',

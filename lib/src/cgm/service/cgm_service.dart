@@ -28,6 +28,7 @@ import '../../profile/prediction/profile_prediction_state.dart';
 import 'advisory_action_runner.dart';
 import 'split_bolus_runner.dart';
 import 'alarms.dart';
+import '../../analysis/weekly/weekly_summary_notice.dart';
 import 'held_sensor_link.dart';
 import 'primary_archive.dart';
 import 'sensor_link_set.dart';
@@ -88,6 +89,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// (`docs/STUCK_SENSOR.md`). Built with [_alarms], whose plumbing it posts to.
   StuckValueAlarm? _stuckValue;
   BandBatteryWatch? _bandBattery;
+  WeeklySummaryNotice? _weeklySummary;
   BackgroundSleepImport? _sleepImport;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
@@ -547,6 +549,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
     unawaited(_estimateMealPhoto());
     unawaited(_watchBandBattery());
+    unawaited(_announceWeek());
     unawaited(_importSleep());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
@@ -563,6 +566,18 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
       alarms.notifyBandBatteryLow,
     );
     await watch.tick();
+  }
+
+  /// The Monday morning summary of the week before. Rides this service like
+  /// every other notification, so it needs no alarm of its own.
+  Future<void> _announceWeek() async {
+    final notifications = _notifications;
+    final store = _store;
+    if (notifications == null || store == null) {
+      return;
+    }
+    final notice = _weeklySummary ??= WeeklySummaryNotice(notifications, store);
+    await notice.tick(DateTime.now());
   }
 
   /// Last night from Health Connect while the app is closed, plus the morning

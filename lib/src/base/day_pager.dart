@@ -14,6 +14,7 @@ class DayPager extends StatelessWidget {
     required this.onNext,
     this.previousLabelKey = 'date.previous_day',
     this.nextLabelKey = 'date.next_day',
+    this.label,
   });
 
   final DateTime date;
@@ -26,6 +27,10 @@ class DayPager extends StatelessWidget {
   final String previousLabelKey;
   final String nextLabelKey;
 
+  /// Shown between the buttons instead of the day's name, for a pager that
+  /// steps through something longer than a day (the weekly review's weeks).
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -33,7 +38,7 @@ class DayPager extends StatelessWidget {
         _step(PhosphorIconsBold.caretLeft, previousLabelKey, onPrevious),
         Expanded(
           child: Text(
-            RelativeDay(date).label(context),
+            label ?? RelativeDay(date).label(context),
             textAlign: TextAlign.center,
             style: InkText.row,
           ),
