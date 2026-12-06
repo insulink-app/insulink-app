@@ -3,6 +3,7 @@ import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/profile/tuning/ai/block_stats.dart';
 import 'package:insulink/src/profile/tuning/basal_check.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_raw_data.dart';
 import 'package:insulink/src/profile/tuning/day_block.dart';
 import 'package:insulink/src/profile/tuning/factor_check.dart';
 import 'package:insulink/src/profile/tuning/tuning_dose.dart';
@@ -12,7 +13,8 @@ import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 /// The body of `POST /v1/settings/ai_suggestions`: the settings in use, what
 /// glucose did per stretch of the day, and the deterministic suggestions, so
 /// the model comments on measured numbers instead of inventing its own
-/// (`docs/AI_SUGGESTIONS.md`). No meal names, photos or identities go out.
+/// (`docs/AI_SUGGESTIONS.md`), plus every reading and meal of the window
+/// ([AiRawData]). No meal names, photos or identities go out.
 class AiSuggestionRequest {
   const AiSuggestionRequest({
     required this.sources,
@@ -47,6 +49,7 @@ class AiSuggestionRequest {
         ).toJson(),
     },
     'deterministic': _deterministic(),
+    'raw': AiRawData(sources).toJson(),
   };
 
   Map<String, Object> _settings() => {
