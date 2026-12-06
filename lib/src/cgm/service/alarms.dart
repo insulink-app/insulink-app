@@ -25,6 +25,8 @@ import '../../profile/glucose/profile_glucose_state.dart';
 import '../../profile/prediction/profile_prediction_state.dart';
 import '../../profile/silent/profile_silent_state.dart';
 import '../../sport/sport_store.dart';
+import '../../google_health/sleep/sleep_notification_tap.dart';
+import '../../sport/sport_format.dart';
 import '../../sport/training/detected_training_tap.dart';
 import '../../sport/training/cardio_models.dart';
 import '../cgm_store.dart';
@@ -87,6 +89,10 @@ void serviceNotificationAction(NotificationResponse response) {
   // of deciding on it. Android launches the app; the UI picks this up.
   if (actionId == null && response.id == G7AlarmManager.trainingDetectedId) {
     DetectedTrainingTap.record(response.payload);
+    return;
+  }
+  if (actionId == null && response.id == G7AlarmManager.sleepSummaryId) {
+    SleepNotificationTap.record();
     return;
   }
   trainingNotificationAction(response);
@@ -235,6 +241,10 @@ class G7AlarmManager {
 
   /// Notification id for the "no bolus after the meal photo" warning.
   static const _mealBolusId = 107;
+
+  /// Notification id for the morning "last night you slept …" summary. Public
+  /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
+  static const sleepSummaryId = 130;
 
   /// How often the shade is checked while a tone plays, to notice the alarm
   /// notification being swiped away ([_silenceWhenDismissed]). Short enough that
@@ -952,6 +962,38 @@ class G7AlarmManager {
       body: await _strings.format('alarm.band_battery.body', percent),
       notificationDetails: NotificationDetails(
         android: await _warningChannel(),
+      ),
+    );
+    return true;
+  }
+
+  /// Report last night's sleep once it has arrived from Health Connect. Quiet:
+  /// a summary, not a warning, so it neither rings nor vibrates. Returns false
+  /// while silent mode holds notifications back, so the night is offered again
+  /// on the next import instead of being marked as told.
+  Future<bool> notifySleepSummary(int minutes) async {
+    if ((await ProfileSilentState.load()).mutesNotifications) {
+      return false;
+    }
+    await _plugin.show(
+      id: sleepSummaryId,
+      title: await _strings.get('alarm.sleep_summary.title'),
+      body: await _strings.format(
+        'alarm.sleep_summary.body',
+        sportHoursMinutes(minutes),
+      ),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'insulink_sleep_summary',
+          await _strings.get('alarm.channel.sleep_summary.name'),
+          channelDescription: await _strings.get(
+            'alarm.channel.sleep_summary.desc',
+          ),
+          importance: Importance.low,
+          priority: Priority.low,
+          playSound: false,
+          enableVibration: false,
+        ),
       ),
     );
     return true;
