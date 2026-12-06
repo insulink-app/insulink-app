@@ -15,6 +15,7 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/injection/injection_confirm_button.dart';
 import 'package:insulink/src/injection/meal_camera_page.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
+import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
 import 'package:insulink/src/injection/injection_products_tab.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -420,21 +421,10 @@ class _InjectionPageState extends State<InjectionPage> {
   @override
   Widget build(BuildContext context) {
     final usesPump = _delivery.usesPump;
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) => _forgetPhotoMeal(didPop),
+    return PhotoMealLeaveGuard(
+      waiting: () => _photoTakenAt != null,
       child: _scaffold(usesPump),
     );
-  }
-
-  /// Leaving the calculator without a bolus is a decision, not a forgotten
-  /// dose, so the photographed meal stops waiting and no reminder follows. The
-  /// service clears a warning already up once the record is gone.
-  void _forgetPhotoMeal(bool didPop) {
-    if (!didPop || _photoTakenAt == null) {
-      return;
-    }
-    _photoTakenAt = null;
-    unawaited(const PendingMealBolusStore().clear());
   }
 
   Widget _scaffold(bool usesPump) {
