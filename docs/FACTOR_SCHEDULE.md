@@ -50,7 +50,10 @@ Reading:
 2. A flat schedule whose single value differs: the single value wins. Only a
    client that knows nothing of schedules writes one without the other (an
    older app, an older panel), and its edit is the newer one.
-3. Otherwise the schedule, and the single value is ignored.
+3. A shaped schedule whose daily average differs from the single value: the
+   schedule is scaled (shape kept, on the grid, in bounds) to average the
+   single value, for the same reason. Ignoring it would drop that edit unseen.
+4. Otherwise the schedule, and the single value is ignored.
 
 Every hour is clamped to the editor's bounds on read, like every other dosing
 setting.

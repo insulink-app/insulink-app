@@ -40,6 +40,13 @@ void main() {
       expect(carb.read(stored), FactorSchedule.flat(12));
     });
 
+    test('a shaped schedule is scaled to a newer single value', () {
+      final stored = carb.entries(morningRatio())..['bolus_carb_factor'] = '28';
+      final read = carb.read(stored);
+      expect(read.values[7], lessThan(read.values[0]));
+      expect(read.values[0], greaterThan(15));
+    });
+
     test('a broken or partial schedule falls back to the single value', () {
       expect(
         carb.read({
