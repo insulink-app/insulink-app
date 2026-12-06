@@ -89,7 +89,10 @@ class SensorSync {
   /// The blob field carrying the G7 session key, sealed under its own name when
   /// there is a [DataKey] and plain, as it always was, when there is none.
   @visibleForTesting
-  static Map<String, String> sessionKeyField(String sessionKeyHex, DataKey? key) {
+  static Map<String, String> sessionKeyField(
+    String sessionKeyHex,
+    DataKey? key,
+  ) {
     if (key == null) {
       return {'session_key': sessionKeyHex};
     }

@@ -57,10 +57,7 @@ class SettingsSuggestionsSection extends StatelessWidget {
   Widget _heading(String key) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LocaleText(
-        key,
-        style: InkText.section,
-      ),
+      child: LocaleText(key, style: InkText.section),
     );
   }
 

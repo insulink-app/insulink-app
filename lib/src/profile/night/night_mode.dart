@@ -39,7 +39,8 @@ class NightMode {
       _storage.write(key: _choiceKey, value: choice.name);
 
   /// Whether the automatic detection currently sees a sleeping wearer.
-  Future<bool> detected() async => await _storage.read(key: _detectedKey) == 'true';
+  Future<bool> detected() async =>
+      await _storage.read(key: _detectedKey) == 'true';
 
   Future<void> saveDetected(bool asleep) =>
       _storage.write(key: _detectedKey, value: '$asleep');

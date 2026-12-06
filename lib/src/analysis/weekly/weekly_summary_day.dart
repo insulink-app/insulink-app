@@ -13,7 +13,9 @@ class WeeklySummaryDay {
 
   Future<int> load() async {
     final stored = int.tryParse(await _storage.read(key: storageKey) ?? '');
-    if (stored == null || stored < DateTime.monday || stored > DateTime.sunday) {
+    if (stored == null ||
+        stored < DateTime.monday ||
+        stored > DateTime.sunday) {
       return defaultDay;
     }
     return stored;

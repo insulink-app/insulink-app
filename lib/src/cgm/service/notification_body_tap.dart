@@ -2,11 +2,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:insulink/src/analysis/weekly/weekly_stats_tap.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_notice.dart';
 import 'package:insulink/src/cgm/service/alarms.dart';
+import 'package:insulink/src/google_health/sleep/sleep_notification_tap.dart';
 import 'package:insulink/src/sport/training/detected_training_tap.dart';
 
 /// A tap on the BODY of a notification, not on one of its buttons, for the
-/// notifications that open a page: the detected training and the weekly
-/// summary. Every other notification just brings the app up.
+/// notifications that open a page: the detected training, the weekly
+/// summary and the sleep summary. Every other notification just brings the app up.
 class NotificationBodyTap {
   const NotificationBodyTap(this._response);
 
@@ -23,6 +24,10 @@ class NotificationBodyTap {
     }
     if (_response.id == WeeklySummaryNotice.id) {
       WeeklyStatsTap.requested.value = true;
+      return true;
+    }
+    if (_response.id == G7AlarmManager.sleepSummaryId) {
+      SleepNotificationTap.record();
       return true;
     }
     return false;

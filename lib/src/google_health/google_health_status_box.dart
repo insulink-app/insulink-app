@@ -5,6 +5,7 @@ import 'package:insulink/src/base/key_value_row.dart';
 import 'package:insulink/src/base/list_row.dart';
 import 'package:insulink/src/base/notice_banner.dart';
 import 'package:insulink/src/base/section_header.dart';
+import 'package:insulink/src/google_health/google_health_access_notice.dart';
 import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/google_health/google_health_models.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
@@ -14,8 +15,9 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:insulink/src/theme/status_colors.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-/// Everything under the device head and its bars. Connected: "Letzte Werte"
-/// as key/value rows in one panel, the band's details with its vibration test,
+/// Everything under the device head and its bars. Connected: what keeps the
+/// values from updating, if anything, then "Letzte Werte" as key/value rows in
+/// one panel, the band's details with its vibration test,
 /// then "Verbindung trennen" as a red row in a panel of its own. Not connected: what connecting does, or why it failed,
 /// and the primary button that connects.
 class GoogleHealthStatusBox extends StatelessWidget {
@@ -33,6 +35,7 @@ class GoogleHealthStatusBox extends StatelessWidget {
 
   List<Widget> _connected(BuildContext context) {
     return [
+      GoogleHealthAccessNotice(health: health),
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 8),
         child: SectionHeader(titleKey: 'google_health.latest'),

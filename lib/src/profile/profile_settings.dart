@@ -87,6 +87,7 @@ class ProfileSettings {
       NotificationSetting.weeklySummary.storageKey:
           "${await NotificationSetting.weeklySummary.load()}",
       WeeklySummaryDay.storageKey: "${await const WeeklySummaryDay().load()}",
+      "sleep_summary_alert": "${await NotificationSetting.sleepSummary.load()}",
       // Pod warnings: each toggle plus the number it fires at.
       "pod_expiry_alert": "${await NotificationSetting.podExpiry.load()}",
       "pod_expiry_hours": "${await NotificationThreshold.podExpiry.load()}",

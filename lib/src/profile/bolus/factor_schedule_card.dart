@@ -42,11 +42,8 @@ class FactorScheduleCard extends StatelessWidget {
   }
 
   /// The value the calculator uses right now.
-  String _nowText(BuildContext context, int hour) => Locales.string(
-    context,
-    valueKey,
-    params: ['${schedule.values[hour]}'],
-  );
+  String _nowText(BuildContext context, int hour) =>
+      Locales.string(context, valueKey, params: ['${schedule.values[hour]}']);
 
   /// Under the label of a schedule that changes over the day: its span.
   String _spanText(BuildContext context) => Locales.string(

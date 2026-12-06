@@ -740,6 +740,9 @@ the widget cannot drift away from the app on what is in range.
   setting behind them, the app lock, and why a prompt the system cancels is not a
   refusal.
 - `docs/ALARMS.md` — alarm/notification design (audio stream, DnD ordering, ids).
+- `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: the UI's and the
+  service's import, the inbox the service hands its read over in, why the
+  archive merges per metric, the upload retry, and the morning sleep summary.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.
@@ -756,6 +759,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/DESIGN.md` — the theme/colour-role system: the two accents, the three
   foreground tones, the affordance shapes, both surface ladders, Flutter's
   silent `ColorScheme` fallbacks, and the measured contrast values.
+- `docs/TAB_SWIPE.md` — the flick between main tabs: why its slop is `kPanSlop`,
+  how an inner pager hands a flick on at its ends, and which tabs hold inner
+  horizontal gestures.
 - `docs/PERFORMANCE.md` — what made the UI stutter: the per-build archive parse,
   animating inside a chart, and the tab pages' scroll cache.
 - `docs/ACTIVE_WORKOUT.md` — the running workout shared with the panel: who

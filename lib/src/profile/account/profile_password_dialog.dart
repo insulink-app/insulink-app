@@ -32,11 +32,7 @@ class ProfilePasswordDialog {
       return;
     }
     LoaderAlert().show(context);
-    final error = await ProfileAccount().changePassword(
-      context,
-      current,
-      next,
-    );
+    final error = await ProfileAccount().changePassword(context, current, next);
     if (!context.mounted) {
       return;
     }
