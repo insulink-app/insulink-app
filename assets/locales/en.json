@@ -1754,7 +1754,9 @@
         "note": {
           "mismatch": "The model misread your current value, so its number is not shown. The reason may still help.",
           "limited": "Held to at most 20 % away from your current value."
-        }
+        },
+        "adopt": "Adopt",
+        "adopted": "Adopted"
       }
     },
     "weekly_summary": {

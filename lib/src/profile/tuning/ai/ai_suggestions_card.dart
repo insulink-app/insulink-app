@@ -95,7 +95,7 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
         LocaleText(
           'profile.suggestions.ai.privacy',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),

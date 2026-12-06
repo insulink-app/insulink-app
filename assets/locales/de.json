@@ -1754,7 +1754,9 @@
         "note": {
           "mismatch": "Das Modell hat deinen aktuellen Wert falsch gelesen, daher wird seine Zahl nicht gezeigt. Die Begründung kann trotzdem helfen.",
           "limited": "Auf höchstens 20 % Abstand zu deinem aktuellen Wert begrenzt."
-        }
+        },
+        "adopt": "Übernehmen",
+        "adopted": "Übernommen"
       }
     },
     "weekly_summary": {

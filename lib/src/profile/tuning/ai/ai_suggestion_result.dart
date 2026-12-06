@@ -17,7 +17,7 @@ class AiSuggestionResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(
-      fontSize: 13,
+      fontSize: 12,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     final reply = outcome.reply;
@@ -41,7 +41,7 @@ class AiSuggestionResult extends StatelessWidget {
         if (reply.summary.isNotEmpty)
           Text(
             reply.summary,
-            style: const TextStyle(fontSize: 14, height: 1.4),
+            style: const TextStyle(fontSize: 13, height: 1.4),
           ),
         for (final suggestion in reply.suggestions) ...[
           const SizedBox(height: 10),
