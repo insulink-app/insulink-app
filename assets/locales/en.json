@@ -448,8 +448,7 @@
     "status": {
       "_": "Pod status",
       "no_pod": "No pod paired",
-      "no_pod_hint": "Insulink can pair and control an Omnipod DASH. Pairing binds the pod to this app permanently, and your PDM can no longer control it.",
-      "no_pod_prepare": "Fill the pod with insulin and keep it off your body. Activating finds and primes it right away. Your fingerprint releases the cannula later, so set one up on this phone first.",
+      "no_pod_hint": "Fill an Omnipod DASH with insulin and Insulink pairs it right away.",
       "lifecycle": "State",
       "delivery": "Delivery",
       "reservoir": "Reservoir",
@@ -462,7 +461,13 @@
       "last_read": "Last read",
       "never_read": "Not read yet",
       "stale": "Status is stale. Tap to read it again.",
-      "unfinished": "This pod is paired but not running yet. Continue the activation so it starts delivering."
+      "unfinished": "This pod is paired but not running yet. Continue the activation so it starts delivering.",
+      "no_pod_steps": {
+        "fill": "Fill the pod with insulin",
+        "body": "Keep it off your body for now",
+        "fingerprint": "Set up a fingerprint on this phone"
+      },
+      "no_pod_pdm": "Afterwards only Insulink controls the pod, your PDM no longer can."
     },
     "action": {
       "refresh": "Read status",

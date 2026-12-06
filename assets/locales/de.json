@@ -448,8 +448,7 @@
     "status": {
       "_": "Pod-Status",
       "no_pod": "Kein Pod gekoppelt",
-      "no_pod_hint": "Insulink kann einen Omnipod DASH koppeln und steuern. Das Koppeln bindet den Pod dauerhaft an diese App, dein PDM kann ihn danach nicht mehr steuern.",
-      "no_pod_prepare": "Fülle den Pod mit Insulin und lege ihn noch nicht an. Beim Aktivieren sucht Insulink ihn sofort und bereitet ihn vor. Der Fingerabdruck gibt später die Kanüle frei, richte ihn vorher auf diesem Handy ein.",
+      "no_pod_hint": "Fülle einen Omnipod DASH mit Insulin, dann koppelt Insulink ihn direkt.",
       "lifecycle": "Zustand",
       "delivery": "Abgabe",
       "reservoir": "Reservoir",
@@ -462,7 +461,13 @@
       "last_read": "Zuletzt gelesen",
       "never_read": "Noch nicht gelesen",
       "stale": "Status ist veraltet. Tippen zum Neulesen.",
-      "unfinished": "Dieser Pod ist gekoppelt, aber noch nicht aktiv. Setze die Aktivierung fort, damit er Insulin abgibt."
+      "unfinished": "Dieser Pod ist gekoppelt, aber noch nicht aktiv. Setze die Aktivierung fort, damit er Insulin abgibt.",
+      "no_pod_steps": {
+        "fill": "Pod mit Insulin füllen",
+        "body": "Noch nicht am Körper anlegen",
+        "fingerprint": "Fingerabdruck auf dem Handy einrichten"
+      },
+      "no_pod_pdm": "Danach steuert nur noch Insulink den Pod, nicht mehr dein PDM."
     },
     "action": {
       "refresh": "Status lesen",

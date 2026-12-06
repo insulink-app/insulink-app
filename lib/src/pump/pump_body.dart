@@ -5,6 +5,7 @@ import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/pump/loop/loop_mode_card.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
 import 'package:insulink/src/pump/pod_restore_card.dart';
+import 'package:insulink/src/pump/pod_setup_steps.dart';
 import 'package:insulink/src/pump/pod_status_attributes.dart';
 import 'package:insulink/src/pump/pod_head_section.dart';
 import 'package:insulink/src/pump/pump_actions.dart';
@@ -194,16 +195,8 @@ class PodSetupBox extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
           if (!paired) ...[
-            const SizedBox(height: 10),
-            LocaleText(
-              'pump.status.no_pod_prepare',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: scheme.onSurface,
-              ),
-            ),
+            const SizedBox(height: 16),
+            const PodSetupSteps(),
           ],
           const SizedBox(height: 16),
           const PodActivateButton(),
