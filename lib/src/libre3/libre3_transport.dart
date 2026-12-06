@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import '../cgm/protocol/ble_scan_gate.dart';
 import 'libre3_crypto.dart';
 import 'libre3_security_transfer.dart';
 import 'libre3_uuids.dart';
@@ -73,7 +74,15 @@ class Libre3Transport {
     String mac, {
     Duration timeout = const Duration(seconds: 120),
     void Function(String) log = print,
-  }) async {
+  }) {
+    return BleScanGate.shared.run(() => _scanForMac(mac, timeout));
+  }
+
+  /// The scan itself, queued behind every other sensor scan ([BleScanGate]).
+  static Future<BluetoothDevice?> _scanForMac(
+    String mac,
+    Duration timeout,
+  ) async {
     final completer = Completer<BluetoothDevice?>();
     late StreamSubscription sub;
     sub = FlutterBluePlus.scanResults.listen((results) {

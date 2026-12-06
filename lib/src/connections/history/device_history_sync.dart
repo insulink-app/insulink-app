@@ -74,19 +74,34 @@ class DeviceHistorySync {
       expiresAt: expiresAt,
       registeredAt: registeredAt,
       discardedAt: _time(row['discarded_at']),
+      lastReportAt: isSensor ? _lastReport(blob) : null,
       sensorCode: isSensor ? _sensorCode(blob['pairing_code']) : null,
       restore: isSensor ? _restore(row, dataKey) : null,
     );
   }
 
   /// The identity pairing this sensor again adopts, decoded the way the
-  /// `/sensor/current/` offer is.
+  /// overview's restore offer is.
   SensorRestore? _restore(Map<String, dynamic> row, DataKey? dataKey) {
     final data = row['data'];
     if (data is! String) {
       return null;
     }
     return SensorRestore.decode('${row['id']}', data, dataKey);
+  }
+
+  /// When the sensor last reported: `sensor_start` plus the `secs` of the
+  /// newest reading the app synced (`SensorSync`), or null without either.
+  DateTime? _lastReport(Map<String, dynamic> blob) {
+    final start = blob['sensor_start'];
+    final latest = blob['latest'];
+    final secs = latest is Map ? latest['secs'] : null;
+    if (start is! num || secs is! num) {
+      return null;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(
+      start.toInt() + secs.toInt() * 1000,
+    );
   }
 
   /// The G7's pairing code as the sensor registration carries it, or null when

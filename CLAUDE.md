@@ -18,9 +18,9 @@ publish its source). Interoperability/research project — not a medical device.
 The two sensors share everything above the wire layer via a `CgmConnection`
 strategy (`lib/src/cgm/cgm_connection.dart`): both decoders emit a `CgmReading`,
 and the controller/store/service/chart/stats/alarms are sensor-agnostic. The
-active sensor is `CgmStore.sensorType`; the service isolate builds the matching
-`CgmConnection` (`G7Connection` today, `Libre3Connection` once the Libre BLE
-handshake lands). Per-sensor watchdog cadence is `CgmTiming`. The Libre 3 wire
+primary sensor is `CgmStore.sensorType`; the service isolate builds the matching
+`CgmConnection` (`G7Connection` or `Libre3Connection`) for it and for every
+additional sensor held next to it (`docs/MULTI_SENSOR.md`). Per-sensor watchdog cadence is `CgmTiming`. The Libre 3 wire
 code lives in `lib/src/libre3/` (NFC activation + glucose decode done; BLE
 security handshake is vendor-blob-gated — `docs/LIBRE3.md`).
 
@@ -736,6 +736,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/DEVICE_HISTORY.md` — the sensor/pod history read off the account: why
   `registered_at` is not a start, how "when did it come off" is worked out, and
   the panel copy of the same rules.
+- `docs/MULTI_SENSOR.md` — **several sensors at once**: one primary feeds
+  history, alarms and sync, the takeover after warm-up, `cgm.primary_since`
+  for the archive, one watchdog link per sensor, and the serialized scans.
 - `docs/BIOMETRICS.md` — the fingerprint gates: which actions ask, the per-device
   setting behind them, the app lock, and why a prompt the system cancels is not a
   refusal.

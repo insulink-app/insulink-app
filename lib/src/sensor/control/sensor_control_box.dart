@@ -5,6 +5,7 @@ import 'sensor_pairing_form.dart';
 import 'sensor_status_box.dart';
 import 'package:insulink/src/base/section_header.dart';
 import 'package:insulink/src/sensor/control/sensor_session_controls.dart';
+import 'package:insulink/src/sensor/companions/sensor_companion_list.dart';
 
 /// Top-of-page connection box: the pairing form before a sensor is set up, or
 /// the status + session controls once paired.
@@ -28,8 +29,8 @@ class SensorControlBox extends StatelessWidget {
       (controller.connected || controller.busy) &&
       controller.currentMgdl == null;
 
-  /// Before pairing only the form; after it the head, the data, and at the
-  /// bottom the actions that end the session or the sensor.
+  /// Before pairing only the form; after it the head, the data, the actions
+  /// that end the session or the sensor, and the sensors held next to it.
   @override
   Widget build(BuildContext context) {
     if (_unpaired) {
@@ -45,6 +46,7 @@ class SensorControlBox extends StatelessWidget {
           child: SectionHeader(titleKey: 'sensor.manage'),
         ),
         SensorSessionControls(controller: controller),
+        SensorCompanionList(controller: controller),
       ],
     );
   }

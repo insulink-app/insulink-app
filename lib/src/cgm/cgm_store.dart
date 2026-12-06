@@ -198,6 +198,13 @@ class CgmStore {
   /// form should reopen on the type they last picked instead of snapping back to
   /// the G7 default.
   Future<void> clearSensor(String key) async {
+    await clearSensorData(key);
+    await clearIdentity();
+  }
+
+  /// Drop everything stored under one sensor [key], but not the primary's
+  /// identity: an additional sensor ([SensorSlots]) is stopped with this alone.
+  Future<void> clearSensorData(String key) async {
     for (final sensorKey in [
       _kKey(key),
       _kDeviceId(key),
@@ -213,10 +220,35 @@ class CgmStore {
     ]) {
       await _remove(sensorKey);
     }
+  }
+
+  /// Forget which sensor is the primary (resolved key, serial, pairing code,
+  /// when it took over). A promotion stamps the takeover again right after.
+  Future<void> clearIdentity() async {
+    await _remove(_kPrimarySince);
     await _remove(_kResolved);
     await _remove(_kSerial);
     await _remove(_kCode);
   }
+
+  static const _kSecondary = 'cgm.secondary';
+  static const _kPrimarySince = 'cgm.primary_since';
+
+  /// The sensors held next to the primary, as the JSON list [SensorSlots] owns.
+  String? get secondarySensorsJson => _cache[_kSecondary];
+
+  Future<void> saveSecondarySensorsJson(String json) => _set(_kSecondary, json);
+
+  /// When the current primary took over from another sensor, or null when it
+  /// never did. The archive takes its readings only from then on, so switching
+  /// sensors never interleaves two sensors' values (`docs/MULTI_SENSOR.md`).
+  DateTime? get primarySince {
+    final ms = int.tryParse(_cache[_kPrimarySince] ?? '');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> savePrimarySince(DateTime at) =>
+      _set(_kPrimarySince, at.millisecondsSinceEpoch.toString());
 
   // The BLE remoteId of the physical sensor paired for this serial. Lets the
   // background service reconnect by id with autoConnect (no scan) — Android

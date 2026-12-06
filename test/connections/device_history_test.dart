@@ -86,4 +86,19 @@ void main() {
     expect(entry.isActive, isTrue);
     expect(entry.record.registeredAt, _at(1));
   });
+
+  test('a sensor still reporting after its successor started runs on', () {
+    final old = DeviceRecord(
+      deviceKey: 'a',
+      typeKey: 'sensor.type.g7',
+      start: _at(1),
+      expiresAt: _at(11),
+      registeredAt: _at(1),
+      lastReportAt: _at(5),
+    );
+    final history = DeviceHistory([old, _sensor('b', 4)], now: _at(6));
+    expect(history.resolve().every((entry) => entry.isActive), isTrue);
+    final later = DeviceHistory([old, _sensor('b', 4)], now: _at(12));
+    expect(later.resolve().last.endedAt, _at(11));
+  });
 }
