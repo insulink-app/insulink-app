@@ -44,6 +44,11 @@ class DeviceHistoryEntry {
 /// future expiry, so expiry alone would call two of them active at once. It
 /// ended at whichever came first of three things: its expiry, the moment the
 /// user said it was gone, and the start of the device that replaced it.
+///
+/// A sensor can be held next to the one after it (`docs/MULTI_SENSOR.md`), so
+/// "replaced" means the first device started after the sensor's last report: a
+/// sensor that still reported once its successor had started ran on alongside
+/// it, and only its expiry or its stop ends it.
 class DeviceHistory {
   const DeviceHistory(this.records, {this.now});
 
@@ -82,14 +87,18 @@ class DeviceHistory {
     ];
   }
 
-  /// The starts of every device that began after [record].
+  /// The starts of every device that began after [record] and after its last
+  /// report: one started while [record] still reported did not replace it.
   List<DateTime> _successorStarts(
     DeviceRecord record,
     List<DeviceRecord> devices,
   ) {
+    final lastReport = record.lastReportAt ?? record.start;
     return [
       for (final other in devices)
-        if (other.start.isAfter(record.start)) other.start,
+        if (other.start.isAfter(record.start) &&
+            other.start.isAfter(lastReport))
+          other.start,
     ];
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/base/restore_offer_card.dart';
 import 'package:insulink/src/cgm/cgm_connection.dart';
 import 'package:insulink/src/cgm/sensor_restore.dart';
+import 'package:insulink/src/cgm/sensor_restore_set.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/sensor/info/sensor_format.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -21,11 +22,13 @@ class SensorRestoreCard extends StatelessWidget {
     required this.onDismiss,
   });
 
-  final SensorRestore offer;
+  final SensorRestoreSet offer;
   final VoidCallback onUse;
   final VoidCallback onDismiss;
 
-  bool get _needsScan => offer.sensorType == SensorType.abbottLibre3;
+  SensorRestore get _primary => offer.primary;
+
+  bool get _needsScan => _primary.sensorType == SensorType.abbottLibre3;
 
   @override
   Widget build(BuildContext context) {
@@ -44,16 +47,26 @@ class SensorRestoreCard extends StatelessWidget {
   }
 
   /// Which sensor the account has on file: its type and, when known, when it
-  /// was started, so the user recognises it before adopting it.
+  /// was started, so the user recognises it before adopting it. Sensors held
+  /// next to it are adopted with it and counted at the end.
   String _identity(BuildContext context) {
     final typeKey = _needsScan ? 'sensor.type.libre3' : 'sensor.type.g7';
     final parts = <String>[Locales.string(context, typeKey)];
-    final startMs = offer.sensorStartMs;
+    final startMs = _primary.sensorStartMs;
     if (startMs != null) {
       final started = formatSensorDateTime(
         DateTime.fromMillisecondsSinceEpoch(startMs),
       );
       parts.add('${Locales.string(context, 'sensor.field.started')} $started');
+    }
+    final more = offer.companions.length;
+    if (more > 0) {
+      parts.add(
+        Locales.string(
+          context,
+          'overview.restore.more',
+        ).replaceFirst('#', '$more'),
+      );
     }
     return parts.join(' · ');
   }

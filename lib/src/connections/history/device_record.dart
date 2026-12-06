@@ -15,6 +15,7 @@ class DeviceRecord {
     required this.expiresAt,
     required this.registeredAt,
     this.discardedAt,
+    this.lastReportAt,
     this.sensorCode,
     this.restore,
   });
@@ -39,6 +40,12 @@ class DeviceRecord {
   /// When the user said this device is gone, or null while it is still theirs.
   final DateTime? discardedAt;
 
+  /// When the sensor last reported a reading to the account: its session start
+  /// plus the newest reading's offset, as the app's blob carries them. Null for
+  /// a pod or a blob without a reading. It is what tells a sensor held next to
+  /// its successor from one that came off when the successor started.
+  final DateTime? lastReportAt;
+
   /// The four-digit code printed on a Dexcom G7 applicator, the one typed in to
   /// pair it. Null for a Libre 3, a pod, or a record that never carried one.
   final String? sensorCode;
@@ -59,8 +66,16 @@ class DeviceRecord {
       expiresAt: expiresAt,
       registeredAt: registeredAt,
       discardedAt: newer.discardedAt,
+      lastReportAt: _later(lastReportAt, newer.lastReportAt),
       sensorCode: sensorCode,
       restore: newer.restore,
     );
+  }
+
+  DateTime? _later(DateTime? first, DateTime? second) {
+    if (first == null || second == null) {
+      return first ?? second;
+    }
+    return second.isAfter(first) ? second : first;
   }
 }

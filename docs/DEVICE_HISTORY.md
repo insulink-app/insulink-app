@@ -33,7 +33,10 @@ as active at once. A device ended at whichever came FIRST of:
 
 - its expiry,
 - the moment the user said it was gone (`discarded_at`),
-- the start of the device that replaced it.
+- the start of the device that replaced it: the first one started after its
+  last report (`sensor_start` + `latest.secs` in the blob). A sensor held next
+  to its successor (`docs/MULTI_SENSOR.md`) still reported after it started
+  and is not ended by it.
 
 None of those and a future expiry means it is still running.
 

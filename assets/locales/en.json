@@ -180,7 +180,8 @@
       "scan_hint": "Hold your phone against the sensor to take it over.",
       "use": "Adopt",
       "scan": "Scan",
-      "dismiss": "Not now"
+      "dismiss": "Not now",
+      "more": "Further sensors: #"
     },
     "active_insulin": {
       "_": "Active insulin",
@@ -422,6 +423,20 @@
       "_": "Sensor type",
       "g7": "Dexcom G7",
       "libre3": "FreeStyle Libre 3"
+    },
+    "companions": {
+      "title": "Additional sensors",
+      "add": "Add another sensor",
+      "cancel_add": "Cancel adding",
+      "warming_up": "Warming up",
+      "waiting": "Waiting for the first reading",
+      "takes_over": "becomes the main sensor after warm-up",
+      "stop": "Stop this sensor",
+      "stop_title": "Stop this sensor?",
+      "stop_body": "Only this sensor is unpaired. The main sensor and the other sensors keep reading.",
+      "make_primary_title": "Use as main sensor?",
+      "make_primary_body": "History, alarms and sync then come from this sensor. The current main sensor keeps running next to it.",
+      "make_primary_confirm": "Switch"
     }
   },
   "pump": {

@@ -180,7 +180,8 @@
       "scan_hint": "Zum Übernehmen das Handy kurz an den Sensor halten.",
       "use": "Übernehmen",
       "scan": "Scannen",
-      "dismiss": "Nicht jetzt"
+      "dismiss": "Nicht jetzt",
+      "more": "Weitere Sensoren: #"
     },
     "active_insulin": {
       "_": "Aktives Insulin",
@@ -422,6 +423,20 @@
       "_": "Sensortyp",
       "g7": "Dexcom G7",
       "libre3": "FreeStyle Libre 3"
+    },
+    "companions": {
+      "title": "Weitere Sensoren",
+      "add": "Weiteren Sensor hinzufügen",
+      "cancel_add": "Hinzufügen abbrechen",
+      "warming_up": "Wärmt sich auf",
+      "waiting": "Wartet auf den ersten Wert",
+      "takes_over": "wird nach dem Aufwärmen zum Hauptsensor",
+      "stop": "Diesen Sensor stoppen",
+      "stop_title": "Diesen Sensor stoppen?",
+      "stop_body": "Nur dieser Sensor wird entkoppelt. Der Hauptsensor und die anderen Sensoren lesen weiter.",
+      "make_primary_title": "Als Hauptsensor verwenden?",
+      "make_primary_body": "Verlauf, Alarme und Synchronisierung kommen dann von diesem Sensor. Der bisherige Hauptsensor läuft daneben weiter.",
+      "make_primary_confirm": "Wechseln"
     }
   },
   "pump": {
