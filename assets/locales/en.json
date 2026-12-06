@@ -1727,7 +1727,7 @@
     },
     "suggestions": {
       "_": "Settings suggestions",
-      "description": "Reads the last 30 days of glucose, meals and doses and suggests your basal profile per hour and your correction factor and carb ratio per time of day. Nothing is changed until you adopt a suggestion yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
+      "description": "An AI reads the last 30 days of glucose, meals, doses and your settings and points out what you could adjust. Nothing changes until you adopt something yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
       "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
       "ai": {
         "_": "Ask AI",

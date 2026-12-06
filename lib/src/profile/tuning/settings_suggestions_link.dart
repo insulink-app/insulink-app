@@ -18,7 +18,7 @@ class SettingsSuggestionsLink extends StatelessWidget {
         builder: (_) => const ProfileTopicPage(
           titleKey: 'profile.suggestions',
           infoKey: 'profile.suggestions.description',
-          children: [SettingsSuggestionsSection(runOnOpen: true)],
+          children: [SettingsSuggestionsSection()],
         ),
       ),
     );
