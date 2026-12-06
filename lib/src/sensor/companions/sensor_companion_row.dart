@@ -13,8 +13,9 @@ import '../../profile/security/profile_security_state.dart';
 import '../../theme/glucose_colors.dart';
 
 /// One sensor held next to the primary: its type, its last value or warm-up,
-/// a tap to make it the main sensor, and its own stop button that leaves every
-/// other sensor alone (`docs/MULTI_SENSOR.md`).
+/// a tap to make it the main sensor (once it has been found: a sensor not yet
+/// seen has nothing to feed the history with), and its own stop button that
+/// leaves every other sensor alone (`docs/MULTI_SENSOR.md`).
 class SensorCompanionRow extends StatelessWidget {
   const SensorCompanionRow({
     super.key,
@@ -41,7 +42,7 @@ class SensorCompanionRow extends StatelessWidget {
       tone: zone == null ? ListRowTone.neutral : ListRowTone.accent,
       glyphColor: zone,
       subtitleColor: zone,
-      onTap: () => _confirmPrimary(context),
+      onTap: slot.resolved ? () => _confirmPrimary(context) : null,
       trailing: _stopButton(context),
     );
   }

@@ -20,6 +20,9 @@ class SensorFleet {
   /// The sensors held next to the primary.
   List<SensorSlot> get companions => _slots.secondaries;
 
+  /// Whether every held sensor, the primary included, has been found.
+  bool get allResolved => _slots.all.every((slot) => slot.resolved);
+
   Future<void> add(SensorSlot slot) async {
     await store.reload();
     await _slots.add(slot);

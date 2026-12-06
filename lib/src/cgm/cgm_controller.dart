@@ -20,6 +20,7 @@ import 'package:insulink/src/cgm/event_sync.dart';
 import 'package:insulink/src/cgm/glucose_prediction.dart';
 import 'package:insulink/src/cgm/sensor_fleet.dart';
 import 'package:insulink/src/cgm/sensor_restore.dart';
+import 'package:insulink/src/cgm/sensor_restore_set.dart';
 import 'package:insulink/src/cgm/sensor_slot.dart';
 import 'package:insulink/src/cgm/sensor_sync.dart';
 import 'package:insulink/src/cgm/cgm_store.dart';
@@ -99,10 +100,10 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// The code field the pairing form edits.
   TextEditingController get pairingCodeField => _adding ? addCode : code;
 
-  /// Another sensor can be added once every held one has been found, so only
-  /// one sensor ever waits for its first scan.
-  bool get canAddSensor =>
-      hasSensor && companionSensors.every((slot) => slot.resolved);
+  /// Another sensor can be added once every held one, the primary included,
+  /// has been found, so only one sensor ever waits for its first scan: two
+  /// broad G7 scans at once could both pick up the same new sensor.
+  bool get canAddSensor => hasSensor && (fleet?.allResolved ?? false);
 
   void setAdding(bool adding) {
     _adding = adding;
@@ -120,6 +121,9 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> connectPairing() async {
     if (!_adding) {
       return start();
+    }
+    if (addCode.text.trim().isEmpty) {
+      return;
     }
     final slot = SensorSlot(
       type: SensorType.dexcomG7,
@@ -546,15 +550,25 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// Additional sensors are forgotten like the primary once their session is
   /// over: in the overlap case that is the old sensor, after the new one took
   /// over.
+  ///
+  /// Runs on every service update, so a run still telling the account about
+  /// one sensor must not be joined by a second that stops it again.
   Future<void> _stopExpiredCompanions() async {
-    if (DemoMode.enabled) {
+    if (DemoMode.enabled || _stoppingExpiredCompanions) {
       return;
     }
-    for (final slot in fleet?.expired ?? const <SensorSlot>[]) {
-      _append('sensor ${slot.key} expired, stopping it');
-      await stopCompanion(slot.key);
+    _stoppingExpiredCompanions = true;
+    try {
+      for (final slot in fleet?.expired ?? const <SensorSlot>[]) {
+        _append('sensor ${slot.key} expired, stopping it');
+        await stopCompanion(slot.key);
+      }
+    } finally {
+      _stoppingExpiredCompanions = false;
     }
   }
+
+  bool _stoppingExpiredCompanions = false;
 
   /// The current glucose forecast overlay, fetched from the backend when the
   /// prediction setting is on (null when off or unavailable). [predictionBase]
@@ -1162,23 +1176,50 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// The account's stored sensor to offer for restore, or null when there's
+  /// The account's running sensors to offer for restore, or null when there's
   /// already a local sensor, none on the backend, or the offer was dismissed.
-  Future<SensorRestore?> availableBackendSensor(BuildContext context) async {
+  Future<SensorRestoreSet?> availableBackendSensors(
+    BuildContext context,
+  ) async {
     if (hasSensor) {
       return null;
     }
-    final restore = await SensorSync().fetchCurrent(context);
+    final restore = await SensorSync().fetchRunning(context);
     if (restore == null) {
       return null;
     }
-    if (_store?.restoreDismissedId == restore.sensorId) {
+    if (_store?.restoreDismissedId == restore.primary.sensorId) {
       return null;
     }
     return restore;
   }
 
-  /// Remember the user declined restoring [sensorId] so it isn't offered again.
+  /// Adopt every running sensor of [restore]: the companions are held next to
+  /// the primary again (`docs/MULTI_SENSOR.md`), then the primary is restored
+  /// and, for a G7, reading starts for all of them ([restoreSensor]).
+  Future<bool> restoreSensors(SensorRestoreSet restore) async {
+    final store = _store;
+    if (store == null) {
+      return false;
+    }
+    for (final companion in restore.companions) {
+      await _restoreG7Identity(store, companion);
+      await store.saveBackendSensorId(
+        companion.resolvedKey,
+        companion.sensorId,
+      );
+      await fleet?.add(
+        SensorSlot(
+          type: SensorType.dexcomG7,
+          key: companion.resolvedKey,
+          pairingCode: companion.pairingCode ?? '',
+        ),
+      );
+    }
+    return restoreSensor(restore.primary);
+  }
+
+  /// Remember the user declined restoring [restore] so it isn't offered again.
   /// Says this sensor is gone: locally, so the card goes at once, and to the
   /// ACCOUNT, so it stays gone.
   ///
@@ -1187,9 +1228,14 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// came back offering itself every time. Best-effort towards the account,
   /// including a thrown call: a phone with no signal must still be able to
   /// dismiss a card.
-  Future<void> dismissRestore(String sensorId) async {
-    await _store?.setRestoreDismissed(sensorId);
-    await _tellTheAccountSensorIsGone(sensorId);
+  ///
+  /// Every sensor the offer would have adopted is said to be gone, not only
+  /// the primary, or the next one would be offered at the next launch.
+  Future<void> dismissRestore(SensorRestoreSet restore) async {
+    await _store?.setRestoreDismissed(restore.primary.sensorId);
+    for (final sensor in restore.all) {
+      await _tellTheAccountSensorIsGone(sensor.sensorId);
+    }
   }
 
   Future<void> _tellTheAccountSensorIsGone(String sensorId) async {

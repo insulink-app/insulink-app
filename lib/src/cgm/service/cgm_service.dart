@@ -239,10 +239,20 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// one link per held sensor. Safe to call again from the watchdog to recover a
   /// startup that threw — without this, a single failure in `onStart` left a
   /// dead service that the watchdog could never revive.
-  Future<bool> _ensureReady() async {
+  ///
+  /// A call while one is in flight joins it: a `sensors` message or a watchdog
+  /// tick during startup would otherwise build a second set of links, one more
+  /// BLE client per sensor that nothing tracks.
+  Future<bool> _ensureReady() {
     if (_links != null) {
-      return true;
+      return Future.value(true);
     }
+    return _readying ??= _bringUp().whenComplete(() => _readying = null);
+  }
+
+  Future<bool>? _readying;
+
+  Future<bool> _bringUp() async {
     try {
       if (!_coreReady) {
         // Fresh isolate: the Rust J-PAKE core must be initialised here too.
@@ -313,6 +323,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     link.markReading();
     _lastReadingAt = link.lastReadingAt;
     if (!link.primary && link.slot.takeover && reading.glucoseMgDl != null) {
+      link.slot.takeover = false;
       unawaited(_takeOver(link, reading));
       return;
     }
@@ -324,12 +335,21 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
   }
 
+  /// Promote a warmed-up sensor. The store is re-read first, because the UI
+  /// may have switched or stopped sensors since; the reading feeds the primary
+  /// pipeline only if the promotion stood.
   Future<void> _takeOver(HeldSensorLink link, CgmReading reading) async {
-    await SensorSlots(_store!).promote(link.slot.key);
-    _log('sensor ${link.slot.key} warmed up, takes over as the primary');
+    await _store!.reload();
+    final slots = SensorSlots(_store!);
+    if (slots.takesOver(link.slot.key)) {
+      await slots.promote(link.slot.key);
+    }
     _connectAll(await _links?.reconcile() ?? const []);
-    _shownNotification = null;
-    _handleReading(reading);
+    if (link.primary) {
+      _log('sensor ${link.slot.key} warmed up, takes over as the primary');
+      _shownNotification = null;
+      _handleReading(reading);
+    }
     FlutterForegroundTask.sendDataToMain({'t': 'update'});
   }
 

@@ -24,7 +24,7 @@ class SensorRestore {
   /// The account record [sensorId] decoded from its stored blob [data], or null
   /// when the blob is malformed. [dataKey] opens a sealed G7 session key; without
   /// it the identity comes back keyless and the sensor pairs afresh. Used for the
-  /// `/sensor/current/` offer and for pairing again from the history alike.
+  /// overview's restore offer and for pairing again from the history alike.
   static SensorRestore? decode(String sensorId, String data, DataKey? dataKey) {
     try {
       final blob = jsonDecode(data) as Map<String, dynamic>;

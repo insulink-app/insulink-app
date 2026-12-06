@@ -180,7 +180,8 @@
       "scan_hint": "Zum Übernehmen das Handy kurz an den Sensor halten.",
       "use": "Übernehmen",
       "scan": "Scannen",
-      "dismiss": "Nicht jetzt"
+      "dismiss": "Nicht jetzt",
+      "more": "Weitere Sensoren: #"
     },
     "active_insulin": {
       "_": "Aktives Insulin",

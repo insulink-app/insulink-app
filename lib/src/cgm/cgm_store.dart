@@ -222,8 +222,10 @@ class CgmStore {
     }
   }
 
-  /// Forget which sensor is the primary (resolved key, serial, pairing code).
+  /// Forget which sensor is the primary (resolved key, serial, pairing code,
+  /// when it took over). A promotion stamps the takeover again right after.
   Future<void> clearIdentity() async {
+    await _remove(_kPrimarySince);
     await _remove(_kResolved);
     await _remove(_kSerial);
     await _remove(_kCode);

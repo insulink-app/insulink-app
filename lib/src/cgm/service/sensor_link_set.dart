@@ -28,6 +28,11 @@ class SensorLinkSet {
   final SensorLinkEvents events;
   final List<HeldSensorLink> _links = [];
 
+  /// The reconcile in flight. Reconciles run one after the other: the UI's
+  /// `sensors` message and a takeover can arrive together, and two interleaved
+  /// runs would both build a link for the same new sensor.
+  Future<List<HeldSensorLink>> _reconciling = Future.value(const []);
+
   List<HeldSensorLink> get all => List.unmodifiable(_links);
 
   HeldSensorLink? get primary =>
@@ -35,7 +40,15 @@ class SensorLinkSet {
 
   /// Match the held links to the stored sensors. Returns the links it built,
   /// which the caller connects.
-  Future<List<HeldSensorLink>> reconcile() async {
+  Future<List<HeldSensorLink>> reconcile() {
+    final next = _reconciling.then((_) => _reconcileNow());
+    _reconciling = next.catchError((Object _) => const <HeldSensorLink>[]);
+    return next;
+  }
+
+  /// One reconcile. A held link takes the stored primary flag and the stored
+  /// takeover: a takeover the user's own choice dropped must not fire later.
+  Future<List<HeldSensorLink>> _reconcileNow() async {
     final slots = SensorSlots(store);
     final wanted = slots.all;
     final primarySlot = slots.primary;
@@ -46,6 +59,7 @@ class SensorLinkSet {
       final isPrimary = primarySlot != null && slot.sameSensor(primarySlot);
       if (held != null) {
         held.primary = isPrimary;
+        held.slot.takeover = slot.takeover;
       } else {
         built.add(_build(slot, isPrimary));
       }
@@ -71,6 +85,7 @@ class SensorLinkSet {
     ];
     for (final link in unwanted) {
       _links.remove(link);
+      link.primary = false;
       await link.connection.dispose();
     }
   }
@@ -119,9 +134,11 @@ class SensorLinkSet {
     }
   }
 
-  /// The BLE ids of every other sensor held: a G7 is keyed by its BLE id.
+  /// The BLE ids of every other sensor held. A G7 is keyed by its BLE id, an
+  /// older one by the serial it was paired with, whose BLE id is stored apart.
   Set<String> _otherKeys(HeldSensorLink link) => {
     for (final other in _links)
-      if (!identical(other, link) && other.slot.resolved) other.slot.key,
+      if (!identical(other, link) && other.slot.resolved)
+        store.deviceId(other.slot.key) ?? other.slot.key,
   };
 }

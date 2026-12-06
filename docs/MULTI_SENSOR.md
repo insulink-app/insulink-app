@@ -66,7 +66,8 @@ proves the BLE stack is alive. The connection-lost alarm follows the primary.
   (the "key-confirmation mismatch" trap of pairing the wrong sensor).
 - Only one sensor may wait for its first scan at a time: "Add another sensor" is
   dimmed until every held sensor has been found.
-- The Fitbit band and the pod never scan and are unaffected.
+- The Fitbit band and the pod never scan in the service and are unaffected.
+  The band's pairing scan in the UI isolate is outside the gate (per isolate).
 
 ## Every held sensor is in the account
 
@@ -77,12 +78,22 @@ the first moment its session key exists. Stopping an additional sensor stamps it
 record as discarded, like stopping the primary does. So the device history lists
 a sensor that was only ever worn alongside.
 
-Two side effects of the account's existing rules (`docs/DEVICE_HISTORY.md`):
+The account history handles the overlap (`docs/DEVICE_HISTORY.md`): a sensor
+ends at the start of the first device begun after its LAST REPORT (blob
+`sensor_start` + `latest.secs`), so one still reporting once its successor
+started reads as running until it expires or is stopped. A reinstall restores
+every sensor the history counts as running (`SensorRestoreSet`, read off
+`/sensor/history/`): the most recently reporting one becomes the primary, the
+other G7s are held next to it again. A Libre 3 needs its own NFC scan and is
+restored only as the primary.
 
-- The history ends a sensor at the start of the next one, so during an overlap
-  the old sensor reads as ended when the new one started, although it ran on.
-- `/sensor/current/` offers one sensor to restore after a reinstall; with two
-  held, which one the account picks is its choice. The other is re-added by hand.
+## Races handled
+- Reconciles run serialized; a held link takes the stored takeover flag, so a
+  primary the user picked is never overridden by a late first reading.
+- A takeover re-reads the store and feeds the primary pipeline only if it stood.
+- `_ensureReady` joins a bring-up in flight instead of building a second set.
+- "Add another sensor" needs the primary found too: two broad G7 scans could
+  pick up the same new sensor. The scan exclusion uses each sensor's BLE id.
 
 ## Not done
 - No per-sensor alarms and no combined value.

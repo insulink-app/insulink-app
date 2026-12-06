@@ -69,6 +69,11 @@ class SensorSlots {
     await _saveSecondaries(held);
   }
 
+  /// Whether the additional sensor under [key] is still set to take over. The
+  /// user picking a primary drops it, so a late first reading cannot undo that.
+  bool takesOver(String key) =>
+      secondaries.any((slot) => slot.key == key && slot.takeover);
+
   /// Make the additional sensor under [key] the primary. The previous primary
   /// stays held as an additional sensor, every pending takeover is dropped, and
   /// the archive accepts readings of the new primary from now on.
