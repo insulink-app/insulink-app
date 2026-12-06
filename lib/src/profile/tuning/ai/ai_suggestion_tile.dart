@@ -12,9 +12,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
 /// One AI suggestion: what it is about, the change as a large before and
-/// after, the model's reason in small print, and the actions. The bolus
-/// factors can be adopted right here ([AiSuggestionAdopter]); every setting
-/// with an editor can also be opened to change it by hand.
+/// after, the model's reason in small print, and the actions. Hourly profiles
+/// are adopted whole from their preview (`AiProfilePreview`), the insulin
+/// duration right here; every setting with an editor can also be opened.
 class AiSuggestionTile extends StatefulWidget {
   const AiSuggestionTile({super.key, required this.checked});
 
@@ -88,7 +88,9 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
 
   Widget _actions(BuildContext context) {
     final editor = AiSuggestionEditor(_suggestion.setting);
-    final adoptable = _adopter(context).canAdopt(widget.checked);
+    final adoptable =
+        !AiSuggestionAdopter.hourly.contains(_suggestion.setting) &&
+        _adopter(context).canAdopt(widget.checked);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(

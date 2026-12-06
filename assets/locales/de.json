@@ -1757,7 +1757,8 @@
           "limited": "Auf höchstens 20 % Abstand zu deinem aktuellen Wert begrenzt."
         },
         "adopt": "Übernehmen",
-        "adopted": "Übernommen"
+        "adopted": "Übernommen",
+        "adopt_profile": "Profil übernehmen"
       }
     },
     "weekly_summary": {

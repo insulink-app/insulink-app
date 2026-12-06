@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/ink_panel.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_profile_preview.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_adopter.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_tile.dart';
 import 'package:provider/provider.dart';
@@ -46,6 +49,8 @@ class AiSuggestionResult extends StatelessWidget {
               style: const TextStyle(fontSize: 13, height: 1.4),
             ),
           ),
+        ?_previews(reply, check),
+        const SizedBox(height: 12),
         if (reply.suggestions.isNotEmpty)
           InkPanel.list(
             rows: [
@@ -59,5 +64,22 @@ class AiSuggestionResult extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// One mini chart per hourly profile with an adoptable suggestion, so the
+  /// whole profile can be read and taken over at once.
+  Widget? _previews(AiSuggestionReply reply, AiSuggestionCheck check) {
+    final checked = reply.suggestions.map(check.check).toList();
+    final previews = [
+      for (final setting in AiSuggestionAdopter.hourly)
+        if (checked.any(
+          (one) =>
+              one.suggestion.setting == setting &&
+              one.proposed != null &&
+              one.current.isNotEmpty,
+        ))
+          AiProfilePreview(setting: setting, suggestions: checked),
+    ];
+    return previews.isEmpty ? null : InkPanel.list(rows: previews);
   }
 }

@@ -1757,7 +1757,8 @@
           "limited": "Held to at most 20 % away from your current value."
         },
         "adopt": "Adopt",
-        "adopted": "Adopted"
+        "adopted": "Adopted",
+        "adopt_profile": "Adopt profile"
       }
     },
     "weekly_summary": {

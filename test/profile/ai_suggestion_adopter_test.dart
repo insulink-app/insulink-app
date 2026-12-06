@@ -47,6 +47,32 @@ void main() {
     expect(state.active.rates[20], 1.0);
   });
 
+  test('a whole profile takes every stretch at once', () async {
+    installSecureStorageMock();
+    final state = bolus();
+    final adopter = AiSuggestionAdopter(bolus: state, basal: basal());
+    final evening = (
+      suggestion: AiSuggestion(
+        setting: 'carb_ratio',
+        block: 'evening',
+        current: '12',
+        proposed: '11',
+        reason: '',
+      ),
+      current: '12',
+      proposed: '11',
+      noteKey: null,
+    );
+    final all = [checked('carb_ratio', '10'), evening];
+    final preview = adopter.hourlyAfter('carb_ratio', all);
+    expect(preview[8], 10);
+    expect(preview[20], 11);
+    expect(preview[13], 12);
+    await adopter.adoptAll(all);
+    expect(state.carbSchedule.values[20], 11);
+    expect(state.carbSchedule.values[8], 10);
+  });
+
   test('a carb ratio moves only the morning hours', () async {
     installSecureStorageMock();
     final state = bolus();
