@@ -7,11 +7,11 @@ import 'package:insulink/src/theme/app_theme.dart';
 import '../support/locale_pump.dart';
 import '../support/secure_storage_mock.dart';
 
-/// The empty pump box lists the three preparation steps and the PDM note.
+/// The empty pump box lists the preparation steps.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('shows the three steps and the PDM note', (tester) async {
+  testWidgets('shows the preparation steps', (tester) async {
     installSecureStorageMock();
     await Locales.init(['de', 'en']);
     await tester.pumpWidget(
@@ -26,7 +26,5 @@ void main() {
     await settleLocalized(tester);
     expect(find.text('Fill the pod with insulin'), findsOneWidget);
     expect(find.text('Keep it off your body for now'), findsOneWidget);
-    expect(find.text('Set up a fingerprint on this phone'), findsOneWidget);
-    expect(find.textContaining('PDM'), findsOneWidget);
   });
 }

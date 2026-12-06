@@ -488,10 +488,8 @@
       "unfinished": "Dieser Pod ist gekoppelt, aber noch nicht aktiv. Setze die Aktivierung fort, damit er Insulin abgibt.",
       "no_pod_steps": {
         "fill": "Pod mit Insulin füllen",
-        "body": "Noch nicht am Körper anlegen",
-        "fingerprint": "Fingerabdruck auf dem Handy einrichten"
-      },
-      "no_pod_pdm": "Danach steuert nur noch Insulink den Pod, nicht mehr dein PDM."
+        "body": "Noch nicht am Körper anlegen"
+      }
     },
     "action": {
       "refresh": "Status lesen",
