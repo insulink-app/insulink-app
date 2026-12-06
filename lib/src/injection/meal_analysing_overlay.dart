@@ -27,7 +27,7 @@ class MealAnalysingOverlay extends StatefulWidget {
     required this.progress,
   });
 
-  /// The view from above first, then the one from the front if taken.
+  /// The photo, or the frames of the held-shutter video.
   final List<Uint8List> photos;
   final MealAnalysisProgress progress;
 

@@ -32,8 +32,8 @@ class MealFoundFoods extends StatelessWidget {
   }
 }
 
-/// The second photo, from the front, as a small tilted card over the corner
-/// of the first, so the user sees both views go to the analysis.
+/// A second video frame as a small tilted card over the corner of the first,
+/// so the user sees several views go to the analysis.
 class MealSideViewInset extends StatelessWidget {
   const MealSideViewInset({super.key, required this.photo});
 

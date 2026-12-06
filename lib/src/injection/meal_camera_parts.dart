@@ -18,6 +18,9 @@ class MealCameraFrame extends StatelessWidget {
     required this.onTorch,
     required this.onShutter,
     this.onManual,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.recording = false,
     this.onRetake,
     this.status,
   });
@@ -30,6 +33,11 @@ class MealCameraFrame extends StatelessWidget {
   final VoidCallback? onTorch;
   final VoidCallback? onShutter;
   final VoidCallback? onManual;
+
+  /// Holding the shutter starts a video, letting go ends it.
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+  final bool recording;
   final VoidCallback? onRetake;
 
   /// What the analysis is doing, shown above the deck instead of the zoom.
@@ -86,6 +94,9 @@ class MealCameraFrame extends StatelessWidget {
                 MealCameraDeck(
                   onManual: onManual,
                   onShutter: onShutter,
+                  onHoldStart: onHoldStart,
+                  onHoldEnd: onHoldEnd,
+                  recording: recording,
                   onRetake: onRetake,
                   onTorch: onTorch,
                   torch: torch,
