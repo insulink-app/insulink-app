@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
-import 'package:insulink/src/cgm/sensor_restore.dart';
+import 'package:insulink/src/cgm/sensor_restore_set.dart';
 import 'package:insulink/src/overview/sensor_restore_card.dart';
 import 'package:insulink/src/sensor/control/libre3_scan_flow.dart';
 import 'package:provider/provider.dart';
@@ -17,7 +17,7 @@ class SensorRestoreOffer extends StatefulWidget {
 }
 
 class _SensorRestoreOfferState extends State<SensorRestoreOffer> {
-  SensorRestore? _offer;
+  SensorRestoreSet? _offer;
 
   @override
   void initState() {
@@ -26,7 +26,7 @@ class _SensorRestoreOfferState extends State<SensorRestoreOffer> {
   }
 
   Future<void> _load() async {
-    final restore = await context.read<CgmController>().availableBackendSensor(
+    final restore = await context.read<CgmController>().availableBackendSensors(
       context,
     );
     if (mounted) {
@@ -45,7 +45,7 @@ class _SensorRestoreOfferState extends State<SensorRestoreOffer> {
     }
     setState(() => _offer = null);
     final controller = context.read<CgmController>();
-    final reading = await controller.restoreSensor(offer);
+    final reading = await controller.restoreSensors(offer);
     if (reading || !mounted) {
       return;
     }
@@ -58,7 +58,7 @@ class _SensorRestoreOfferState extends State<SensorRestoreOffer> {
       return;
     }
     setState(() => _offer = null);
-    await context.read<CgmController>().dismissRestore(offer.sensorId);
+    await context.read<CgmController>().dismissRestore(offer);
   }
 
   @override
