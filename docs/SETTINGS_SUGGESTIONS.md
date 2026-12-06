@@ -10,11 +10,10 @@ weekly note that tells a person there is something to look at.
 
 ## The page
 
-Profile, "Settings suggestions" (`SettingsSuggestionsSection`). It holds the
-factor suggestion and the basal suggestion, each with its own "calculate" button,
-so a check is always one tap away. The basal profiles are listed above the basal
-button because that check answers by adding an inactive profile to the list.
-The same two cards stay in the Bolus and Basal sections.
+Profile, "Settings suggestions" (`SettingsSuggestionsSection`) holds only the
+AI review. The computed factor and basal suggestions, each behind its own
+"calculate" button, live on the Bolus and Basal pages, where the settings they
+change are.
 
 ## Per stretch of the day
 
@@ -38,8 +37,7 @@ service isolate (`SettingsCheck`, from the same stores the providers sit on,
 through `TuningSources`) and appends one sentence when either would offer a
 change, so it never announces a proposal the page then does not find. Its tap
 opens the weekly review, which ends in a link to this page
-(`SettingsSuggestionsLink`) that opens it with the read-only factor check
-already run. The basal check is not run on open because it writes a profile.
+(`SettingsSuggestionsLink`).
 
 One switch (`weekly_summary_notification`) and one weekday
 (`weekly_summary_weekday`, Monday by default) cover both; both are in the
@@ -47,8 +45,7 @@ notification settings and synced with the account.
 
 ## AI suggestions
 
-An optional "Ask AI" section at the foot of the page, behind a one-time
-consent: `docs/AI_SUGGESTIONS.md`.
+The whole page, behind a one-time consent: `docs/AI_SUGGESTIONS.md`.
 
 ## Tests
 

@@ -17,12 +17,7 @@ import 'package:provider/provider.dart';
 /// doses do not justify software changing what a bolus calculator hands
 /// somebody.
 class FactorTuningCard extends StatefulWidget {
-  const FactorTuningCard({super.key, this.runOnOpen = false});
-
-  /// Whether to run the analysis as soon as the card is shown, for the
-  /// suggestions page opened from the weekly notification. It only reads, so
-  /// running it unasked changes nothing.
-  final bool runOnOpen;
+  const FactorTuningCard({super.key});
 
   @override
   State<FactorTuningCard> createState() => _FactorTuningCardState();
@@ -41,14 +36,6 @@ class _FactorTuningCardState extends State<FactorTuningCard> {
   String? _nothingKey;
 
   static const _settings = ['correction', 'carb', 'duration'];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.runOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _generate());
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

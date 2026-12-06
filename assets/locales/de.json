@@ -1727,7 +1727,7 @@
     },
     "suggestions": {
       "_": "Einstellungsvorschläge",
-      "description": "Liest Glukose, Mahlzeiten und Dosen der letzten 30 Tage und schlägt dein Basalprofil pro Stunde sowie Korrekturfaktor und Mahlzeitenfaktor pro Tageszeit vor. Nichts ändert sich, bis du einen Vorschlag selbst übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
+      "description": "Eine KI liest Glukose, Mahlzeiten, Dosen und deine Einstellungen der letzten 30 Tage und gibt Hinweise, was du anpassen könntest. Nichts ändert sich, bis du selbst etwas übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
       "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
       "ai": {
         "_": "KI fragen",
