@@ -72,9 +72,13 @@ class AiSuggestionCheck {
       (suggestion: suggestion, current: '', proposed: null, noteKey: null);
 
   /// The value in use for the suggestion's setting over its block (the whole
-  /// day without one), or null for a setting the app does not check.
+  /// day without one), or null for a setting the app does not check or a
+  /// block it does not know (never compared against the whole day instead).
   double? _actual(AiSuggestion suggestion) {
     final hours = _hours(suggestion.block);
+    if (hours == null) {
+      return null;
+    }
     return switch (suggestion.setting) {
       'basal' =>
         hours.fold<double>(0, (sum, hour) => sum + basal.active.rates[hour]) /
@@ -89,13 +93,16 @@ class AiSuggestionCheck {
       hours.fold<int>(0, (sum, hour) => sum + schedule.values[hour]) /
       hours.length;
 
-  List<int> _hours(String? block) {
+  List<int>? _hours(String? block) {
+    if (block == null) {
+      return FactorSchedule.allHours;
+    }
     for (final candidate in DayBlock.values) {
       if (candidate.name == block) {
         return candidate.hours;
       }
     }
-    return FactorSchedule.allHours;
+    return null;
   }
 
   double? _number(String text) => double.tryParse(text.replaceAll(',', '.'));

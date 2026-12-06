@@ -172,6 +172,20 @@ void main() {
       expect(checked.noteKey, contains('mismatch'));
     });
 
+    test('an unknown block keeps only its reason', () {
+      final checked = check.check(
+        AiSuggestion.fromJson({
+          'setting': 'carb_ratio',
+          'block': 'brunch',
+          'current': 12,
+          'proposed': 11,
+          'reason': 'x',
+        }),
+      );
+      expect(checked.current, isEmpty);
+      expect(checked.proposed, isNull);
+    });
+
     test('a target suggestion keeps only its reason', () {
       final checked = check.check(
         AiSuggestion.fromJson({
