@@ -429,7 +429,8 @@
     "status": {
       "_": "Pod-Status",
       "no_pod": "Kein Pod gekoppelt",
-      "no_pod_hint": "Insulink kann einen Omnipod DASH koppeln und steuern. Das Koppeln bindet den Pod dauerhaft an diese App.",
+      "no_pod_hint": "Insulink kann einen Omnipod DASH koppeln und steuern. Das Koppeln bindet den Pod dauerhaft an diese App, dein PDM kann ihn danach nicht mehr steuern.",
+      "no_pod_prepare": "Fülle den Pod mit Insulin und lege ihn noch nicht an. Beim Aktivieren sucht Insulink ihn sofort und bereitet ihn vor. Der Fingerabdruck gibt später die Kanüle frei, richte ihn vorher auf diesem Handy ein.",
       "lifecycle": "Zustand",
       "delivery": "Abgabe",
       "reservoir": "Reservoir",
@@ -798,6 +799,11 @@
       "high": "Hoch ab",
       "note": "Ab „Erhöht ab“ hebt das Puls-Diagramm die Werte violett hervor.",
       "save": "Speichern"
+    },
+    "access": {
+      "denied": "Health Connect gibt nicht mehr alles frei, was Insulink liest. Schlaf und Puls bleiben stehen, bis du es wieder erlaubst.",
+      "background": "Erlaube den Zugriff im Hintergrund, damit die letzte Nacht auch bei geschlossenem Insulink ankommt.",
+      "allow": "Erlauben"
     }
   },
   "connections": {
@@ -871,6 +877,10 @@
     "add_title": "Artikel hinzufügen",
     "add_delivery": "Lieferung hinzufügen",
     "remove_delivery": "Lieferung entfernen",
+    "confirm_delivery": "Lieferung bestätigen",
+    "delivery_due": "Fällig, bei Ankunft bestätigen",
+    "delivery_due_hint": "Lieferung fällig. Zum Bestätigen tippen.",
+    "confirm": "Bestätigen",
     "delete": "Artikel löschen",
     "runs_out_never": "Reicht dauerhaft",
     "surplus": "Überschuss vor Lieferung: #",
@@ -1634,7 +1644,8 @@
       "sensor": "Sensor",
       "pump": "Pumpe",
       "band": "Fitbit Air",
-      "training": "Training"
+      "training": "Training",
+      "sleep": "Schlaf"
     },
     "night": {
       "_": "Nachtmodus",
@@ -1653,6 +1664,9 @@
         "asleep": "Gerade erkannt: Nacht",
         "awake": "Gerade erkannt: wach"
       }
+    },
+    "sleep_summary": {
+      "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
     }
   },
   "injection": {
@@ -1700,6 +1714,10 @@
       "take": "Mahlzeit fotografieren",
       "failed": "Das Foto konnte nicht ausgewertet werden. Versuche es noch einmal oder trage die Kohlenhydrate selbst ein.",
       "no_food": "Auf dem Foto wurde kein Essen erkannt.",
+      "limit": "Das Kontingent für die Bildanalyse ist aufgebraucht.",
+      "limit_reset": "Wieder verfügbar ab #, in ##. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
+      "limit_unknown": "Wann es wieder verfügbar ist, ist nicht bekannt. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
+      "limit_wait": "# Std. ## Min.",
       "shutter": "Foto aufnehmen",
       "analysing": "Wird analysiert",
       "retake": "Neues Foto",
@@ -1776,6 +1794,10 @@
       "pod_alarm": {
         "name": "Pod-Alarme",
         "desc": "Der Pod hat die Insulinabgabe gestoppt."
+      },
+      "sleep_summary": {
+        "name": "Schlafbericht",
+        "desc": "Die letzte Nacht, sobald sie aus Health Connect angekommen ist"
       }
     },
     "advisory": {
@@ -1866,6 +1888,10 @@
       "low": "Verzögerter Bolus abgebrochen: Die Glukose ist niedrig oder fällt in den Unterzucker. Der Rest wurde nicht abgegeben.",
       "meal_gone": "Verzögerter Bolus abgebrochen: Die Mahlzeit dazu ist nicht mehr eingetragen. Der Rest wurde nicht abgegeben.",
       "unknown": "Verzögerter Bolus gestoppt: Ob ein Teil abgegeben wurde, ist unklar. Bitte den Pod in der App prüfen, bevor du nachspritzt."
+    },
+    "sleep_summary": {
+      "title": "Letzte Nacht",
+      "body": "Du hast # geschlafen."
     }
   },
   "hba1c": {

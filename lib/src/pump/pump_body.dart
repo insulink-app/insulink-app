@@ -193,6 +193,18 @@ class PodSetupBox extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
+          if (!paired) ...[
+            const SizedBox(height: 10),
+            LocaleText(
+              'pump.status.no_pod_prepare',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: scheme.onSurface,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           const PodActivateButton(),
         ],

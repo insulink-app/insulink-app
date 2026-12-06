@@ -56,7 +56,28 @@ class GoogleHealthImporter {
   /// Reads what has ALREADY been granted — never prompts. The Sport page
   /// refreshes these on open and every 5 min, so prompting here would ambush the
   /// user; asking is [HealthPermissions]' job, from the connect button.
-  Future<GoogleHealthImport> import() async {
+  Future<GoogleHealthImport> import() =>
+      _import(const Duration(days: _historyDays), withLatestHr: true);
+
+  /// The last nights only, without the pulse: what the service's background
+  /// import needs, at a fraction of the reads. Days before yesterday are
+  /// dropped, since a night cut by the window start would look partial.
+  Future<GoogleHealthImport> importRecent() async {
+    final data = await _import(const Duration(days: 3), withLatestHr: false);
+    final since = _dateKey(DateTime.now().subtract(const Duration(days: 1)));
+    return GoogleHealthImport(
+      data.result,
+      days: [
+        for (final day in data.days)
+          if (day.dateKey.compareTo(since) >= 0) day,
+      ],
+    );
+  }
+
+  Future<GoogleHealthImport> _import(
+    Duration window, {
+    required bool withLatestHr,
+  }) async {
     await _health.configure();
     if (await _health.getHealthConnectSdkStatus() !=
         HealthConnectSdkStatus.sdkAvailable) {
@@ -66,7 +87,7 @@ class GoogleHealthImporter {
       return const GoogleHealthImport(GoogleHealthImportResult.denied);
     }
     final now = DateTime.now();
-    final start = now.subtract(const Duration(days: _historyDays));
+    final start = now.subtract(window);
     final resting = await _dailyLast(
       HealthDataType.RESTING_HEART_RATE,
       start,
@@ -79,13 +100,27 @@ class GoogleHealthImporter {
     );
     final sleep = await _sleepMinutes(start, now);
     final segments = await _sleepSegments(start, now);
-    final latest = await _latestHr(now.subtract(const Duration(days: 1)), now);
+    final latest = withLatestHr
+        ? await _latestHr(now.subtract(const Duration(days: 1)), now)
+        : (hr: null, atMs: null);
     return GoogleHealthImport(
       GoogleHealthImportResult.success,
       days: _mergeDays(resting, sleep, respiratory, segments),
       latestHr: latest.hr,
       latestHrAtMs: latest.atMs,
     );
+  }
+
+  /// Whether Health Connect offers background reads but this app does not hold
+  /// them. False where the feature does not exist: nothing to ask for there.
+  Future<bool> backgroundReadsMissing() async {
+    try {
+      return await _health.isHealthDataInBackgroundAvailable() &&
+          !await _health.isHealthDataInBackgroundAuthorized();
+    } catch (error) {
+      debugPrint('[gh-import] background access check failed: $error');
+      return false;
+    }
   }
 
   // Per-day last numeric value of an instantaneous type (resting HR, breaths).
@@ -114,7 +149,10 @@ class GoogleHealthImporter {
     return out;
   }
 
-  // Sleep minutes per wake-day, from SLEEP_SESSION durations.
+  // Sleep minutes per wake-day, from SLEEP_SESSION durations. Two sessions
+  // ending on one day (a night and a nap) keep the longer one, like the stage
+  // timeline in [_byWakeDay]; the last one read used to win, so a nap could
+  // replace the night.
   Future<Map<String, int>> _sleepMinutes(DateTime start, DateTime end) async {
     final out = <String, int>{};
     try {
@@ -125,8 +163,9 @@ class GoogleHealthImporter {
       );
       for (final point in points) {
         final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
-        if (minutes > 0) {
-          out[_dateKey(point.dateTo.toLocal())] = minutes;
+        final key = _dateKey(point.dateTo.toLocal());
+        if (minutes > (out[key] ?? 0)) {
+          out[key] = minutes;
         }
       }
     } catch (_) {

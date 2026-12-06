@@ -8,7 +8,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../activity_mode/activity_mode_store.dart';
 import '../../google_health/fitbit_heart_rate_monitor.dart';
+import '../../google_health/background_sleep_import.dart';
 import '../../google_health/google_health_importer.dart';
+import '../../google_health/sleep/sleep_summary_notice.dart';
 import '../../google_health/intraday_pulse_store.dart';
 import '../../google_health/pulse_sync.dart';
 import '../../home_widget/home_widget_glucose.dart';
@@ -77,6 +79,7 @@ class CgmTaskHandler extends TaskHandler {
   CgmConnection? _conn;
   G7AlarmManager? _alarms;
   BandBatteryWatch? _bandBattery;
+  BackgroundSleepImport? _sleepImport;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
   CgmStore? _store;
@@ -462,6 +465,7 @@ class CgmTaskHandler extends TaskHandler {
     // before the warning for that meal is looked at.
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
     unawaited(_watchBandBattery());
+    unawaited(_importSleep());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
   }
@@ -473,8 +477,23 @@ class CgmTaskHandler extends TaskHandler {
     if (alarms == null || _batteryMode.pausesBand) {
       return;
     }
-    final watch = _bandBattery ??= BandBatteryWatch(alarms.notifyBandBatteryLow);
+    final watch = _bandBattery ??= BandBatteryWatch(
+      alarms.notifyBandBatteryLow,
+    );
     await watch.tick();
+  }
+
+  /// Last night from Health Connect while the app is closed, plus the morning
+  /// summary of it ([BackgroundSleepImport]).
+  Future<void> _importSleep() async {
+    final alarms = _alarms;
+    if (alarms == null) {
+      return;
+    }
+    final sleepImport = _sleepImport ??= BackgroundSleepImport(
+      SleepSummaryNotice(alarms.notifySleepSummary),
+    );
+    await sleepImport.tick();
   }
 
   /// Carry out the countermeasures accepted from a pre-warning notification.
@@ -532,7 +551,8 @@ class CgmTaskHandler extends TaskHandler {
     if (pending.isLapsed) {
       return store.clear();
     }
-    if (!pending.isDue || (await ProfileSilentState.load()).mutesNotifications) {
+    if (!pending.isDue ||
+        (await ProfileSilentState.load()).mutesNotifications) {
       return;
     }
     await store.save(pending.markedWarned());

@@ -62,11 +62,29 @@ void main() {
 
   test('stock fraction is clamped to the bar range', () {
     const empty = InventoryItem(
-      id: 'a', name: 'x', stock: 0, baseStock: 0, daysPerUnit: 0, anchorMs: 0);
+      id: 'a',
+      name: 'x',
+      stock: 0,
+      baseStock: 0,
+      daysPerUnit: 0,
+      anchorMs: 0,
+    );
     const over = InventoryItem(
-      id: 'a', name: 'x', stock: 30, baseStock: 20, daysPerUnit: 0, anchorMs: 0);
+      id: 'a',
+      name: 'x',
+      stock: 30,
+      baseStock: 20,
+      daysPerUnit: 0,
+      anchorMs: 0,
+    );
     const half = InventoryItem(
-      id: 'a', name: 'x', stock: 5, baseStock: 10, daysPerUnit: 0, anchorMs: 0);
+      id: 'a',
+      name: 'x',
+      stock: 5,
+      baseStock: 10,
+      daysPerUnit: 0,
+      anchorMs: 0,
+    );
 
     expect(empty.stockFraction, 0);
     expect(over.stockFraction, 1);
@@ -95,19 +113,38 @@ void main() {
   test('time decay is a no-op for sensors, no rate, or nothing due yet', () {
     final anchor = now.millisecondsSinceEpoch;
     final sensor = InventoryItem(
-      id: 'a', name: 'x', stock: 5, baseStock: 5, daysPerUnit: 10,
-      anchorMs: anchor, type: ItemType.sensor);
+      id: 'a',
+      name: 'x',
+      stock: 5,
+      baseStock: 5,
+      daysPerUnit: 10,
+      anchorMs: anchor,
+      type: ItemType.sensor,
+    );
     final untimed = InventoryItem(
-      id: 'a', name: 'x', stock: 5, baseStock: 5, daysPerUnit: 0,
-      anchorMs: anchor);
+      id: 'a',
+      name: 'x',
+      stock: 5,
+      baseStock: 5,
+      daysPerUnit: 0,
+      anchorMs: anchor,
+    );
     final tooSoon = InventoryItem(
-      id: 'a', name: 'x', stock: 5, baseStock: 5, daysPerUnit: 3,
-      anchorMs: anchor);
+      id: 'a',
+      name: 'x',
+      stock: 5,
+      baseStock: 5,
+      daysPerUnit: 3,
+      anchorMs: anchor,
+    );
     final later = now.add(const Duration(days: 30));
 
     expect(sensor.withTimeDecay(later), same(sensor));
     expect(untimed.withTimeDecay(later), same(untimed));
-    expect(tooSoon.withTimeDecay(now.add(const Duration(days: 2))), same(tooSoon));
+    expect(
+      tooSoon.withTimeDecay(now.add(const Duration(days: 2))),
+      same(tooSoon),
+    );
   });
 
   test('time decay never drives the stock below zero', () {
