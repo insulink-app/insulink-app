@@ -8,12 +8,12 @@ void main() {
   final to = DateTime(2026, 5, 4, 12);
 
   Meal bolusAt(DateTime time, double units) => Meal(
-        time: time,
-        carbs: 0,
-        glucoseMgdl: 0,
-        bolus: units,
-        entries: const [],
-      );
+    time: time,
+    carbs: 0,
+    glucoseMgdl: 0,
+    bolus: units,
+    entries: const [],
+  );
 
   PodBasalHour basalAt(DateTime hour, double units) =>
       PodBasalHour(hour: hour, units: units);
@@ -21,8 +21,7 @@ void main() {
   InsulinChartSeries seriesOf({
     List<PodBasalHour> basal = const [],
     List<Meal> meals = const [],
-  }) =>
-      InsulinChartSeries(basalHours: basal, meals: meals, from: from, to: to);
+  }) => InsulinChartSeries(basalHours: basal, meals: meals, from: from, to: to);
 
   group('only what falls inside the window is drawn', () {
     test('bars outside it are left out', () {
@@ -46,9 +45,7 @@ void main() {
     /// The start counts and the end does not, so a bar on the boundary belongs
     /// to exactly one window rather than being drawn twice as the user pans.
     test('a bolus on the start is inside, one on the end is not', () {
-      final series = seriesOf(
-        meals: [bolusAt(from, 4), bolusAt(to, 4)],
-      );
+      final series = seriesOf(meals: [bolusAt(from, 4), bolusAt(to, 4)]);
 
       expect(series.bars.single.at, from);
     });
@@ -115,7 +112,9 @@ void main() {
 
     /// A dose is a moment, so it is in or out and never counted in fractions.
     test('a bolus is never pro-rated', () {
-      final series = seriesOf(meals: [bolusAt(DateTime(2026, 5, 4, 11, 59), 6)]);
+      final series = seriesOf(
+        meals: [bolusAt(DateTime(2026, 5, 4, 11, 59), 6)],
+      );
 
       expect(series.bolusUnits, closeTo(6, 1e-9));
     });
@@ -145,10 +144,7 @@ void main() {
         meals: [bolusAt(DateTime(2026, 5, 4, 10), 4)],
       );
 
-      expect(
-        series.bars.map((bar) => bar.at.hour),
-        [9, 10, 11],
-      );
+      expect(series.bars.map((bar) => bar.at.hour), [9, 10, 11]);
     });
 
     /// A meal logged without insulin, and an hour the pod delivered nothing,
@@ -216,8 +212,11 @@ void main() {
       for (final minute in [2, 40, 55, 59]) {
         final inside = hour.add(Duration(minutes: minute));
 
-        expect(series.nearest(series.fractionOf(inside))!.isBolus, isFalse,
-            reason: 'minute $minute is inside the basal hour');
+        expect(
+          series.nearest(series.fractionOf(inside))!.isBolus,
+          isFalse,
+          reason: 'minute $minute is inside the basal hour',
+        );
       }
     });
 
@@ -250,12 +249,12 @@ void main() {
     final edge = DateTime(2026, 5, 4, 11, 20);
 
     InsulinChartSeries running({DateTime? liveEdge}) => InsulinChartSeries(
-          basalHours: [basalAt(hour, 0.4)],
-          meals: const [],
-          from: from,
-          to: DateTime(2026, 5, 4, 12, 30),
-          liveEdge: liveEdge,
-        );
+      basalHours: [basalAt(hour, 0.4)],
+      meals: const [],
+      from: from,
+      to: DateTime(2026, 5, 4, 12, 30),
+      liveEdge: liveEdge,
+    );
 
     test('the band is cut there instead of running the full hour', () {
       expect(running(liveEdge: edge).bars.single.coversUntil, edge);
@@ -276,8 +275,10 @@ void main() {
     /// Without a sensor session there is no live edge to place, and an hour that
     /// is simply drawn in full is better than one cut at a guess.
     test('no live edge leaves every hour at its full length', () {
-      expect(running().bars.single.coversUntil,
-          hour.add(const Duration(hours: 1)));
+      expect(
+        running().bars.single.coversUntil,
+        hour.add(const Duration(hours: 1)),
+      );
     });
 
     /// The ledger books the running hour as it goes, so its units are already
@@ -335,10 +336,16 @@ void main() {
           meals: [bolusAt(DateTime(2026, 5, 4, 10), entry.key)],
         );
 
-        expect(series.axisStep, entry.value.$1,
-            reason: '${entry.key} U should step by ${entry.value.$1}');
-        expect(series.axisMax, entry.value.$2,
-            reason: '${entry.key} U should top out at ${entry.value.$2}');
+        expect(
+          series.axisStep,
+          entry.value.$1,
+          reason: '${entry.key} U should step by ${entry.value.$1}',
+        );
+        expect(
+          series.axisMax,
+          entry.value.$2,
+          reason: '${entry.key} U should top out at ${entry.value.$2}',
+        );
       }
     });
 

@@ -18,21 +18,31 @@ void main() {
       '{"version": 1, "kdf": "pbkdf2-sha256", "iterations": 1000, '
       '"salt": "AAECAwQFBgcICQoLDA0ODw==", "nonce": "ZGVmZ2hpamtsbW5v", '
       '"wrapped": "xbDBzZReIQAxvn9wzUW+/0d2Bclb/HMMoCUlyDyJndiEwIAOxxucOYX1DQ2AmfJ/"}';
-  final vectorKey = DataKey(Uint8List.fromList(List<int>.generate(32, (i) => 32 + i)));
+  final vectorKey = DataKey(
+    Uint8List.fromList(List<int>.generate(32, (i) => 32 + i)),
+  );
   final podKey = Uint8List.fromList(List<int>.filled(16, 7));
 
   /// Stands in for the platform's PBKDF2 with PointyCastle's, which is slow but
   /// the same function.
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('insulink/password_key'),
-            (call) async {
-      final args = call.arguments as Map;
-      return (PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
-            ..init(Pbkdf2Parameters(
-                args['salt'] as Uint8List, args['iterations'] as int, 32)))
-          .process(Uint8List.fromList(utf8.encode(args['password'] as String)));
-    });
+        .setMockMethodCallHandler(
+          const MethodChannel('insulink/password_key'),
+          (call) async {
+            final args = call.arguments as Map;
+            return (PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))..init(
+                  Pbkdf2Parameters(
+                    args['salt'] as Uint8List,
+                    args['iterations'] as int,
+                    32,
+                  ),
+                ))
+                .process(
+                  Uint8List.fromList(utf8.encode(args['password'] as String)),
+                );
+          },
+        );
   });
 
   group('a sealed secret', () {
@@ -42,8 +52,10 @@ void main() {
     });
 
     test('matches the independently made vector byte for byte', () {
-      expect(vectorKey.seal(podKey),
-          'v1.W4MeIE6Fo7c8PBmVHl91yoX5bgMdtJIZrvEjkmig/KXhQk8d6kQSSR7D5Vo=');
+      expect(
+        vectorKey.seal(podKey),
+        'v1.W4MeIE6Fo7c8PBmVHl91yoX5bgMdtJIZrvEjkmig/KXhQk8d6kQSSR7D5Vo=',
+      );
     });
 
     /// The sync only uploads when the blob changed; a random nonce would make
@@ -64,19 +76,29 @@ void main() {
 
   group('the password envelope', () {
     test('unwraps the independently made vector', () async {
-      final key = await const DataKeyEnvelope().unwrap(envelopeVector, password);
+      final key = await const DataKeyEnvelope().unwrap(
+        envelopeVector,
+        password,
+      );
       expect(key?.bytes, vectorKey.bytes);
     });
 
     test('refuses a wrong password', () async {
-      expect(await const DataKeyEnvelope().unwrap(envelopeVector, 'wrong one'),
-          isNull);
+      expect(
+        await const DataKeyEnvelope().unwrap(envelopeVector, 'wrong one'),
+        isNull,
+      );
     });
 
     test('refuses an envelope it does not understand', () async {
-      expect(await const DataKeyEnvelope().unwrap('{"version": 2}', password),
-          isNull);
-      expect(await const DataKeyEnvelope().unwrap('not json', password), isNull);
+      expect(
+        await const DataKeyEnvelope().unwrap('{"version": 2}', password),
+        isNull,
+      );
+      expect(
+        await const DataKeyEnvelope().unwrap('not json', password),
+        isNull,
+      );
     });
 
     test('wraps a key so it unwraps with the same password only', () async {

@@ -6,10 +6,10 @@ void main() {
   final activated = DateTime(2026, 3, 1, 8, 0);
 
   DeviceLifespan podAfter(Duration elapsed) => DeviceLifespan(
-        start: activated,
-        sessionLengthSec: OverviewPodLife.podLifetimeSeconds,
-        now: activated.add(elapsed),
-      );
+    start: activated,
+    sessionLengthSec: OverviewPodLife.podLifetimeSeconds,
+    now: activated.add(elapsed),
+  );
 
   group("a pod's 80 hours read as three rated days plus grace", () {
     test('a fresh pod shows three day segments, all filled', () {
@@ -68,5 +68,4 @@ void main() {
       expect(life.filledSegments, 2);
     });
   });
-
 }

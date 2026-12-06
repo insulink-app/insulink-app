@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_alarm.dart';
 import 'package:insulink/src/pump/protocol/pod_alarm_status_response.dart';
@@ -7,9 +8,9 @@ import 'package:insulink/src/pump/protocol/pod_response_reader.dart';
 import 'package:insulink/src/pump/protocol/pod_responses.dart';
 
 Uint8List hex(String text) => Uint8List.fromList([
-      for (var index = 0; index < text.length; index += 2)
-        int.parse(text.substring(index, index + 2), radix: 16),
-    ]);
+  for (var index = 0; index < text.length; index += 2)
+    int.parse(text.substring(index, index + 2), radix: 16),
+]);
 
 void main() {
   group('PodAlarmStatusResponse decodes the captured alarm page', () {
@@ -37,19 +38,27 @@ void main() {
       expect(status.minutesSinceAlarm, 0);
       expect(status.occlusionAlarm, isFalse);
       expect(status.pulseInfoInvalid, isFalse);
-      expect(status.lifecycleWhenAlarmOccurred, PodLifecycleStatus.uninitialized);
+      expect(
+        status.lifecycleWhenAlarmOccurred,
+        PodLifecycleStatus.uninitialized,
+      );
       expect(status.bolusActiveWhenAlarmOccurred, isFalse);
       expect(status.occlusionType, 0);
       expect(status.rssi, 0);
     });
 
     test('the dispatcher routes the page to this parser', () {
-      expect(PodResponseReader(captured).response, isA<PodAlarmStatusResponse>());
+      expect(
+        PodResponseReader(captured).response,
+        isA<PodAlarmStatusResponse>(),
+      );
     });
 
     test('a truncated page is refused rather than half-read', () {
-      expect(() => PodAlarmStatusResponse(captured.sublist(0, 20)),
-          throwsA(isA<PodResponseException>()));
+      expect(
+        () => PodAlarmStatusResponse(captured.sublist(0, 20)),
+        throwsA(isA<PodResponseException>()),
+      );
     });
   });
 
@@ -58,7 +67,8 @@ void main() {
     /// and the bolus-active flag set.
     Uint8List occludedMidBolus() {
       final body = Uint8List.fromList(
-          hex('021602080100000501BD00000003FF01950000000000670A'));
+        hex('021602080100000501BD00000003FF01950000000000670A'),
+      );
       body[5] = 0x00;
       body[6] = 0x28; // 40 pulses still to deliver
       body[10] = 0x14; // ALARM_OCCLUDED
@@ -97,8 +107,11 @@ void main() {
 
     test('over- and under-infusion form one safety-relevant class', () {
       for (final code in [0x80, 0x84, 0x88, 0x8a]) {
-        expect(PodAlarm(code).kind, PodAlarmKind.infusionError,
-            reason: 'code 0x${code.toRadixString(16)}');
+        expect(
+          PodAlarm(code).kind,
+          PodAlarmKind.infusionError,
+          reason: 'code 0x${code.toRadixString(16)}',
+        );
       }
     });
 
@@ -122,8 +135,11 @@ void main() {
     test('every code from 0x01 to 0xff classifies as something actionable', () {
       for (var code = 0x01; code <= 0xff; code++) {
         final alarm = PodAlarm(code);
-        expect(alarm.kind, isNot(PodAlarmKind.none),
-            reason: 'code 0x${code.toRadixString(16)} read as no alarm');
+        expect(
+          alarm.kind,
+          isNot(PodAlarmKind.none),
+          reason: 'code 0x${code.toRadixString(16)} read as no alarm',
+        );
         expect(alarm.stopsDelivery, isTrue);
       }
     });

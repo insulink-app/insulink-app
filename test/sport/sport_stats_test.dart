@@ -6,11 +6,19 @@ import 'package:insulink/src/sport/stats/sport_stats_charts.dart';
 SetLog weighted(String ex, double kg, int reps) =>
     SetLog(exerciseId: ex, reps: reps, weightKg: kg, atEpochMs: 0);
 
-WorkoutSession session(int startedAtMs, List<SetLog> sets) =>
-    WorkoutSession(id: '$startedAtMs', routineId: 'r', startedAtMs: startedAtMs, sets: sets);
+WorkoutSession session(int startedAtMs, List<SetLog> sets) => WorkoutSession(
+  id: '$startedAtMs',
+  routineId: 'r',
+  startedAtMs: startedAtMs,
+  sets: sets,
+);
 
 void main() {
-  const bench = SportExercise(id: 'b', name: 'Bench', kind: ExerciseKind.weighted);
+  const bench = SportExercise(
+    id: 'b',
+    name: 'Bench',
+    kind: ExerciseKind.weighted,
+  );
   const plank = SportExercise(id: 'p', name: 'Plank', kind: ExerciseKind.timed);
 
   test('rolls sets into per-exercise stats, newest session first', () {
@@ -62,24 +70,44 @@ void main() {
 
   test('weeklyWorkouts keeps 12 buckets and counts this week', () {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final buckets = weeklyWorkouts([session(now, [weighted('b', 50, 5)])]);
+    final buckets = weeklyWorkouts([
+      session(now, [weighted('b', 50, 5)]),
+    ]);
     expect(buckets, hasLength(12));
     expect(buckets.last.count, 1);
   });
 
-  test('routineComparison only includes routines run twice, delta vs previous', () {
-    final routines = [
-      const SportRoutine(id: 'r', name: 'Push', items: []),
-      const SportRoutine(id: 'x', name: 'Once', items: []),
-    ];
-    final sessions = [
-      WorkoutSession(id: '1', routineId: 'r', startedAtMs: 1, sets: [weighted('b', 50, 5)]),
-      WorkoutSession(id: '2', routineId: 'r', startedAtMs: 2, sets: [weighted('b', 60, 5)]),
-      WorkoutSession(id: '3', routineId: 'x', startedAtMs: 3, sets: [weighted('b', 50, 5)]),
-    ];
-    final series = routineComparison(sessions, routines, 'Untitled', 'Free');
-    expect(series.map((s) => s.name), ['Push']);
-    // Second run scores higher than the first → positive delta.
-    expect(series.single.points.last.delta, greaterThan(0));
-  });
+  test(
+    'routineComparison only includes routines run twice, delta vs previous',
+    () {
+      final routines = [
+        const SportRoutine(id: 'r', name: 'Push', items: []),
+        const SportRoutine(id: 'x', name: 'Once', items: []),
+      ];
+      final sessions = [
+        WorkoutSession(
+          id: '1',
+          routineId: 'r',
+          startedAtMs: 1,
+          sets: [weighted('b', 50, 5)],
+        ),
+        WorkoutSession(
+          id: '2',
+          routineId: 'r',
+          startedAtMs: 2,
+          sets: [weighted('b', 60, 5)],
+        ),
+        WorkoutSession(
+          id: '3',
+          routineId: 'x',
+          startedAtMs: 3,
+          sets: [weighted('b', 50, 5)],
+        ),
+      ];
+      final series = routineComparison(sessions, routines, 'Untitled', 'Free');
+      expect(series.map((s) => s.name), ['Push']);
+      // Second run scores higher than the first → positive delta.
+      expect(series.single.points.last.delta, greaterThan(0));
+    },
+  );
 }

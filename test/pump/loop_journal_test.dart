@@ -22,13 +22,15 @@ void main() {
     double schedule = 1.0,
     bool delivered = true,
   }) {
-    return store.recordLoopCycle(PodLoopCycle(
-      at: at,
-      unitsPerHour: rate,
-      scheduledUnitsPerHour: schedule,
-      reason: LoopReason.correcting,
-      delivered: delivered,
-    ));
+    return store.recordLoopCycle(
+      PodLoopCycle(
+        at: at,
+        unitsPerHour: rate,
+        scheduledUnitsPerHour: schedule,
+        reason: LoopReason.correcting,
+        delivered: delivered,
+      ),
+    );
   }
 
   group('the switch stays where it was put', () {
@@ -68,17 +70,20 @@ void main() {
     /// A cycle programs half an hour but is replaced after five minutes. Billing
     /// it for the half hour would overstate it roughly sixfold, and that number
     /// feeds straight back into the next decision as insulin on board.
-    test('a replaced cycle is billed to its replacement, not its fuse', () async {
-      await cycleAt(now.subtract(const Duration(minutes: 10)), rate: 3.0);
-      await cycleAt(now.subtract(const Duration(minutes: 5)), rate: 1.0);
+    test(
+      'a replaced cycle is billed to its replacement, not its fuse',
+      () async {
+        await cycleAt(now.subtract(const Duration(minutes: 10)), rate: 3.0);
+        await cycleAt(now.subtract(const Duration(minutes: 5)), rate: 1.0);
 
-      final units = store.automatedUnitsWithin(
-        const Duration(hours: 1),
-        now: now,
-      );
+        final units = store.automatedUnitsWithin(
+          const Duration(hours: 1),
+          now: now,
+        );
 
-      expect(units, closeTo(2.0 * 5 / 60, 1e-9));
-    });
+        expect(units, closeTo(2.0 * 5 / 60, 1e-9));
+      },
+    );
 
     test('the newest cycle is billed up to now', () async {
       await cycleAt(now.subtract(const Duration(minutes: 6)), rate: 3.0);
@@ -106,8 +111,11 @@ void main() {
     });
 
     test('only the excess above the schedule counts', () async {
-      await cycleAt(now.subtract(const Duration(minutes: 30)),
-          rate: 1.0, schedule: 1.0);
+      await cycleAt(
+        now.subtract(const Duration(minutes: 30)),
+        rate: 1.0,
+        schedule: 1.0,
+      );
 
       expect(store.automatedUnitsWithin(const Duration(hours: 1), now: now), 0);
     });
@@ -115,16 +123,28 @@ void main() {
     /// A rate below schedule withholds background insulin. That is not negative
     /// insulin in the body, and counting it as such would enlarge the next
     /// cycle's allowance on the strength of a dose nobody gave.
-    test('a rate below the schedule never counts as negative insulin', () async {
-      await cycleAt(now.subtract(const Duration(minutes: 30)),
-          rate: 0, schedule: 2.0);
+    test(
+      'a rate below the schedule never counts as negative insulin',
+      () async {
+        await cycleAt(
+          now.subtract(const Duration(minutes: 30)),
+          rate: 0,
+          schedule: 2.0,
+        );
 
-      expect(store.automatedUnitsWithin(const Duration(hours: 1), now: now), 0);
-    });
+        expect(
+          store.automatedUnitsWithin(const Duration(hours: 1), now: now),
+          0,
+        );
+      },
+    );
 
     test('a cycle that was never sent is not billed', () async {
-      await cycleAt(now.subtract(const Duration(minutes: 30)),
-          rate: 3.0, delivered: false);
+      await cycleAt(
+        now.subtract(const Duration(minutes: 30)),
+        rate: 3.0,
+        delivered: false,
+      );
 
       expect(store.automatedUnitsWithin(const Duration(hours: 1), now: now), 0);
     });
@@ -185,7 +205,10 @@ void main() {
     test('it shows up as insulin on board', () async {
       await unconfirmed(now.subtract(const Duration(minutes: 90)), 6.0);
 
-      expect(store.unconfirmedBolusUnits(duration, now: now), closeTo(3.0, 1e-9));
+      expect(
+        store.unconfirmedBolusUnits(duration, now: now),
+        closeTo(3.0, 1e-9),
+      );
     });
 
     test('it decays away like any other dose', () async {
@@ -214,24 +237,28 @@ void main() {
     });
   });
 
-  test('the journal is capped so a long pod life cannot grow it forever',
-      () async {
-    for (var index = 0; index < PodLoopJournal.maxCycles + 20; index++) {
-      await cycleAt(now.subtract(Duration(minutes: index)), rate: 2.0);
-    }
+  test(
+    'the journal is capped so a long pod life cannot grow it forever',
+    () async {
+      for (var index = 0; index < PodLoopJournal.maxCycles + 20; index++) {
+        await cycleAt(now.subtract(Duration(minutes: index)), rate: 2.0);
+      }
 
-    expect(store.loopCycles, hasLength(PodLoopJournal.maxCycles));
-  });
+      expect(store.loopCycles, hasLength(PodLoopJournal.maxCycles));
+    },
+  );
 
   test('a cycle keeps the activity mode it decided under', () async {
-    await store.recordLoopCycle(PodLoopCycle(
-      at: now,
-      unitsPerHour: 0.5,
-      scheduledUnitsPerHour: 1.0,
-      reason: LoopReason.easingOff,
-      delivered: true,
-      activity: ActivityMode.endurance,
-    ));
+    await store.recordLoopCycle(
+      PodLoopCycle(
+        at: now,
+        unitsPerHour: 0.5,
+        scheduledUnitsPerHour: 1.0,
+        reason: LoopReason.easingOff,
+        delivered: true,
+        activity: ActivityMode.endurance,
+      ),
+    );
     await cycleAt(now.add(const Duration(minutes: 5)), rate: 1.0);
     await store.reload();
 

@@ -17,7 +17,10 @@ void main() {
   });
 
   test('a window lapses once its end has passed', () {
-    final future = ProfileModeWindow(120, msFromNow(const Duration(minutes: 1)));
+    final future = ProfileModeWindow(
+      120,
+      msFromNow(const Duration(minutes: 1)),
+    );
     expect(future.lapsed, isFalse);
     expect(future.remaining!.inSeconds, inInclusiveRange(50, 60));
 
@@ -65,7 +68,10 @@ void main() {
 
   test('expiryTimer only exists while there is time left', () {
     expect(const ProfileModeWindow.none().expiryTimer(() {}), isNull);
-    final lapsed = ProfileModeWindow(120, msFromNow(const Duration(minutes: -1)));
+    final lapsed = ProfileModeWindow(
+      120,
+      msFromNow(const Duration(minutes: -1)),
+    );
     expect(lapsed.expiryTimer(() {}), isNull);
     final timer = ProfileModeWindow(
       120,

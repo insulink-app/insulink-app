@@ -53,22 +53,28 @@ void main() {
     expect(detector.asleep, isFalse);
   });
 
-  test('a stored night from before a restart is cleared on the first tick', () async {
-    await const NightMode().saveDetected(true);
-    await NightModeDetector().refresh(start);
-    await Future<void>.delayed(Duration.zero);
-    expect(await const NightMode().detected(), isFalse);
-  });
+  test(
+    'a stored night from before a restart is cleared on the first tick',
+    () async {
+      await const NightMode().saveDetected(true);
+      await NightModeDetector().refresh(start);
+      await Future<void>.delayed(Duration.zero);
+      expect(await const NightMode().detected(), isFalse);
+    },
+  );
 
-  test('night mode is active when on, never when off, by the pulse when automatic', () async {
-    const nightMode = NightMode();
-    await nightMode.saveDetected(true);
-    await nightMode.saveChoice(NightModeChoice.off);
-    expect(await nightMode.isActive(), isFalse);
-    await nightMode.saveChoice(NightModeChoice.auto);
-    expect(await nightMode.isActive(), isTrue);
-    await nightMode.saveDetected(false);
-    await nightMode.saveChoice(NightModeChoice.on);
-    expect(await nightMode.isActive(), isTrue);
-  });
+  test(
+    'night mode is active when on, never when off, by the pulse when automatic',
+    () async {
+      const nightMode = NightMode();
+      await nightMode.saveDetected(true);
+      await nightMode.saveChoice(NightModeChoice.off);
+      expect(await nightMode.isActive(), isFalse);
+      await nightMode.saveChoice(NightModeChoice.auto);
+      expect(await nightMode.isActive(), isTrue);
+      await nightMode.saveDetected(false);
+      await nightMode.saveChoice(NightModeChoice.on);
+      expect(await nightMode.isActive(), isTrue);
+    },
+  );
 }

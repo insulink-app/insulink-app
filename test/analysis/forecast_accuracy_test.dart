@@ -17,14 +17,13 @@ BacktestPoint point(
   required int persistence,
   int? lo,
   int? hi,
-}) =>
-    BacktestPoint(
-      at: atMinute(minute),
-      predicted: predicted,
-      persistence: persistence,
-      lo: lo,
-      hi: hi,
-    );
+}) => BacktestPoint(
+  at: atMinute(minute),
+  predicted: predicted,
+  persistence: persistence,
+  lo: lo,
+  hi: hi,
+);
 
 void main() {
   ForecastScore? score(List<BacktestPoint> points, Map<int, int> readings) =>
@@ -57,8 +56,10 @@ void main() {
       )!;
 
       expect(result.skillScore, greaterThan(0));
-      expect(result.rootMeanSquareError,
-          lessThan(result.persistenceRootMeanSquareError));
+      expect(
+        result.rootMeanSquareError,
+        lessThan(result.persistenceRootMeanSquareError),
+      );
     });
 
     test('a forecast no better than persistence scores zero', () {
@@ -84,8 +85,10 @@ void main() {
 
     test('a model without a band reports no coverage rather than zero', () {
       expect(
-        score([point(0, predicted: 130, persistence: 120)], {30: 140})!
-            .bandCoverage,
+        score(
+          [point(0, predicted: 130, persistence: 120)],
+          {30: 140},
+        )!.bandCoverage,
         isNull,
       );
     });
@@ -103,20 +106,24 @@ void main() {
       expect(result.outcomes.single.actual, 138);
     });
 
-    test('a target with no reading near it is dropped, not interpolated onto',
-        () {
-      expect(
-        score(
-          [point(0, predicted: 150, persistence: 120)],
-          {0: 120, 45: 190},
-        ),
-        isNull,
-      );
-    });
+    test(
+      'a target with no reading near it is dropped, not interpolated onto',
+      () {
+        expect(
+          score(
+            [point(0, predicted: 150, persistence: 120)],
+            {0: 120, 45: 190},
+          ),
+          isNull,
+        );
+      },
+    );
 
-    test('a window nothing can be scored in is null, not a zero-error score',
-        () {
-      expect(score([point(0, predicted: 150, persistence: 120)], {}), isNull);
-    });
+    test(
+      'a window nothing can be scored in is null, not a zero-error score',
+      () {
+        expect(score([point(0, predicted: 150, persistence: 120)], {}), isNull);
+      },
+    );
   });
 }

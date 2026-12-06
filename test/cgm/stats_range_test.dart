@@ -10,10 +10,7 @@ void main() {
     final range = controller.statsRange;
     final span = range.to.difference(range.from);
     expect(span.inHours, 7 * 24);
-    expect(
-      DateTime.now().difference(range.to).inSeconds.abs() < 5,
-      isTrue,
-    );
+    expect(DateTime.now().difference(range.to).inSeconds.abs() < 5, isTrue);
   });
 
   test('a custom range is handed over exactly as picked', () {

@@ -45,12 +45,14 @@ void main() {
   late RecordingConnection connection;
   late PodController controller;
 
-  final program = PodBasalAdapter(BasalProfile(
-    name: 'flat',
-    rates: List<double>.filled(24, 0.8),
-    peaks: const [],
-    dailyTotal: 19.2,
-  )).program;
+  final program = PodBasalAdapter(
+    BasalProfile(
+      name: 'flat',
+      rates: List<double>.filled(24, 0.8),
+      peaks: const [],
+      dailyTotal: 19.2,
+    ),
+  ).program;
 
   setUp(() async {
     backing = <String, String>{};
@@ -75,11 +77,13 @@ void main() {
 
   Future<void> storeRecordsTemporaryRate() async {
     final started = DateTime.now();
-    await store.saveTemporaryBasal(PodTemporaryBasal(
-      unitsPerHour: 0,
-      start: started,
-      end: started.add(const Duration(minutes: 30)),
-    ));
+    await store.saveTemporaryBasal(
+      PodTemporaryBasal(
+        unitsPerHour: 0,
+        start: started,
+        end: started.add(const Duration(minutes: 30)),
+      ),
+    );
   }
 
   Future<void> runTemporaryRate() async {
@@ -87,18 +91,20 @@ void main() {
     await storeRecordsTemporaryRate();
   }
 
-  test('a running temporary rate is ended before the schedule is sent',
-      () async {
-    await runTemporaryRate();
+  test(
+    'a running temporary rate is ended before the schedule is sent',
+    () async {
+      await runTemporaryRate();
 
-    await controller.applyBasalProfile(program);
+      await controller.applyBasalProfile(program);
 
-    expect(connection.session.sent.map((sent) => sent.runtimeType), [
-      PodGetStatusCommand,
-      PodStopDeliveryCommand,
-      PodProgramBasalCommand,
-    ]);
-  });
+      expect(connection.session.sent.map((sent) => sent.runtimeType), [
+        PodGetStatusCommand,
+        PodStopDeliveryCommand,
+        PodProgramBasalCommand,
+      ]);
+    },
+  );
 
   /// The user asked for a profile change, not for a cancel. A beep here would
   /// report a step they never took.
@@ -146,7 +152,10 @@ void main() {
 
     await controller.applyBasalProfile(program);
 
-    expect(connection.session.sent.whereType<PodStopDeliveryCommand>(), isEmpty);
+    expect(
+      connection.session.sent.whereType<PodStopDeliveryCommand>(),
+      isEmpty,
+    );
   });
 
   /// The manual temporary rate goes through the same chokepoint, because a
@@ -171,7 +180,10 @@ void main() {
   test('no temporary rate sends the schedule alone', () async {
     await controller.applyBasalProfile(program);
 
-    expect(connection.session.sent.whereType<PodStopDeliveryCommand>(), isEmpty);
+    expect(
+      connection.session.sent.whereType<PodStopDeliveryCommand>(),
+      isEmpty,
+    );
     expect(
       connection.session.sent.whereType<PodProgramBasalCommand>(),
       hasLength(1),
@@ -214,7 +226,8 @@ void main() {
     /// before it has finished shutting down, so the first reply still reads as
     /// running. Asking again is what makes it reliable.
     test('a pod that only settles on the next read is forgotten', () async {
-      connection.session.lifecycleAfterDeactivate = PodLifecycleStatus.deactivated;
+      connection.session.lifecycleAfterDeactivate =
+          PodLifecycleStatus.deactivated;
 
       await controller.deactivatePod();
 
@@ -274,16 +287,16 @@ class RecordingConnection extends PodConnection {
 
 class RecordingSession extends PodSession {
   RecordingSession()
-      : super(
-          messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
-          addresses: const PodAddressPair(podUniqueId: 4242),
-          keys: PodSessionKeys(
-            confidentialityKey: Uint8List(16),
-            nonce: SessionNonce(prefix: Uint8List(8), sequence: 1),
-            messageSequence: 0,
-            eapSequence: 1,
-          ),
-        );
+    : super(
+        messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
+        addresses: const PodAddressPair(podUniqueId: 4242),
+        keys: PodSessionKeys(
+          confidentialityKey: Uint8List(16),
+          nonce: SessionNonce(prefix: Uint8List(8), sequence: 1),
+          messageSequence: 0,
+          eapSequence: 1,
+        ),
+      );
 
   final List<PodCommand> sent = <PodCommand>[];
 
@@ -320,5 +333,4 @@ class RecordingSession extends PodSession {
     }
     return answer;
   }
-
 }

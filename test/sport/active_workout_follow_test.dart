@@ -48,10 +48,7 @@ void main() {
   };
 
   /// One poll against an account holding [workout], stamped [updated].
-  Future<TrainingState> polled(
-    FakeHttp http,
-    TrainingState state,
-  ) async {
+  Future<TrainingState> polled(FakeHttp http, TrainingState state) async {
     await http.run(() async {
       state.watchActiveWorkout();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -60,22 +57,25 @@ void main() {
     return state;
   }
 
-  test('a workout on the account reaches the live state, not just storage', () async {
-    final http = FakeHttp({
-      '/sport/workout/active/find/': {
-        'success': true,
-        'workout': snapshot(),
-        'updated': 500,
-      },
-    });
-    final state = await TrainingState.load();
+  test(
+    'a workout on the account reaches the live state, not just storage',
+    () async {
+      final http = FakeHttp({
+        '/sport/workout/active/find/': {
+          'success': true,
+          'workout': snapshot(),
+          'updated': 500,
+        },
+      });
+      final state = await TrainingState.load();
 
-    await polled(http, state);
+      await polled(http, state);
 
-    expect(state.activeWorkout, isNotNull);
-    expect(state.activeWorkout!.routineId, 'r1');
-    state.dispose();
-  });
+      expect(state.activeWorkout, isNotNull);
+      expect(state.activeWorkout!.routineId, 'r1');
+      state.dispose();
+    },
+  );
 
   test('a pause made on the other device is adopted', () async {
     final http = FakeHttp({
@@ -189,9 +189,7 @@ void main() {
     });
     final state = await TrainingState.load();
     state.driveActiveWorkout(true);
-    await state.saveActiveWorkout(
-      WorkoutSnapshot.fromJson(snapshot().cast()),
-    );
+    await state.saveActiveWorkout(WorkoutSnapshot.fromJson(snapshot().cast()));
 
     await polled(empty, state);
 
@@ -212,7 +210,12 @@ void main() {
     state.driveActiveWorkout(true);
     await polled(running, state);
 
-    await polled(FakeHttp({'/sport/workout/active/find/': {'success': true}}), state);
+    await polled(
+      FakeHttp({
+        '/sport/workout/active/find/': {'success': true},
+      }),
+      state,
+    );
 
     expect(state.activeWorkout, isNull);
     expect(state.endedElsewhere, isTrue);

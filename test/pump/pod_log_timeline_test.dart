@@ -13,11 +13,8 @@ void main() {
     store = PodStore(FakeSecureStorage(backing), backing);
   });
 
-  Future<void> bookBasal(DateTime at, double units) => store.addBasalDelivery(
-        at: at,
-        units: units,
-        countedTo: at,
-      );
+  Future<void> bookBasal(DateTime at, double units) =>
+      store.addBasalDelivery(at: at, units: units, countedTo: at);
 
   group('basal is kept per hour, not per booking', () {
     /// The watch books every quarter of an hour. Keeping each one would make a
@@ -66,11 +63,13 @@ void main() {
     /// Doses and basal live apart in storage, for good reason, and are only
     /// brought together for reading.
     test('doses and basal are interleaved, newest first', () async {
-      await store.recordDelivery(PodDelivery(
-        at: DateTime(2026, 3, 1, 13, 30),
-        units: 4.0,
-        kind: PodDeliveryKind.bolus,
-      ));
+      await store.recordDelivery(
+        PodDelivery(
+          at: DateTime(2026, 3, 1, 13, 30),
+          units: 4.0,
+          kind: PodDeliveryKind.bolus,
+        ),
+      );
       await bookBasal(DateTime(2026, 3, 1, 13, 15), 0.8);
       await bookBasal(DateTime(2026, 3, 1, 14, 15), 0.8);
 
@@ -86,16 +85,20 @@ void main() {
     /// Only a bolus is insulin the user chose. Priming, cannula and basal are
     /// toned apart so the list cannot be read as a list of doses.
     test('only a bolus counts as a dose', () async {
-      await store.recordDelivery(PodDelivery(
-        at: DateTime(2026, 3, 1, 12),
-        units: 2.6,
-        kind: PodDeliveryKind.prime,
-      ));
-      await store.recordDelivery(PodDelivery(
-        at: DateTime(2026, 3, 1, 13),
-        units: 4.0,
-        kind: PodDeliveryKind.bolus,
-      ));
+      await store.recordDelivery(
+        PodDelivery(
+          at: DateTime(2026, 3, 1, 12),
+          units: 2.6,
+          kind: PodDeliveryKind.prime,
+        ),
+      );
+      await store.recordDelivery(
+        PodDelivery(
+          at: DateTime(2026, 3, 1, 13),
+          units: 4.0,
+          kind: PodDeliveryKind.bolus,
+        ),
+      );
       await bookBasal(DateTime(2026, 3, 1, 14), 0.8);
       await store.bookLoopMicroBolus(0.5, DateTime(2026, 3, 1, 14, 20));
 

@@ -41,9 +41,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> lifecycle(AppLifecycleState state) {
-    return TestDefaultBinaryMessengerBinding
-        .instance
-        .defaultBinaryMessenger
+    return TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
           'flutter/lifecycle',
           const StringCodec().encodeMessage('$state'),
