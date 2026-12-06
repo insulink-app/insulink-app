@@ -24,7 +24,6 @@ import '../../sport/sport_sync.dart';
 import '../../sport/training/activity_recognition_sampler.dart';
 import '../../sport/training/background_location_sampler.dart';
 import '../../sport/training/cardio_detection_runner.dart';
-import '../../profile/silent/profile_silent_state.dart';
 import '../../profile/prediction/profile_prediction_state.dart';
 import 'advisory_action_runner.dart';
 import 'split_bolus_runner.dart';
@@ -52,7 +51,9 @@ import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../injection/active_insulin.dart';
 import '../../injection/carbs_on_board.dart';
-import '../../injection/pending_meal_bolus.dart';
+import '../../injection/background_estimate/background_estimate_job.dart';
+import '../../injection/meal_bolus_nudge.dart';
+import '../../injection/meal_bolus_reminder.dart';
 import '../../profile/bolus/profile_bolus_state.dart';
 import '../../vendor_keys/vendor_keys.dart';
 import '../../base/release_log_gate.dart';
@@ -164,6 +165,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// live-pulse cache, and (buffered) the durable pulse curve.
   FitbitHeartRateMonitor? _hrMonitor;
   final IntradayPulseStore _pulseStore = const IntradayPulseStore();
+  final BackgroundEstimateJob _estimateJob = BackgroundEstimateJob();
   DateTime? _lastPulseFlush;
 
   /// Dedicated timer so GPS can be sampled far more often than the ~30s watchdog
@@ -530,6 +532,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     // Chained, so a tap carried out on this tick clears the meal it was for
     // before the warning for that meal is looked at.
     unawaited(_applyAdvisoryActions().then((_) => _remindMealBolus()));
+    unawaited(_estimateMealPhoto());
     unawaited(_watchBandBattery());
     unawaited(_importSleep());
     unawaited(_nightDetector.refresh(DateTime.now()));
@@ -601,28 +604,24 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
   }
 
-  /// Warn about a photographed meal that is still waiting for its bolus, and
-  /// withdraw that warning once it is not. Silent mode holds it back without
-  /// marking it, so it still fires if the meal is still waiting when that ends.
-  Future<void> _remindMealBolus() async {
+  /// The waiting photo meal's warning ([MealBolusReminder]). [userAway] comes
+  /// with the UI's [MealBolusNudge].
+  Future<void> _remindMealBolus({bool? userAway}) async {
     final alarms = _alarms;
     if (alarms == null) {
       return;
     }
-    const store = PendingMealBolusStore();
-    final pending = await store.load();
-    if (pending == null) {
-      return alarms.clearMealBolusWarning();
+    await MealBolusReminder(alarms).remind(userAway: userAway);
+  }
+
+  /// A meal photo the UI handed over ([BackgroundEstimateJob]): asked for on
+  /// the UI's ping and again on every tick, so a ping lost while this isolate
+  /// was busy or restarting still gets its estimate.
+  Future<void> _estimateMealPhoto() async {
+    final alarms = _alarms;
+    if (alarms != null) {
+      await _estimateJob.runPending(MealBolusReminder(alarms));
     }
-    if (pending.isLapsed) {
-      return store.clear();
-    }
-    if (!pending.isDue ||
-        (await ProfileSilentState.load()).mutesNotifications) {
-      return;
-    }
-    await store.save(pending.markedWarned());
-    await alarms.notifyMealBolusMissing(pending);
   }
 
   /// Drain the buffered Confirm/Reject taps and push the confirmed trainings to
@@ -848,6 +847,12 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
     if (data == 'sensors') {
       unawaited(_onSensorsChanged());
+    }
+    if (data == MealBolusNudge.message) {
+      unawaited(_remindMealBolus(userAway: true));
+    }
+    if (data == BackgroundEstimateJob.message) {
+      unawaited(_estimateMealPhoto());
     }
   }
 

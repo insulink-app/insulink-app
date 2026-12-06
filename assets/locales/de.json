@@ -1733,7 +1733,7 @@
       "limit_reset": "Wieder verfügbar ab #, in ##. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
       "limit_unknown": "Wann es wieder verfügbar ist, ist nicht bekannt. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
       "limit_wait": "# Std. ## Min.",
-      "shutter": "Foto aufnehmen",
+      "shutter": "Foto aufnehmen, halten für ein Video",
       "analysing": "Wird analysiert",
       "retake": "Neues Foto",
       "no_camera": "Die Kamera konnte nicht geöffnet werden.",
@@ -1749,6 +1749,13 @@
         "looking": "Schaue mir das Foto an",
         "searching": "Suche online: #",
         "estimating": "Schaue mir # an"
+      },
+      "uploading": "Wird hochgeladen: #%",
+      "remaining": " · noch etwa # s",
+      "almost": " · gleich fertig",
+      "service": {
+        "channel": "Analyse von Mahlzeitfotos",
+        "text": "Dein Mahlzeitfoto wird analysiert. Du kannst die App verlassen."
       }
     },
     "split": {

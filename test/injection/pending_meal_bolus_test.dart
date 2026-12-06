@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/cgm/service/advisory_action.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
+import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 
 PendingMealBolus _photographedAgo(Duration age, {double bolus = 2.5}) {
@@ -19,10 +20,31 @@ PendingMealBolus _photographedAgo(Duration age, {double bolus = 2.5}) {
 
 void main() {
   test('is due only after the wait, and only once', () {
-    expect(_photographedAgo(const Duration(seconds: 30)).isDue, isFalse);
+    expect(_photographedAgo(const Duration(seconds: 30)).isDue(), isFalse);
     final due = _photographedAgo(PendingMealBolus.remindAfter);
-    expect(due.isDue, isTrue);
-    expect(due.markedWarned().isDue, isFalse);
+    expect(due.isDue(), isTrue);
+    expect(due.markedWarned().isDue(), isFalse);
+  });
+
+  test('is due at once while the user is away, and still only once', () {
+    final fresh = _photographedAgo(Duration.zero);
+    expect(fresh.isDue(userAway: true), isTrue);
+    expect(fresh.markedWarned().isDue(userAway: true), isFalse);
+  });
+
+  test('a photographed meal carries its carbs and foods but no dose', () {
+    const estimate = PhotoEstimate(
+      name: 'Toast',
+      grams: 120,
+      carbs: 48,
+      items: [],
+      photoId: 'photo',
+    );
+    final pending = PendingMealBolus.photographed(estimate);
+    expect(pending.meal.carbs, 48);
+    expect(pending.units, 0);
+    expect(pending.warned, isFalse);
+    expect(pending.isDue(), isFalse);
   });
 
   test('lapses with the offer, measured from the photo', () {
