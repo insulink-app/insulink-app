@@ -30,6 +30,26 @@ void main() {
       expect(glucose.problem, LoopGlucoseProblem.stale);
     });
 
+    /// A frozen sensor reads as a calm, flat line; dosing on it would hold a
+    /// rate against a glucose that may be anywhere (`docs/STUCK_SENSOR.md`).
+    test('a value the sensor has repeated for 45 min', () {
+      final frozen = LoopGlucose.from(
+        archiveEndingAt(now, mgdl: 140, points: 10),
+        now: now,
+      );
+      final moving = LoopGlucose.from(
+        archiveEndingAt(
+          now,
+          mgdl: 140,
+          points: 10,
+        )..[now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute] = 141,
+        now: now,
+      );
+
+      expect(frozen.problem, LoopGlucoseProblem.frozenValue);
+      expect(moving.isUsable, isTrue);
+    });
+
     test('a reading just inside the maximum age is still usable', () {
       final recent = now.subtract(const Duration(minutes: 11));
 
@@ -61,8 +81,11 @@ void main() {
           now: now,
         );
 
-        expect(glucose.problem, LoopGlucoseProblem.implausibleValue,
-            reason: '$mgdl should be refused');
+        expect(
+          glucose.problem,
+          LoopGlucoseProblem.implausibleValue,
+          reason: '$mgdl should be refused',
+        );
       }
     });
 
@@ -100,8 +123,10 @@ void main() {
     });
 
     test('a rising sensor reads as a positive trend', () {
-      expect(glucoseAt(now, mgdl: 140, trendPerMinute: 1.0).trendPerMinute,
-          closeTo(1.0, 1e-9));
+      expect(
+        glucoseAt(now, mgdl: 140, trendPerMinute: 1.0).trendPerMinute,
+        closeTo(1.0, 1e-9),
+      );
     });
 
     /// One bad point must not set the trend. Reading the same data from its two
@@ -116,7 +141,8 @@ void main() {
 
       final glucose = LoopGlucose.from(archive, now: now);
 
-      final acrossEndpoints = (archive[archive.lastKey()!]! - archive[oldest]!) / 20;
+      final acrossEndpoints =
+          (archive[archive.lastKey()!]! - archive[oldest]!) / 20;
       expect(acrossEndpoints, closeTo(-3.0, 1e-9));
       expect(glucose.trendPerMinute, closeTo(-1.0, 1e-9));
     });

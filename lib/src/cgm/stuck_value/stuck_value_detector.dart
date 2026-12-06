@@ -25,6 +25,17 @@ class StuckValueRun {
 
   /// Time from the first to the newest identical reading.
   Duration get span => Duration(seconds: endSecs - startSecs);
+
+  /// [span] for the warning text: "45 min", "2 h 5 min" or "3 h". The unit
+  /// symbols read the same in German and English.
+  String get spanLabel {
+    final hours = span.inHours;
+    final minutes = span.inMinutes % Duration.minutesPerHour;
+    if (hours == 0) {
+      return '$minutes min';
+    }
+    return minutes == 0 ? '$hours h' : '$hours h $minutes min';
+  }
 }
 
 /// Finds a sensor that keeps reporting the exact same mg/dL value.

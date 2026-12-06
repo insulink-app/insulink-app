@@ -4,7 +4,7 @@ import 'stuck_value_detector.dart';
 
 /// Posts the stuck-value warning; false when it was held back (silent mode), so
 /// the episode is not counted as warned and the warning still comes later.
-typedef StuckValueNotify = Future<bool> Function(int mgdl, Duration span);
+typedef StuckValueNotify = Future<bool> Function(StuckValueRun run);
 
 /// Turns [StuckValueDetector] runs into one warning per episode.
 ///
@@ -38,7 +38,7 @@ class StuckValueAlarm {
     if (_sameEpisode(run)) {
       return;
     }
-    if (await notify(run.mgdl, run.span)) {
+    if (await notify(run)) {
       _warned = run;
     }
   }

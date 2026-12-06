@@ -58,6 +58,18 @@ void main() {
     expect(detector.detect(historyOf(List.filled(12, 41))), isNotNull);
   });
 
+  test('a long run reads as hours and minutes', () {
+    StuckValueRun lasting(int minutes) => StuckValueRun(
+      mgdl: 120,
+      startSecs: 0,
+      endSecs: minutes * 60,
+      readings: 10,
+    );
+    expect(lasting(45).spanLabel, '45 min');
+    expect(lasting(125).spanLabel, '2 h 5 min');
+    expect(lasting(180).spanLabel, '3 h');
+  });
+
   test('an empty history has no run', () {
     expect(detector.detect(SplayTreeMap()), isNull);
   });

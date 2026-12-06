@@ -425,7 +425,7 @@
     },
     "stuck_value": {
       "title": "Sensorwert unverändert",
-      "body": "Genau # seit ## min. Der Sensor liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest."
+      "body": "Genau # seit ##. Der Sensor liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest."
     }
   },
   "pump": {
@@ -654,6 +654,7 @@
         "suspended_low": "gestoppt, Glukose zu niedrig",
         "suspended_falling": "gestoppt, Glukose fällt",
         "no_glucose": "keine verwertbaren Sensordaten",
+        "sensor_frozen": "pausiert, Sensorwert eingefroren",
         "pod_unavailable": "Pod nicht bereit",
         "limits_invalid": "Grenzwerte unstimmig",
         "clock_unreliable": "Uhrzeit zurückgestellt",
@@ -1877,7 +1878,7 @@
     },
     "stuck_value": {
       "title": "Sensorwert unverändert",
-      "body": "Der Sensor meldet # seit ## min unverändert. Er liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest, bevor du danach handelst."
+      "body": "Der Sensor meldet # seit ## unverändert. Er liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest, bevor du danach handelst."
     }
   },
   "hba1c": {

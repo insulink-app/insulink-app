@@ -66,6 +66,9 @@ class LoopSafety {
     if (!limits.isUsable) {
       return const LoopDecision.cannotDecide(LoopReason.limitsInvalid);
     }
+    if (glucose.problem == LoopGlucoseProblem.frozenValue) {
+      return const LoopDecision.cannotDecide(LoopReason.sensorFrozen);
+    }
     if (!glucose.isUsable) {
       return const LoopDecision.cannotDecide(LoopReason.noGlucose);
     }

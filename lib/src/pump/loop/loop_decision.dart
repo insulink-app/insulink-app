@@ -23,6 +23,10 @@ enum LoopReason {
   /// Nothing was decided because the sensor input was unusable.
   noGlucose,
 
+  /// Nothing was decided because the sensor keeps repeating one value; the pod
+  /// runs the scheduled basal until the value moves again.
+  sensorFrozen,
+
   /// Nothing was decided because the pod could not be commanded.
   podUnavailable,
 
@@ -145,6 +149,7 @@ class LoopDecision {
   /// Whether this decision can be programmed on the pod at all.
   bool get isActionable => switch (reason) {
     LoopReason.noGlucose ||
+    LoopReason.sensorFrozen ||
     LoopReason.podUnavailable ||
     LoopReason.limitsInvalid ||
     LoopReason.clockUnreliable => false,

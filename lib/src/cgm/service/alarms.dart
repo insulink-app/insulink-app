@@ -1,3 +1,4 @@
+import '../stuck_value/stuck_value_detector.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -881,11 +882,11 @@ class G7AlarmManager {
   /// Withdraw the warning once its meal has been dealt with.
   Future<void> clearMealBolusWarning() => _plugin.cancel(id: _mealBolusId);
 
-  /// Warn that the sensor has reported [mgdl] unchanged for [span]
+  /// Warn that the sensor has reported [run]'s value unchanged for its span
   /// (`docs/STUCK_SENSOR.md`). Returns false while silent mode holds
   /// notifications back, so the caller does not count it as given and it still
   /// fires once silent mode ends (same rule as [checkExpiry]).
-  Future<bool> notifyStuckValue(int mgdl, Duration span) async {
+  Future<bool> notifyStuckValue(StuckValueRun run) async {
     if ((await ProfileSilentState.load()).mutesNotifications) {
       return false;
     }
@@ -894,8 +895,8 @@ class G7AlarmManager {
       id: _stuckValueId,
       title: await _strings.get('alarm.stuck_value.title'),
       body: await _strings.formatAll('alarm.stuck_value.body', [
-        _formatMgdl(mgdl, unit),
-        span.inMinutes,
+        _formatMgdl(run.mgdl, unit),
+        run.spanLabel,
       ]),
       notificationDetails: NotificationDetails(
         android: await _warningChannel(),

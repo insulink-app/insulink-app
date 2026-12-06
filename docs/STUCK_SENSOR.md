@@ -47,10 +47,22 @@ persisted and reloaded with the connection.
   10 min): a sensor that stopped sending is a connection problem, not a frozen
   value, and the stale headline already says so.
 
+## The loop stands down
+
+The automated delivery may not dose on a frozen value. `LoopGlucose` runs the
+same detector over its archive and refuses the input as `frozenValue`; the loop
+then records `LoopReason.sensorFrozen`, cancels its temporary rate and leaves
+the pod on the scheduled basal (no micro bolus, no suspend decision). It
+resumes on its own with the first cycle after the value changes. Details in
+`docs/LOOP.md`, "The trust boundary".
+
+The warning texts give the span as hours and minutes (`StuckValueRun.spanLabel`:
+"45 min", "2 h 5 min").
+
 ## What it does not do
 
-It never touches the glucose alarms, the pre-warning or the loop. A frozen value
-inside an alarm zone still alarms exactly as before. Suppressing an alarm
+It never touches the glucose alarms or the pre-warning. A frozen value inside an
+alarm zone still alarms exactly as before. Suppressing an alarm
 because the sensor *might* be wrong would trade a possible false alarm for a
 possibly missed real one.
 

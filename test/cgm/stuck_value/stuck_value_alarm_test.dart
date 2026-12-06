@@ -2,6 +2,7 @@ import 'dart:collection';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/cgm/stuck_value/stuck_value_alarm.dart';
+import 'package:insulink/src/cgm/stuck_value/stuck_value_detector.dart';
 
 /// Records what [StuckValueAlarm] posts and withdraws.
 class RecordingNotifier {
@@ -9,11 +10,11 @@ class RecordingNotifier {
   int cleared = 0;
   bool muted = false;
 
-  Future<bool> notify(int mgdl, Duration span) async {
+  Future<bool> notify(StuckValueRun run) async {
     if (muted) {
       return false;
     }
-    shown.add((mgdl, span));
+    shown.add((run.mgdl, run.span));
     return true;
   }
 

@@ -48,7 +48,7 @@ class StuckValueNotice extends StatelessWidget {
     return Locales.string(
       context,
       'sensor.stuck_value.body',
-      params: [glucose.formatWithUnit(run.mgdl), '${run.span.inMinutes}'],
+      params: [glucose.formatWithUnit(run.mgdl), run.spanLabel],
     );
   }
 }
