@@ -7,11 +7,9 @@ import 'meal.dart';
 import 'meal_store.dart';
 
 /// The meal log: meals the user logged when delivering a bolus. Pattern like
-/// [FoodState] — static [load], mutate → [notifyListeners] → persist. Capped so
-/// the stored list can't grow unbounded.
+/// [FoodState] — static [load], mutate → [notifyListeners] → persist. Capped
+/// ([MealStore.cap]) so the stored list can't grow unbounded.
 class MealState extends ChangeNotifier {
-  static const _cap = 200;
-
   final MealStore _store;
   final List<Meal> _meals;
 
@@ -62,19 +60,22 @@ class MealState extends ChangeNotifier {
   /// Logs a meal, kept in time order so a meal restored from the trash lands
   /// where it belongs rather than as the newest.
   Future<void> addMeal(Meal meal) async {
+    await _absorbStored();
     _meals
       ..add(meal)
       ..sort((first, second) => first.time.compareTo(second.time));
-    if (_meals.length > _cap) {
-      _meals.removeRange(0, _meals.length - _cap);
+    if (_meals.length > MealStore.cap) {
+      _meals.removeRange(0, _meals.length - MealStore.cap);
     }
     notifyListeners();
+    await _store.changeRemovedKeys(restored: [meal.logKey]);
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
   }
 
   /// Replaces a logged meal in place (edit-after-the-fact), reporting whether it
-  /// landed on anything.
+  /// landed on anything. A changed time is a new [Meal.logKey], so the old key
+  /// is noted as removed for the account.
   ///
   /// Matched by [Meal.logKey], NOT by object identity. Identity looked safe and
   /// was not: [reload] rebuilds the list from storage on every sync pull, so any
@@ -85,12 +86,19 @@ class MealState extends ChangeNotifier {
   /// showing the delivery, the chart drew no bolus, and the loop, which takes its
   /// insulin on board from the meal log, dosed on top of insulin already given.
   Future<bool> updateMeal(Meal old, Meal updated) async {
+    await _absorbStored();
     final index = _meals.indexWhere((meal) => meal.logKey == old.logKey);
     if (index < 0) {
       return false;
     }
     _meals[index] = updated;
     notifyListeners();
+    if (old.logKey != updated.logKey) {
+      await _store.changeRemovedKeys(
+        removed: [old.logKey],
+        restored: [updated.logKey],
+      );
+    }
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
     return true;
@@ -100,10 +108,30 @@ class MealState extends ChangeNotifier {
   /// [updateMeal] is: a delete issued from a sheet opened before a pull would
   /// otherwise leave the meal on screen and in storage.
   Future<void> removeMeal(Meal meal) async {
+    await _absorbStored();
     _meals.removeWhere((logged) => logged.logKey == meal.logKey);
     await const TrashStore().keep(TrashKind.meal, meal.toJson());
     notifyListeners();
+    await _store.changeRemovedKeys(removed: [meal.logKey]);
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
+  }
+
+  /// Takes in the meals the service isolate appended to the store since this
+  /// list was read (a bolus given from a notification, a split bolus part), so
+  /// the save that follows a UI change does not write over them. The service
+  /// only ever appends, so a stored meal this list lacks is always one of
+  /// those; the instances this list already holds are kept as they are.
+  Future<void> _absorbStored() async {
+    final held = {for (final meal in _meals) meal.logKey};
+    final appended = (await _store.loadMeals()).where(
+      (meal) => !held.contains(meal.logKey),
+    );
+    if (appended.isEmpty) {
+      return;
+    }
+    _meals
+      ..addAll(appended)
+      ..sort((first, second) => first.time.compareTo(second.time));
   }
 }
