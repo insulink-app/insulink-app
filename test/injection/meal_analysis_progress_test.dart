@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/meal_analysis_progress.dart';
-import 'package:insulink/src/injection/meal_tilt.dart';
 import 'package:insulink/src/injection/photo_estimate_step.dart';
 
 /// The bar must move through the upload first, then follow the server's
@@ -55,12 +54,5 @@ void main() {
       const PhotoEstimateStep(step: 'searching', detail: 'Nutella'),
     );
     expect(progress.foods, ['Toast', 'Butter']);
-  });
-
-  test('the tilt is 90 from above and 0 from the front', () {
-    final tilt = MealTilt(onReady: () {});
-    expect(tilt.tiltOf(0, 0, 9.81), closeTo(90, 1e-9));
-    expect(tilt.tiltOf(0, 9.81, 0), closeTo(0, 1e-9));
-    expect(tilt.tiltOf(0, 6.94, 6.94), closeTo(45, 0.1));
   });
 }

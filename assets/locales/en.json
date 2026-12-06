@@ -1704,7 +1704,7 @@
       "limit_reset": "Available again from #, in ##. Until then you can enter the carbohydrates yourself.",
       "limit_unknown": "It is not known when it will be available again. Until then you can enter the carbohydrates yourself.",
       "limit_wait": "# h ## min",
-      "shutter": "Take photo",
+      "shutter": "Take photo, hold for a video",
       "analysing": "Analysing",
       "retake": "New photo",
       "no_camera": "The camera could not be opened.",
@@ -1724,11 +1724,6 @@
       "uploading": "Uploading #%",
       "remaining": " · about # s left",
       "almost": " · almost done",
-      "front": {
-        "tilt": "Second photo: tilt the phone towards you until the pointer is in the coloured field",
-        "hold": "Hold still, the photo takes itself",
-        "skip": "Skip"
-      },
       "service": {
         "channel": "Meal photo analysis",
         "text": "Analysing your meal photo. You can leave the app."

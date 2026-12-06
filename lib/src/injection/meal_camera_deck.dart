@@ -21,14 +21,18 @@ class MealCameraDeck extends StatelessWidget {
     required this.onTorch,
     required this.torch,
     this.onRetake,
-    this.onSkip,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.recording = false,
   });
 
   final VoidCallback? onManual;
 
-  /// While the second photo is wanted: analyse with the first alone. Takes the
-  /// manual entry's slot.
-  final VoidCallback? onSkip;
+  /// Holding the shutter starts a video, letting go ends it.
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+  final bool recording;
+
   final VoidCallback? onShutter;
   final VoidCallback? onTorch;
   final bool torch;
@@ -80,18 +84,16 @@ class MealCameraDeck extends StatelessWidget {
     if (retake != null) {
       return MealRetakeButton(key: const ValueKey('retake'), onPressed: retake);
     }
-    return _ShutterButton(key: const ValueKey('shutter'), onPressed: onShutter);
+    return _ShutterButton(
+      key: const ValueKey('shutter'),
+      onPressed: onShutter,
+      onHoldStart: onHoldStart,
+      onHoldEnd: onHoldEnd,
+      recording: recording,
+    );
   }
 
   Widget _manual() {
-    final skip = onSkip;
-    if (skip != null) {
-      return _DeckButton(
-        icon: PhosphorIconsBold.fastForward,
-        labelKey: 'injection.photo.front.skip',
-        onPressed: skip,
-      );
-    }
     final manual = onManual;
     if (manual == null) {
       return _emptySlot();
@@ -186,9 +188,20 @@ class _DeckButton extends StatelessWidget {
 /// A white ring around a white disc, the camera apps' shutter. Dimmed while
 /// [onPressed] is null.
 class _ShutterButton extends StatelessWidget {
-  const _ShutterButton({super.key, required this.onPressed});
+  const _ShutterButton({
+    super.key,
+    required this.onPressed,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.recording = false,
+  });
 
   final VoidCallback? onPressed;
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+
+  /// Turns the inner disc red while the video records.
+  final bool recording;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +211,9 @@ class _ShutterButton extends StatelessWidget {
       label: Locales.string(context, 'injection.photo.shutter'),
       child: GestureDetector(
         onTap: onPressed,
+        onLongPressStart: onHoldStart == null ? null : (_) => onHoldStart!(),
+        onLongPressEnd: (_) => onHoldEnd?.call(),
+        onLongPressCancel: onHoldEnd,
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
           opacity: onPressed == null ? 0.35 : 1,
@@ -209,10 +225,10 @@ class _ShutterButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 4),
             ),
-            child: const DecoratedBox(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                color: recording ? Colors.red : Colors.white,
               ),
             ),
           ),
