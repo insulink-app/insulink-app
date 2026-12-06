@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../base/stepper_pill.dart';
+import '../localization/locale_text.dart';
 import '../localization/locales.dart';
 import '../theme/insulink_theme.dart';
 import '../theme/status_colors.dart';
@@ -14,8 +15,8 @@ import 'inventory_stock_bar.dart';
 /// One inventory item as a card: name with the stock stepper, the stock bar
 /// (current vs base stock) with "x von y Stück" and the days left, the
 /// projected run-out in bold, the surplus expected before the next delivery,
-/// and a coloured warning line when it needs restocking. Tapping the card
-/// opens [onEdit].
+/// a coloured warning line when it needs restocking, and a hint when a delivery
+/// is due to be confirmed. Tapping the card opens [onEdit].
 class InventoryItemCard extends StatelessWidget {
   const InventoryItemCard({
     super.key,
@@ -63,6 +64,8 @@ class InventoryItemCard extends StatelessWidget {
                   colors,
                 ),
               if (status != StockStatus.ok) _warning(context, status),
+              if (item.hasDueDelivery(now))
+                _alert('inventory.delivery_due_hint', context.warning),
             ],
           ),
         ),
@@ -132,18 +135,21 @@ class InventoryItemCard extends StatelessWidget {
 
   Widget _warning(BuildContext context, StockStatus status) {
     final shortage = status == StockStatus.shortage;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Text(
-        Locales.string(
-          context,
-          shortage ? 'inventory.shortage_warning' : 'inventory.low_warning',
-        ),
-        style: InkText.caption.copyWith(
-          fontWeight: FontWeight.w700,
-          color: shortage ? context.danger : context.warning,
-        ),
-      ),
+    return _alert(
+      shortage ? 'inventory.shortage_warning' : 'inventory.low_warning',
+      shortage ? context.danger : context.warning,
     );
   }
+
+  /// A bold caption line in a status colour.
+  Widget _alert(String key, Color color) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: LocaleText(
+      key,
+      style: InkText.caption.copyWith(
+        fontWeight: FontWeight.w700,
+        color: color,
+      ),
+    ),
+  );
 }

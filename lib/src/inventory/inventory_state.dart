@@ -97,6 +97,28 @@ class InventoryState extends ChangeNotifier {
     await _persist();
   }
 
+  /// Book [delivery] of item [id] as arrived with [quantity] units (see
+  /// [InventoryItem.withDeliveryReceived]) and sync it. The units are booked
+  /// even when [delivery] is not stored (one added or edited in an unsaved
+  /// form), so leaving that form unsaved does not lose them. A no-op only when
+  /// the item itself is not stored.
+  Future<void> confirmDelivery(
+    String id,
+    Delivery delivery,
+    int quantity,
+  ) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      return;
+    }
+    _items[index] = _items[index].withDeliveryReceived(
+      delivery,
+      quantity,
+      DateTime.now(),
+    );
+    await _persist();
+  }
+
   Future<void> remove(String id) async {
     _items.removeWhere((item) => item.id == id);
     await _persist();
