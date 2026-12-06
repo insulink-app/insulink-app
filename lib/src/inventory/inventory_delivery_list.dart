@@ -8,23 +8,26 @@ import '../base/section_header.dart';
 import '../localization/locale_text.dart';
 import '../localization/locales.dart';
 import '../theme/insulink_theme.dart';
+import '../theme/status_colors.dart';
 import 'inventory_item.dart';
 
 /// The planned deliveries of the item editor: a section title with "+", then
-/// one row per delivery in a panel (truck disc, date, "+N" pill, remove).
-/// Tapping a row edits it.
+/// one row per delivery in a panel (truck disc, date, "+N" pill, confirm,
+/// remove). A row whose day has come is marked due. Tapping a row edits it.
 class InventoryDeliveryList extends StatelessWidget {
   const InventoryDeliveryList({
     super.key,
     required this.deliveries,
     required this.onAdd,
     required this.onEdit,
+    required this.onConfirm,
     required this.onRemove,
   });
 
   final List<Delivery> deliveries;
   final VoidCallback onAdd;
   final ValueChanged<Delivery> onEdit;
+  final ValueChanged<Delivery> onConfirm;
   final ValueChanged<Delivery> onRemove;
 
   @override
@@ -65,15 +68,23 @@ class InventoryDeliveryList extends StatelessWidget {
   /// that only "save" persists, so a prompt per delivery row would just nag.
   Widget _row(BuildContext context, Delivery delivery) {
     final locale = Localizations.localeOf(context).toString();
+    final due = delivery.date.isBefore(DateTime.now());
     return ListRow(
       icon: PhosphorIconsBold.truck,
       title: DateFormat.yMMMd(locale).format(delivery.date),
+      subtitle: due ? Locales.string(context, 'inventory.delivery_due') : null,
+      subtitleColor: due ? context.warning : null,
       onTap: () => onEdit(delivery),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
           _quantityPill(context.ink, delivery.quantity),
+          IconButton(
+            icon: const Icon(PhosphorIconsBold.check, size: 18),
+            tooltip: Locales.string(context, 'inventory.confirm_delivery'),
+            onPressed: () => onConfirm(delivery),
+          ),
           IconButton(
             icon: const Icon(PhosphorIconsBold.x, size: 18),
             tooltip: Locales.string(context, 'inventory.remove_delivery'),

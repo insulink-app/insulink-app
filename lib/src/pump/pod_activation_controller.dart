@@ -83,8 +83,15 @@ class PodActivationController extends ChangeNotifier {
   String? _progressKey;
   int? _podUniqueId;
   PodSession? _session;
+  DateTime? _primingStartedAt;
+  bool _deliveredThisRun = false;
 
   PodActivationStage get stage => _stage;
+
+  /// When the pod began its priming pulses in this run, or null. With the
+  /// pod's own pulse count and rate this is the only progress priming has: the
+  /// pod reports nothing until it is done.
+  DateTime? get primingStartedAt => _primingStartedAt;
 
   /// Why activation stopped, or null. Sticky until the next attempt.
   ///
@@ -172,6 +179,15 @@ class PodActivationController extends ChangeNotifier {
       !storedStep.isBefore(PodActivationStep.basalSet) &&
       storedStep != PodActivationStep.running;
 
+  /// Whether THIS run brought the pod to running, bookkeeping included, with
+  /// nothing left to tell the user, so the wizard can close by itself. A pod
+  /// that was already running when the wizard opened does not count: nothing
+  /// is counting it down.
+  bool get closesBySelf =>
+      _deliveredThisRun &&
+      _stage == PodActivationStage.running &&
+      _failure == null;
+
   /// How far the protocol got, from the durable record.
   PodActivationStep get storedStep {
     final stored = store.activationStep;
@@ -207,7 +223,13 @@ class PodActivationController extends ChangeNotifier {
   }
 
   /// Phase one: pair a pod and prime it, with the pod still off the body.
+  ///
+  /// The priming stage is entered BEFORE the permission prompt. The wizard
+  /// starts this the moment it opens, so the explanation and its start button
+  /// would otherwise stay up while the prompt is out, and a tap on that button
+  /// would start a second search next to the first.
   Future<void> primePod() async {
+    _beginPriming();
     if (!await permissions.ensure()) {
       _fail(
         'Bluetooth permission is needed to find the pod',
@@ -215,9 +237,10 @@ class PodActivationController extends ChangeNotifier {
       );
       return;
     }
-    _stopped = false;
-    _enter(PodActivationStage.priming);
-    _reportProgress('searching');
+    if (_stopped) {
+      restoreStage();
+      return;
+    }
     try {
       final activation = await _openActivation();
       try {
@@ -237,6 +260,13 @@ class PodActivationController extends ChangeNotifier {
       _session = null;
       await _connection.close();
     }
+  }
+
+  void _beginPriming() {
+    _stopped = false;
+    _primingStartedAt = null;
+    _enter(PodActivationStage.priming);
+    _reportProgress('searching');
   }
 
   /// Calls the user back once the pod is primed and can go on the body.
@@ -279,6 +309,8 @@ class PodActivationController extends ChangeNotifier {
     _enter(PodActivationStage.running);
     await _logActivationDelivery(PodDeliveryKind.cannula);
     await _recordRunningPod(basalProgram);
+    _deliveredThisRun = true;
+    _notify();
   }
 
   /// The protocol half. Returns whether the pod came out of it delivering.
@@ -470,6 +502,7 @@ class PodActivationController extends ChangeNotifier {
       podUniqueId: podUniqueId,
       onStep: (step) async {
         await store.saveActivationStep(step.name);
+        _markPrimingStart(step);
         _reportProgress(step.name);
       },
       confirmCannulaInsertion: confirmCannulaInsertion,
@@ -478,6 +511,12 @@ class PodActivationController extends ChangeNotifier {
       knownFacts: facts,
       startFromSequence: store.commandSequence,
     );
+  }
+
+  void _markPrimingStart(PodActivationStep step) {
+    if (step == PodActivationStep.priming) {
+      _primingStartedAt = DateTime.now();
+    }
   }
 
   /// Hands the pod command counter on to whatever talks to the pod next.
