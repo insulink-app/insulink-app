@@ -61,6 +61,16 @@ void main() {
     ).toJson();
   }
 
+  test('the body carries every reading and meal of the window', () async {
+    final raw = (await body())['raw']! as Map;
+    final glucose = raw['glucose_mgdl']! as List;
+    expect(glucose.whereType<int>().length, greaterThan(1000));
+    expect(glucose.contains(60), isTrue);
+    final meals = raw['meals']! as List;
+    expect(meals.length, 1);
+    expect((meals.first as Map)['carbs_g'], 50);
+  });
+
   test(
     'the body carries settings, per-block stats and the suggestions',
     () async {
@@ -165,10 +175,10 @@ void main() {
       expect(checked.noteKey, contains('limited'));
     });
 
-    test('a misread current drops the number and shows the real one', () {
-      final checked = check.check(carb(20, 16));
+    test('a misread current keeps the change, applied to the real value', () {
+      final checked = check.check(carb(20, 18));
       expect(checked.current, '12');
-      expect(checked.proposed, isNull);
+      expect(checked.proposed, '10.8');
       expect(checked.noteKey, contains('mismatch'));
     });
 

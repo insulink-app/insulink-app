@@ -5,8 +5,12 @@
 user's own Insulink server, which asks Anthropic's Claude model for a short
 summary and advisory suggestions (the server side lives in `insulink-api`).
 
-> Not a medical device. The answer is shown as advisory cards and is never
-> applied; each card can only open the matching editor on the values in use.
+> Not a medical device. The answer is shown as advisory cards and nothing is
+> applied without a tap. A carb ratio or correction factor card whose number
+> passed `AiSuggestionCheck` carries an "Adopt" button
+> (`AiSuggestionAdopter`): it scales that stretch of the day to the proposal,
+> exactly like adopting a computed suggestion. Basal and target only open
+> their editor on the values in use.
 
 ## Consent
 

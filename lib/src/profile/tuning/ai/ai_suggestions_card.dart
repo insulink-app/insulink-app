@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
+import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
@@ -92,10 +93,21 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        InkPanel(child: _controls()),
+        if (_outcome case final outcome?) AiSuggestionResult(outcome: outcome),
+      ],
+    );
+  }
+
+  /// What is sent, the consent and the button, in the page's one panel.
+  Widget _controls() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         LocaleText(
           'profile.suggestions.ai.privacy',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -107,7 +119,6 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
         ),
         const SizedBox(height: 8),
         _action(),
-        if (_outcome case final outcome?) AiSuggestionResult(outcome: outcome),
       ],
     );
   }

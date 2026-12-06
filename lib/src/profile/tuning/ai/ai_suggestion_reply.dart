@@ -1,4 +1,5 @@
-/// One advisory change the model proposes. Never applied: the card shows it and
+/// One advisory change the model proposes. Applied only by the user's tap
+/// ([AiSuggestionAdopter]): the card shows it and
 /// can open the matching editor.
 class AiSuggestion {
   const AiSuggestion({

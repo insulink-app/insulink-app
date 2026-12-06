@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/base/ink_panel.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_profile_preview.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_adopter.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_tile.dart';
 import 'package:provider/provider.dart';
@@ -17,7 +21,7 @@ class AiSuggestionResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(
-      fontSize: 13,
+      fontSize: 12,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     final reply = outcome.reply;
@@ -37,19 +41,45 @@ class AiSuggestionResult extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 14),
         if (reply.summary.isNotEmpty)
-          Text(
-            reply.summary,
-            style: const TextStyle(fontSize: 14, height: 1.4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 20, 4, 12),
+            child: Text(
+              reply.summary,
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
           ),
-        for (final suggestion in reply.suggestions) ...[
-          const SizedBox(height: 10),
-          AiSuggestionTile(checked: check.check(suggestion)),
-        ],
-        const SizedBox(height: 10),
-        LocaleText('profile.suggestions.ai.disclaimer', style: muted),
+        ?_previews(reply, check),
+        const SizedBox(height: 12),
+        if (reply.suggestions.isNotEmpty)
+          InkPanel.list(
+            rows: [
+              for (final suggestion in reply.suggestions)
+                AiSuggestionTile(checked: check.check(suggestion)),
+            ],
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          child: LocaleText('profile.suggestions.ai.disclaimer', style: muted),
+        ),
       ],
     );
+  }
+
+  /// One mini chart per hourly profile with an adoptable suggestion, so the
+  /// whole profile can be read and taken over at once.
+  Widget? _previews(AiSuggestionReply reply, AiSuggestionCheck check) {
+    final checked = reply.suggestions.map(check.check).toList();
+    final previews = [
+      for (final setting in AiSuggestionAdopter.hourly)
+        if (checked.any(
+          (one) =>
+              one.suggestion.setting == setting &&
+              one.proposed != null &&
+              one.current.isNotEmpty,
+        ))
+          AiProfilePreview(setting: setting, suggestions: checked),
+    ];
+    return previews.isEmpty ? null : InkPanel.list(rows: previews);
   }
 }
