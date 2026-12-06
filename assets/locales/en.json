@@ -820,6 +820,11 @@
       "high": "High from",
       "note": "From \"Elevated from\" on, the pulse chart highlights values in violet.",
       "save": "Save"
+    },
+    "access": {
+      "denied": "Health Connect no longer shares everything Insulink reads. Sleep and pulse stay as they are until you allow it again.",
+      "background": "Allow access in the background so last night arrives while Insulink is closed.",
+      "allow": "Allow"
     }
   },
   "connections": {
@@ -1657,7 +1662,8 @@
       "pump": "Pump",
       "band": "Fitbit Air",
       "training": "Training",
-      "statistics": "Statistics"
+      "statistics": "Statistics",
+      "sleep": "Sleep"
     },
     "night": {
       "_": "Night mode",
@@ -1679,6 +1685,9 @@
     },
     "weekly_summary": {
       "description": "Weekly review every Monday morning"
+    },
+    "sleep_summary": {
+      "description": "Report last night's sleep once it has arrived"
     }
   },
   "injection": {
@@ -1810,6 +1819,10 @@
       "weekly_summary": {
         "name": "Weekly review",
         "desc": "A short summary of the past week, every Monday morning."
+      },
+      "sleep_summary": {
+        "name": "Sleep summary",
+        "desc": "Last night's sleep, once it has arrived from Health Connect"
       }
     },
     "advisory": {
@@ -1900,6 +1913,10 @@
       "low": "Delayed bolus stopped: glucose is low or falling into a low. The rest was not delivered.",
       "meal_gone": "Delayed bolus stopped: its meal is no longer logged. The rest was not delivered.",
       "unknown": "Delayed bolus stopped: it is unclear whether a part was delivered. Please check the pod in the app before injecting again."
+    },
+    "sleep_summary": {
+      "title": "Last night",
+      "body": "You slept #."
     }
   },
   "hba1c": {

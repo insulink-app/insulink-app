@@ -820,6 +820,11 @@
       "high": "Hoch ab",
       "note": "Ab „Erhöht ab“ hebt das Puls-Diagramm die Werte violett hervor.",
       "save": "Speichern"
+    },
+    "access": {
+      "denied": "Health Connect gibt nicht mehr alles frei, was Insulink liest. Schlaf und Puls bleiben stehen, bis du es wieder erlaubst.",
+      "background": "Erlaube den Zugriff im Hintergrund, damit die letzte Nacht auch bei geschlossenem Insulink ankommt.",
+      "allow": "Erlauben"
     }
   },
   "connections": {
@@ -1657,7 +1662,8 @@
       "pump": "Pumpe",
       "band": "Fitbit Air",
       "training": "Training",
-      "statistics": "Statistik"
+      "statistics": "Statistik",
+      "sleep": "Schlaf"
     },
     "night": {
       "_": "Nachtmodus",
@@ -1679,6 +1685,9 @@
     },
     "weekly_summary": {
       "description": "Wochenrückblick jeden Montagmorgen"
+    },
+    "sleep_summary": {
+      "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
     }
   },
   "injection": {
@@ -1810,6 +1819,10 @@
       "weekly_summary": {
         "name": "Wochenrückblick",
         "desc": "Jeden Montagmorgen eine kurze Zusammenfassung der vergangenen Woche."
+      },
+      "sleep_summary": {
+        "name": "Schlafbericht",
+        "desc": "Die letzte Nacht, sobald sie aus Health Connect angekommen ist"
       }
     },
     "advisory": {
@@ -1900,6 +1913,10 @@
       "low": "Verzögerter Bolus abgebrochen: Die Glukose ist niedrig oder fällt in den Unterzucker. Der Rest wurde nicht abgegeben.",
       "meal_gone": "Verzögerter Bolus abgebrochen: Die Mahlzeit dazu ist nicht mehr eingetragen. Der Rest wurde nicht abgegeben.",
       "unknown": "Verzögerter Bolus gestoppt: Ob ein Teil abgegeben wurde, ist unklar. Bitte den Pod in der App prüfen, bevor du nachspritzt."
+    },
+    "sleep_summary": {
+      "title": "Letzte Nacht",
+      "body": "Du hast # geschlafen."
     }
   },
   "hba1c": {

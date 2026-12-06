@@ -19,9 +19,9 @@ class InventoryStore {
     if (raw == null || raw.isEmpty) {
       return [];
     }
-    final items = (jsonDecode(raw) as List)
-        .cast<Map<String, dynamic>>()
-        .map(InventoryItem.fromJson);
+    final items = (jsonDecode(raw) as List).cast<Map<String, dynamic>>().map(
+      InventoryItem.fromJson,
+    );
     return _withoutDuplicateIds(items);
   }
 

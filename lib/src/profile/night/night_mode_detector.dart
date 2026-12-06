@@ -20,6 +20,7 @@ class NightModeDetector {
   int _threshold = NightMode.pulseThreshold.defaultValue;
   DateTime? _belowSince;
   DateTime? _lastSampleAt;
+
   /// Null until the first verdict, so that one is always written: a stored
   /// "asleep" left over from before a service restart must not linger.
   bool? _asleep;

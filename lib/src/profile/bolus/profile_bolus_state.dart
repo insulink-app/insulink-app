@@ -198,13 +198,19 @@ class ProfileBolusState extends ChangeNotifier {
   static Future<ProfileBolusState> load() async {
     final all = await _storage.readAll();
     return ProfileBolusState(
-      correctionFactor: _readInt(all[_kCorrection], defCorrection)
-          .clamp(minCorrection, maxCorrection),
+      correctionFactor: _readInt(
+        all[_kCorrection],
+        defCorrection,
+      ).clamp(minCorrection, maxCorrection),
       carbFactor: _readInt(all[_kCarb], defCarb).clamp(minCarb, maxCarb),
-      maxBolus: _readInt(all[_kMaxBolus], defMaxBolus)
-          .clamp(minMaxBolus, maxMaxBolus),
-      insulinDurationH: _readInt(all[_kInsulinDuration], defInsulinDuration)
-          .clamp(minInsulinDuration, maxInsulinDuration),
+      maxBolus: _readInt(
+        all[_kMaxBolus],
+        defMaxBolus,
+      ).clamp(minMaxBolus, maxMaxBolus),
+      insulinDurationH: _readInt(
+        all[_kInsulinDuration],
+        defInsulinDuration,
+      ).clamp(minInsulinDuration, maxInsulinDuration),
     );
   }
 }

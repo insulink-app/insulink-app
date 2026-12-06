@@ -19,6 +19,8 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
 import 'package:insulink/src/base/bouncy_scroll_behavior.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
+import 'package:insulink/src/google_health/sleep/sleep_notification_tap.dart';
+import 'package:insulink/src/google_health/sleep/sleep_page.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
 import 'package:insulink/src/inventory/inventory_state.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
@@ -455,6 +457,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
     WidgetsBinding.instance.addObserver(this);
     DetectedTrainingTap.requested.addListener(_openDetectedTraining);
     WeeklyStatsTap.requested.addListener(_openWeeklyStats);
+    SleepNotificationTap.requested.addListener(_openSleepPage);
     unawaited(NotificationBodyTap.start());
     FlutterForegroundTask.addTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
@@ -464,6 +467,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
   void dispose() {
     DetectedTrainingTap.requested.removeListener(_openDetectedTraining);
     WeeklyStatsTap.requested.removeListener(_openWeeklyStats);
+    SleepNotificationTap.requested.removeListener(_openSleepPage);
     FlutterForegroundTask.removeTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -524,6 +528,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
     // is paired but not yet activated never produces one.
     unawaited(PumpSync().ensureMirrored(context.read<PodController>().store));
     unawaited(_refreshHealth());
+    _openSleepPage();
   }
 
   /// Re-read what the detection service wrote, THEN show a training the user
@@ -534,6 +539,18 @@ class _AppLifecycleState extends State<_AppLifecycle>
     if (mounted) {
       _openDetectedTraining();
     }
+  }
+
+  /// Open the sleep page the "last night" notification was tapped for. A tap
+  /// that launched the app can land before the navigator exists; it then
+  /// stays requested and [_refresh] opens it after the first frame.
+  void _openSleepPage() {
+    final navigator = widget.navigatorKey.currentState;
+    if (!SleepNotificationTap.requested.value || navigator == null) {
+      return;
+    }
+    SleepNotificationTap.requested.value = false;
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const SleepPage()));
   }
 
   /// Open the detected training a notification tap asked for, as if it had been
