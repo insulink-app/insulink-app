@@ -43,46 +43,56 @@ class EstimateHandoff {
       language: language,
       photoPaths: paths,
     );
-    await FlutterForegroundTask.saveData(key: _key, value: handoff._encode());
+    await FlutterForegroundTask.saveData(key: _key, value: handoff.encode());
     return handoff;
   }
 
-  /// The waiting handoff, removed so no second run takes it; null when none.
+  /// The waiting handoff, left in place until [discard], so a service stopped
+  /// mid run (the CGM service replacing the photo service) leaves it for the
+  /// next one; null when none.
   static Future<EstimateHandoff?> take() async {
     final raw = await FlutterForegroundTask.getData<String>(key: _key);
-    if (raw == null) {
-      return null;
-    }
-    await FlutterForegroundTask.removeData(key: _key);
-    return _decode(raw);
+    return raw == null ? null : decode(raw);
   }
 
-  /// The photos as the server takes them; the files are gone afterwards.
-  Future<List<String>> encodedPhotos() async {
-    final encoded = <String>[];
+  /// The photos as the server takes them.
+  Future<List<String>> encodedPhotos() async => [
+    for (final path in photoPaths) base64Encode(await File(path).readAsBytes()),
+  ];
+
+  /// A run older than [_staleAfter] is nobody's any more (the camera gave up
+  /// after 175 s), so it is dropped rather than estimated for a meal long
+  /// eaten. The run id is its start in microseconds, base 36.
+  bool isStale(DateTime now) {
+    final micros = int.tryParse(runId, radix: 36);
+    if (micros == null) {
+      return true;
+    }
+    final started = DateTime.fromMicrosecondsSinceEpoch(micros);
+    return now.difference(started) > _staleAfter;
+  }
+
+  static const _staleAfter = Duration(minutes: 3);
+
+  /// Ends the handoff: the record and its photos are gone.
+  Future<void> discard() async {
+    await FlutterForegroundTask.removeData(key: _key);
     for (final path in photoPaths) {
       final file = File(path);
-      encoded.add(base64Encode(await file.readAsBytes()));
-      await file.delete();
-    }
-    return encoded;
-  }
-
-  /// Deletes the photos of a handoff no service took.
-  Future<void> discard() async {
-    for (final path in photoPaths) {
-      await File(path).delete();
+      if (file.existsSync()) {
+        await file.delete();
+      }
     }
   }
 
-  String _encode() => jsonEncode({
+  String encode() => jsonEncode({
     'run_id': runId,
     'language': language,
     'photo_paths': photoPaths,
   });
 
   /// Null for a malformed record, which must not start an estimate.
-  static EstimateHandoff? _decode(String raw) {
+  static EstimateHandoff? decode(String raw) {
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return EstimateHandoff(

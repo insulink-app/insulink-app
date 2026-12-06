@@ -1,15 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:insulink/src/cgm/service/service_presence.dart';
 import 'package:insulink/src/injection/background_estimate/background_estimate_job.dart';
 import 'package:insulink/src/injection/background_estimate/estimate_handoff.dart';
+import 'package:insulink/src/injection/background_estimate/estimate_message.dart';
 import 'package:insulink/src/injection/background_estimate/meal_estimate_service.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
-import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/localization/locales.dart';
 
 /// The UI's side of an estimate that runs in a service isolate
@@ -26,6 +24,7 @@ class BackgroundEstimate {
   final String runId;
   final void Function(double sent)? onUploadProgress;
   final _done = Completer<Map<Object?, Object?>?>();
+  late final _message = EstimateMessage(runId);
 
   /// Hands [photos] to a service. False when none could take them (the browser
   /// demo, a service that would not start, a platform that refused the files):
@@ -45,7 +44,7 @@ class BackgroundEstimate {
   Future<bool> _handOver(BuildContext context, List<Uint8List> photos) async {
     await EstimateHandoff.leave(runId, Locales.lang, photos);
     FlutterForegroundTask.addTaskDataCallback(_onServiceData);
-    if (await const ServicePresence().running) {
+    if (await FlutterForegroundTask.isRunningService) {
       FlutterForegroundTask.sendDataToTask(BackgroundEstimateJob.message);
       return true;
     }
@@ -66,28 +65,16 @@ class BackgroundEstimate {
       abort.then((_) => null),
     ]).timeout(_timeout, onTimeout: () => null);
     FlutterForegroundTask.removeTaskDataCallback(_onServiceData);
-    final resetsAt = done?['limit_resets_at'];
-    if (resetsAt is int) {
-      throw PhotoEstimateLimit(
-        resetsAt == 0 ? null : DateTime.fromMillisecondsSinceEpoch(resetsAt),
-      );
-    }
-    final reply = done?['reply'];
-    if (reply is! String) {
-      return null;
-    }
-    return PhotoEstimate.fromJson(jsonDecode(reply) as Map<String, dynamic>);
+    return _message.estimateOf(done);
   }
 
   void _onServiceData(Object data) {
-    if (data is! Map || data['run_id'] != runId) {
-      return;
+    if (_message.matches(data, EstimateMessage.uploadType)) {
+      onUploadProgress?.call(_message.sentOf(data as Map));
     }
-    if (data['t'] == BackgroundEstimateJob.uploadType) {
-      onUploadProgress?.call((data['sent'] as num).toDouble());
-    }
-    if (data['t'] == BackgroundEstimateJob.doneType && !_done.isCompleted) {
-      _done.complete(data);
+    if (_message.matches(data, EstimateMessage.doneType) &&
+        !_done.isCompleted) {
+      _done.complete(data as Map);
     }
   }
 }
