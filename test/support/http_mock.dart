@@ -19,6 +19,10 @@ class FakeHttp extends HttpOverrides {
   /// for a GET.
   final List<({String path, Map<String, dynamic> body})> sent = [];
 
+  /// While set, every answer waits for it: lets a test act while a request is
+  /// still on its way.
+  Future<void>? holdAnswers;
+
   Future<T> run<T>(Future<T> Function() body) =>
       HttpOverrides.runZoned(body, createHttpClient: (_) => _FakeClient(this));
 
@@ -69,6 +73,7 @@ class _FakeRequest implements HttpClientRequest {
   @override
   Future<HttpClientResponse> close() async {
     _fake.sent.add((path: _path, body: _decodedBody()));
+    await _fake.holdAnswers;
     return _FakeResponse(
       jsonEncode(_fake.bodies[_path] ?? const {'success': false}),
     );

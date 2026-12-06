@@ -302,6 +302,12 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
 - Missing-meal-bolus warning id `107`, plain warning channel (below).
 - Stuck-sensor warning id `108`, plain warning channel, once per episode of an
   unchanged value and withdrawn when it changes (`docs/STUCK_SENSOR.md`).
+- Sleep summary id `130`, channel `insulink_sleep_summary` (low importance, no
+  sound, no vibration), once per night; a tap opens the sleep page
+  (`SleepNotificationTap`). Details: `docs/SLEEP_IMPORT.md`. Not `120`: the
+  weekly summary claims that one, as `108` (stuck sensor) and `125` (settings
+  suggestions) are claimed by their own branches. Two notifications on one id
+  replace each other in the shade, so grep the open branches before taking one.
 - Advisory outcome id `105`, same channel, no action of its own. Its own id so
   the report on an accepted countermeasure does not replace an advisory that is
   still relevant.

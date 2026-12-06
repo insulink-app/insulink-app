@@ -803,6 +803,11 @@
       "high": "Hoch ab",
       "note": "Ab „Erhöht ab“ hebt das Puls-Diagramm die Werte violett hervor.",
       "save": "Speichern"
+    },
+    "access": {
+      "denied": "Health Connect gibt nicht mehr alles frei, was Insulink liest. Schlaf und Puls bleiben stehen, bis du es wieder erlaubst.",
+      "background": "Erlaube den Zugriff im Hintergrund, damit die letzte Nacht auch bei geschlossenem Insulink ankommt.",
+      "allow": "Erlauben"
     }
   },
   "connections": {
@@ -1639,7 +1644,8 @@
       "sensor": "Sensor",
       "pump": "Pumpe",
       "band": "Fitbit Air",
-      "training": "Training"
+      "training": "Training",
+      "sleep": "Schlaf"
     },
     "night": {
       "_": "Nachtmodus",
@@ -1658,6 +1664,9 @@
         "asleep": "Gerade erkannt: Nacht",
         "awake": "Gerade erkannt: wach"
       }
+    },
+    "sleep_summary": {
+      "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
     }
   },
   "injection": {
@@ -1785,6 +1794,10 @@
       "pod_alarm": {
         "name": "Pod-Alarme",
         "desc": "Der Pod hat die Insulinabgabe gestoppt."
+      },
+      "sleep_summary": {
+        "name": "Schlafbericht",
+        "desc": "Die letzte Nacht, sobald sie aus Health Connect angekommen ist"
       }
     },
     "advisory": {
@@ -1879,6 +1892,10 @@
     "stuck_value": {
       "title": "Sensorwert unverändert",
       "body": "Der Sensor meldet # seit ## unverändert. Er liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest, bevor du danach handelst."
+    },
+    "sleep_summary": {
+      "title": "Letzte Nacht",
+      "body": "Du hast # geschlafen."
     }
   },
   "hba1c": {
