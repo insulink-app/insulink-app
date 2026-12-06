@@ -24,7 +24,7 @@ class MealAnalysingLabel extends StatelessWidget {
         borderRadius: BorderRadius.circular(InkRadius.field),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 7, 14, 9),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
         child: ListenableBuilder(
           listenable: progress,
           builder: (context, _) => Column(
