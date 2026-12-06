@@ -151,7 +151,11 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       await _answer(run, estimate);
     } on PhotoEstimateLimit catch (limit) {
       if (mounted && !run.cancelled) {
-        await _fail('injection.photo.limit', message: limit.resetText(context));
+        await _fail(
+          'injection.photo.limit',
+          message: limit.resetText(context),
+          leave: widget.next != null,
+        );
       }
     }
   }
@@ -164,6 +168,7 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
     if (estimate == null || !estimate.hasFood) {
       _fail(
         estimate == null ? 'injection.photo.failed' : 'injection.photo.no_food',
+        leave: estimate == null && widget.next != null,
       );
       return;
     }
@@ -196,6 +201,8 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
 
   /// Says what went wrong, with an optional resolved [message] under it, then
   /// either leaves or goes back to the live picture once the dialog is closed.
+  /// A failed or limited estimate in the bolus flow leaves to manual entry, as
+  /// another photo would most likely fail the same way.
   Future<void> _fail(
     String messageKey, {
     bool leave = false,

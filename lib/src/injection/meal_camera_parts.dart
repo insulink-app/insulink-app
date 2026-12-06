@@ -88,7 +88,7 @@ class MealCameraFrame extends StatelessWidget {
               spacing: 20,
               children: [
                 if (status case final status?)
-                  SizedBox(height: 44, child: Center(child: status))
+                  SizedBox(height: 44, width: double.infinity, child: status)
                 else if (zoomLabel case final label?)
                   CameraZoomPill(label: label),
                 MealCameraDeck(
