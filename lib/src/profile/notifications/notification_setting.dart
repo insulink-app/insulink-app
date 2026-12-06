@@ -87,6 +87,12 @@ class NotificationSetting {
     'profile.band_battery.description',
   );
 
+  /// Whether the morning summary of last night's sleep is posted.
+  static const sleepSummary = NotificationSetting(
+    'sleep_summary_alert',
+    'profile.sleep_summary.description',
+  );
+
   Future<bool> load() async {
     final raw = await const FlutterSecureStorage().read(key: storageKey);
     if (raw == null) {

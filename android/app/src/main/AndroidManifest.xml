@@ -3,43 +3,45 @@
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- Schrittzähler für den Sport-Tab (pedometer) + automatische Trainings-
-         erkennung (flutter_activity_recognition: Rad vs. Fahrzeug) -->
+    <!-- Step counter for the Sport tab (pedometer) + automatic training
+         detection (flutter_activity_recognition: bike vs. vehicle) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
 
-    <!-- GPS-Trainings (Gehen/Joggen/Radfahren) — Route auf der Karte -->
+    <!-- GPS trainings (walking/running/cycling): route on the map -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Health Connect (Google Health) Import: Schritte, Distanz, Kalorien, Gewicht -->
+    <!-- Health Connect (Google Health) import: steps, distance, calories, weight -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
-    <!-- Fitbit (via Health Connect): Herzfrequenz, Ruhepuls, Schlaf -->
+    <!-- Fitbit (via Health Connect): heart rate, resting pulse, sleep -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
-    <!-- Erlaubt das Lesen von Daten älter als 30 Tage (komplette Historie) -->
+    <!-- Reading data older than 30 days (full history), and reading while the
+         app is in the background (the service's sleep import) -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
-    <!-- Bluetooth Berechtigungen (Android < 12) -->
+    <!-- Bluetooth permissions (Android < 12) -->
     <uses-permission android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
         android:maxSdkVersion="30" />
 
-    <!-- Standort wird von der App immer abgefragt (Permission.locationWhenInUse) -->
+    <!-- The app always asks for location (Permission.locationWhenInUse) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- Hintergrundlauf für kontinuierliche BLE-Verbindung -->
+    <!-- Background run for the continuous BLE link -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- Periodisches GPS-Sampling im selben Foreground-Service (nur aktiv, wenn
-         Standort erlaubt ist). ACCESS_BACKGROUND_LOCATION für Sampling bei
-         Bildschirm aus / App im Hintergrund. -->
+    <!-- Periodic GPS sampling in the same foreground service (only while
+         location is allowed). ACCESS_BACKGROUND_LOCATION for sampling with the
+         screen off / the app in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- The short service that uploads a meal photo and waits for its estimate. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -99,12 +101,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Health Connect zeigt darüber die Begründung für die Datenfreigabe. -->
+            <!-- Health Connect shows the rationale for the data access through this. -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
-        <!-- Android 14+: Einstiegspunkt für „Berechtigungsnutzung anzeigen". -->
+        <!-- Android 14+: entry point for "view permission usage". -->
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"
