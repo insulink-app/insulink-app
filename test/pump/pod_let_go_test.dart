@@ -131,8 +131,7 @@ class RecordingPumpSync implements PumpSync {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A [PodHistorySync] that notes how much of the log was still there to push.

@@ -22,7 +22,12 @@ void main() {
       entries: [entry(protein: 8), entry(protein: 4.5)],
     );
     final manual = Meal(
-      time: time, carbs: 30, glucoseMgdl: 100, bolus: 2, entries: const []);
+      time: time,
+      carbs: 30,
+      glucoseMgdl: 100,
+      bolus: 2,
+      entries: const [],
+    );
 
     expect(logged.protein, 12.5);
     expect(manual.protein, 0);

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_bolus_command.dart';
 import 'package:insulink/src/pump/protocol/pod_control_commands.dart';
@@ -14,13 +15,18 @@ void main() {
 
   group('control commands match captured frames', () {
     test('get status', () {
-      final command = PodGetStatusCommand(uniqueId: 37879810, sequenceNumber: 15);
+      final command = PodGetStatusCommand(
+        uniqueId: 37879810,
+        sequenceNumber: 15,
+      );
       expect(toHex(command.encoded), '024200023C030E0100024C');
     });
 
     test('get version', () {
-      expect(toHex(PodGetVersionCommand(sequenceNumber: 0).encoded),
-          'FFFFFFFF00060704FFFFFFFF82B2');
+      expect(
+        toHex(PodGetVersionCommand(sequenceNumber: 0).encoded),
+        'FFFFFFFF00060704FFFFFFFF82B2',
+      );
     });
 
     test('set unique id', () {
@@ -31,13 +37,18 @@ void main() {
         podSequenceNumber: 681767,
         activatedAt: DateTime(2021, 2, 10, 14, 41),
       );
-      expect(toHex(command.encoded),
-          'FFFFFFFF18150313024200031404020A150E2908146CC1000A67278344');
+      expect(
+        toHex(command.encoded),
+        'FFFFFFFF18150313024200031404020A150E2908146CC1000A67278344',
+      );
     });
 
     test('deactivate', () {
-      final command =
-          PodDeactivateCommand(uniqueId: 37879809, sequenceNumber: 5, nonce: nonce);
+      final command = PodDeactivateCommand(
+        uniqueId: 37879809,
+        sequenceNumber: 5,
+        nonce: nonce,
+      );
       expect(toHex(command.encoded), '0242000114061C04494E532E001C');
     });
 
@@ -76,7 +87,10 @@ void main() {
 
     test('the emergency stop targets every delivery stream', () {
       final command = PodStopDeliveryCommand.suspendAll(
-          uniqueId: 37879811, sequenceNumber: 2, nonce: nonce);
+        uniqueId: 37879811,
+        sequenceNumber: 2,
+        nonce: nonce,
+      );
       expect(command.target, PodDeliveryTarget.all);
       expect(command.beep, PodBeep.longSingleBeep);
     });
@@ -107,27 +121,52 @@ void main() {
 
     test('every valid dose round-trips units to pulses and back', () {
       for (var pulses = 1; pulses <= PodBolusAmount.maxPulses; pulses++) {
-        final amount = PodBolusAmount.fromUnits(pulses * PodBolusAmount.pulseUnits);
+        final amount = PodBolusAmount.fromUnits(
+          pulses * PodBolusAmount.pulseUnits,
+        );
         expect(amount.pulses, pulses, reason: 'at $pulses pulses');
       }
     });
 
     test('refuses a dose off the pulse grid instead of rounding it', () {
-      expect(() => PodBolusAmount.fromUnits(1.03), throwsA(isA<PodDoseException>()));
-      expect(() => PodBolusAmount.fromUnits(0.01), throwsA(isA<PodDoseException>()));
+      expect(
+        () => PodBolusAmount.fromUnits(1.03),
+        throwsA(isA<PodDoseException>()),
+      );
+      expect(
+        () => PodBolusAmount.fromUnits(0.01),
+        throwsA(isA<PodDoseException>()),
+      );
     });
 
     test('refuses zero, negative and non-finite doses', () {
-      expect(() => PodBolusAmount.fromUnits(0), throwsA(isA<PodDoseException>()));
-      expect(() => PodBolusAmount.fromUnits(-1.0), throwsA(isA<PodDoseException>()));
-      expect(() => PodBolusAmount.fromUnits(double.nan), throwsA(isA<PodDoseException>()));
       expect(
-          () => PodBolusAmount.fromUnits(double.infinity), throwsA(isA<PodDoseException>()));
+        () => PodBolusAmount.fromUnits(0),
+        throwsA(isA<PodDoseException>()),
+      );
+      expect(
+        () => PodBolusAmount.fromUnits(-1.0),
+        throwsA(isA<PodDoseException>()),
+      );
+      expect(
+        () => PodBolusAmount.fromUnits(double.nan),
+        throwsA(isA<PodDoseException>()),
+      );
+      expect(
+        () => PodBolusAmount.fromUnits(double.infinity),
+        throwsA(isA<PodDoseException>()),
+      );
     });
 
     test('refuses a dose above the pod maximum', () {
-      expect(() => PodBolusAmount.fromUnits(30.05), throwsA(isA<PodDoseException>()));
-      expect(() => PodBolusAmount.fromPulses(601), throwsA(isA<PodDoseException>()));
+      expect(
+        () => PodBolusAmount.fromUnits(30.05),
+        throwsA(isA<PodDoseException>()),
+      );
+      expect(
+        () => PodBolusAmount.fromPulses(601),
+        throwsA(isA<PodDoseException>()),
+      );
     });
 
     test('the encoded frame always carries the requested pulse count', () {
@@ -140,9 +179,21 @@ void main() {
           amount: amount,
         ).encoded;
         final view = ByteData.view(frame.buffer, frame.offsetInBytes);
-        expect(view.getUint16(18), amount.pulses, reason: 'interlock at $units U');
-        expect(view.getUint16(20), amount.pulses, reason: 'element at $units U');
-        expect(view.getUint16(25), amount.pulses * 10, reason: 'tenths at $units U');
+        expect(
+          view.getUint16(18),
+          amount.pulses,
+          reason: 'interlock at $units U',
+        );
+        expect(
+          view.getUint16(20),
+          amount.pulses,
+          reason: 'element at $units U',
+        );
+        expect(
+          view.getUint16(25),
+          amount.pulses * 10,
+          reason: 'tenths at $units U',
+        );
       }
     });
   });

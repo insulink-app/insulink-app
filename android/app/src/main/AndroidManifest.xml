@@ -43,6 +43,8 @@
          location is allowed). ACCESS_BACKGROUND_LOCATION for sampling with the
          screen off / the app in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- The short service that uploads a meal photo and waits for its estimate. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -136,7 +138,7 @@
              connection (required on Android 14+). -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-            android:foregroundServiceType="connectedDevice|location"
+            android:foregroundServiceType="connectedDevice|location|dataSync"
             android:exported="false" />
 
         <!-- flutter_local_notifications: receives the Confirm/Reject action-button

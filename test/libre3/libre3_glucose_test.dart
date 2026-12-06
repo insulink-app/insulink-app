@@ -125,7 +125,10 @@ void main() {
     test('decodes several fixed-size records in one packet', () {
       // Two real captures concatenated: 18841=176, 18842=... (second one).
       final records = Libre3GlucoseCodec.parseClinical(
-        hex('99492307e1465b0f0000b0007100' '9849f3066647170f0000ae007100'),
+        hex(
+          '99492307e1465b0f0000b0007100'
+          '9849f3066647170f0000ae007100',
+        ),
       );
       expect(records.map((r) => r.secsSinceStart), [18841 * 60, 18840 * 60]);
       expect(records.map((r) => r.glucoseMgDl), [176, 174]);

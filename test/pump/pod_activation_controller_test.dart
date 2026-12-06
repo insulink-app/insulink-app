@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/pod_activation_controller.dart';
 import 'package:insulink/src/pump/pod_store.dart';
@@ -47,14 +48,17 @@ void main() {
       expect(controller.stage, PodActivationStage.explaining);
     });
 
-    test('an activation interrupted before priming resumes at the start', () async {
-      await store.saveActivationStep(PodActivationStep.identitySet.name);
-      final controller = controllerWith();
-      expect(controller.storedStep, PodActivationStep.identitySet);
-      expect(controller.canResume, isTrue);
-      controller.restoreStage();
-      expect(controller.stage, PodActivationStage.explaining);
-    });
+    test(
+      'an activation interrupted before priming resumes at the start',
+      () async {
+        await store.saveActivationStep(PodActivationStep.identitySet.name);
+        final controller = controllerWith();
+        expect(controller.storedStep, PodActivationStep.identitySet);
+        expect(controller.canResume, isTrue);
+        controller.restoreStage();
+        expect(controller.stage, PodActivationStage.explaining);
+      },
+    );
 
     test('a primed pod resumes at the attach step', () async {
       await store.saveActivationStep(PodActivationStep.primed.name);
@@ -70,13 +74,16 @@ void main() {
       expect(controller.canResume, isFalse);
     });
 
-    test('an unrecognised stored step reads as not started, never as done', () async {
-      await store.saveActivationStep('somethingElse');
-      final controller = controllerWith();
-      expect(controller.storedStep, PodActivationStep.notStarted);
-      controller.restoreStage();
-      expect(controller.stage, PodActivationStage.explaining);
-    });
+    test(
+      'an unrecognised stored step reads as not started, never as done',
+      () async {
+        await store.saveActivationStep('somethingElse');
+        final controller = controllerWith();
+        expect(controller.storedStep, PodActivationStep.notStarted);
+        controller.restoreStage();
+        expect(controller.stage, PodActivationStage.explaining);
+      },
+    );
   });
 
   group('what the pod reported survives the app being restarted', () {
@@ -84,15 +91,19 @@ void main() {
     /// stops answering on the discovery id once it has one of its own — so a
     /// resumed activation works from the record or not at all.
     test('a stored record is what a resumed wizard primes from', () async {
-      await store.saveActivationFacts(jsonEncode(const PodActivationFacts(
-        uniqueId: 4241,
-        lotNumber: 135,
-        podSequenceNumber: 7,
-        primePulses: 52,
-        cannulaInsertionPulses: 10,
-        primePumpRateEighthSeconds: 8,
-        expirationHours: 80,
-      ).toJson()));
+      await store.saveActivationFacts(
+        jsonEncode(
+          const PodActivationFacts(
+            uniqueId: 4241,
+            lotNumber: 135,
+            podSequenceNumber: 7,
+            primePulses: 52,
+            cannulaInsertionPulses: 10,
+            primePumpRateEighthSeconds: 8,
+            expirationHours: 80,
+          ).toJson(),
+        ),
+      );
 
       final controller = controllerWith();
 
@@ -105,7 +116,6 @@ void main() {
       expect(controllerWith().facts, isNull);
     });
   });
-
 
   group('an attempt can be stopped', () {
     /// Stopping is only ever a way out of a running operation. With nothing in
@@ -179,13 +189,22 @@ void main() {
         PodActivationStep.notStarted.isBefore(PodActivationStep.gotVersion),
         isTrue,
       );
-      expect(PodActivationStep.priming.isBefore(PodActivationStep.primed), isTrue);
-      expect(PodActivationStep.primed.isBefore(PodActivationStep.basalSet), isTrue);
+      expect(
+        PodActivationStep.priming.isBefore(PodActivationStep.primed),
+        isTrue,
+      );
+      expect(
+        PodActivationStep.primed.isBefore(PodActivationStep.basalSet),
+        isTrue,
+      );
       expect(
         PodActivationStep.insertingCannula.isBefore(PodActivationStep.running),
         isTrue,
       );
-      expect(PodActivationStep.running.isBefore(PodActivationStep.primed), isFalse);
+      expect(
+        PodActivationStep.running.isBefore(PodActivationStep.primed),
+        isFalse,
+      );
     });
   });
 
@@ -291,23 +310,26 @@ void main() {
 
     /// A pod that was only primed has insulin in it but nothing in the body, so
     /// throwing it away is exactly right.
-    test('a primed pod is discarded, and everything about it is cleared', () async {
-      await store.savePairing(
-        uniqueId: 4241,
-        longTermKey: Uint8List.fromList(List<int>.filled(16, 3)),
-        lotNumber: 1,
-        podSequenceNumber: 2,
-        activatedAt: DateTime(2026, 3, 1),
-      );
-      await store.saveActivationStep(PodActivationStep.primed.name);
-      final controller = controllerWith();
+    test(
+      'a primed pod is discarded, and everything about it is cleared',
+      () async {
+        await store.savePairing(
+          uniqueId: 4241,
+          longTermKey: Uint8List.fromList(List<int>.filled(16, 3)),
+          lotNumber: 1,
+          podSequenceNumber: 2,
+          activatedAt: DateTime(2026, 3, 1),
+        );
+        await store.saveActivationStep(PodActivationStep.primed.name);
+        final controller = controllerWith();
 
-      await controller.discardAttempt();
+        await controller.discardAttempt();
 
-      expect(store.hasPod, isFalse);
-      expect(controller.stage, PodActivationStage.explaining);
-      expect(controller.facts, isNull);
-    });
+        expect(store.hasPod, isFalse);
+        expect(controller.stage, PodActivationStage.explaining);
+        expect(controller.facts, isNull);
+      },
+    );
   });
 }
 

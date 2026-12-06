@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/libre3/libre3_security_transfer.dart';
 
 /// One `[sequence, ...data]` fragment carrying [length] bytes of filler.
-List<int> fragment(int sequence, int length, {int fill = 0xAA}) =>
-    [sequence, ...List<int>.filled(length, fill)];
+List<int> fragment(int sequence, int length, {int fill = 0xAA}) => [
+  sequence,
+  ...List<int>.filled(length, fill),
+];
 
 void main() {
   group('Libre3SecurityTransfer', () {

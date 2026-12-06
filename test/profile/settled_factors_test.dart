@@ -14,17 +14,16 @@ void main() {
     required double insulin,
     int drift = 0,
     int? minutesToLowest,
-  }) =>
-      TuningDose(
-        at: monday,
-        carbsAbsorbed: carbs,
-        insulinActing: insulin,
-        startMgdl: 140,
-        endMgdl: 140 + drift,
-        minutesToEnd: 300,
-        minutesToLowest: minutesToLowest,
-        isCorrection: false,
-      );
+  }) => TuningDose(
+    at: monday,
+    carbsAbsorbed: carbs,
+    insulinActing: insulin,
+    startMgdl: 140,
+    endMgdl: 140 + drift,
+    minutesToEnd: 300,
+    minutesToLowest: minutesToLowest,
+    isCorrection: false,
+  );
 
   TuningDose correction({required double insulin, required int drop}) =>
       TuningDose(
@@ -43,22 +42,21 @@ void main() {
   /// depends on that correction factor, and the falls take five hours against a
   /// duration of 3.
   List<TuningDose> windows(int insulinDurationH) => [
-        for (var dose = 0; dose < 8; dose++) correction(insulin: 2, drop: 100),
-        for (var meal = 0; meal < 8; meal++)
-          mealWindow(carbs: 60, insulin: 4, drift: 40, minutesToLowest: 300),
-      ];
+    for (var dose = 0; dose < 8; dose++) correction(insulin: 2, drop: 100),
+    for (var meal = 0; meal < 8; meal++)
+      mealWindow(carbs: 60, insulin: 4, drift: 40, minutesToLowest: 300),
+  ];
 
   SettledFactors settling({
     required int correctionFactor,
     required int carbFactor,
     required int insulinDurationH,
-  }) =>
-      SettledFactors(
-        windowsFor: windows,
-        correctionFactor: correctionFactor,
-        carbFactor: carbFactor,
-        insulinDurationH: insulinDurationH,
-      );
+  }) => SettledFactors(
+    windowsFor: windows,
+    correctionFactor: correctionFactor,
+    carbFactor: carbFactor,
+    insulinDurationH: insulinDurationH,
+  );
 
   test('the answer reproduces itself, so a second press changes nothing', () {
     final settled = settling(
@@ -73,8 +71,11 @@ void main() {
       insulinDurationH: settled['duration']?.suggested ?? 3,
     ).solve();
 
-    expect(again.values.every((suggestion) => !suggestion.isChange), isTrue,
-        reason: 'pressing again after adopting must find nothing to do');
+    expect(
+      again.values.every((suggestion) => !suggestion.isChange),
+      isTrue,
+      reason: 'pressing again after adopting must find nothing to do',
+    );
   });
 
   /// One round of the arithmetic is NOT the answer: the carbohydrate factor is
@@ -114,8 +115,7 @@ void main() {
   test('an unanswerable setting is simply missing', () {
     final settled = SettledFactors(
       windowsFor: (_) => [
-        for (var meal = 0; meal < 8; meal++)
-          mealWindow(carbs: 60, insulin: 4),
+        for (var meal = 0; meal < 8; meal++) mealWindow(carbs: 60, insulin: 4),
       ],
       correctionFactor: 35,
       carbFactor: 15,

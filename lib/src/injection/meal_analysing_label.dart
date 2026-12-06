@@ -1,57 +1,20 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:insulink/src/injection/photo_estimate_step.dart';
+import 'package:insulink/src/injection/meal_analysis_progress.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
-/// One quiet line above the deck while a photo is analysed, in the slot the
-/// zoom takes in the live picture: a small spinner and the step the server's
-/// estimate is at ([PhotoEstimateStep]), asked for every [_interval]. Until the
-/// first step arrives it says "Analysing"; after that the step says it better,
-/// so the two never stack. A new step fades in over the old one.
+/// The wait above the deck while the photos are analysed, in the slot the
+/// zoom takes in the live picture: one line saying what happens, over a thin
+/// bar that fills as it goes ([MealAnalysisProgress]). First the upload with
+/// its percentage, then the server's step with the seconds it still expects,
+/// "almost done" once those run out. A new step fades in over the old one.
 ///
 /// It sits on the zoom's dark pill, in full white: the photo can reach behind
 /// the foot, and a bright plate there swallowed the dimmed type.
-class MealAnalysingLabel extends StatefulWidget {
-  const MealAnalysingLabel({super.key});
+class MealAnalysingLabel extends StatelessWidget {
+  const MealAnalysingLabel({super.key, required this.progress});
 
-  @override
-  State<MealAnalysingLabel> createState() => _MealAnalysingLabelState();
-}
-
-class _MealAnalysingLabelState extends State<MealAnalysingLabel> {
-  static const _interval = Duration(milliseconds: 1500);
-
-  late final Timer _poll;
-  PhotoEstimateStep? _step;
-  bool _asking = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _poll = Timer.periodic(_interval, (_) => _askStep());
-  }
-
-  /// Skips a tick while the previous answer is still on its way, so a slow
-  /// network never stacks requests.
-  Future<void> _askStep() async {
-    if (_asking) {
-      return;
-    }
-    _asking = true;
-    final step = await PhotoEstimateStep.request(context);
-    _asking = false;
-    if (mounted && step != null) {
-      setState(() => _step = step);
-    }
-  }
-
-  @override
-  void dispose() {
-    _poll.cancel();
-    super.dispose();
-  }
+  final MealAnalysisProgress progress;
 
   @override
   Widget build(BuildContext context) {
@@ -61,41 +24,85 @@ class _MealAnalysingLabelState extends State<MealAnalysingLabel> {
         borderRadius: BorderRadius.circular(InkRadius.field),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: [
-            const SizedBox.square(
-              dimension: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            ),
-            Flexible(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _line(),
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.fromLTRB(14, 7, 14, 9),
+        child: ListenableBuilder(
+          listenable: progress,
+          builder: (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [_line(), _bar(context)],
+          ),
         ),
       ),
     );
   }
 
-  /// The step, or "Analysing" before there is one. One line: a long search
-  /// query is cut, the foot must not grow while the user decides.
+  Widget _bar(BuildContext context) {
+    return SizedBox(
+      width: 220,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: progress.fraction),
+        duration: const Duration(milliseconds: 250),
+        builder: (context, value, _) => LinearProgressIndicator(
+          value: value,
+          minHeight: 3,
+          borderRadius: BorderRadius.circular(2),
+          color: context.ink.accent,
+          backgroundColor: Colors.white24,
+        ),
+      ),
+    );
+  }
+
+  /// One line: a long food name or search query is cut, the foot must not
+  /// grow while the user decides.
   Widget _line() {
-    final step = _step;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: _what(),
+          ),
+        ),
+        ?_left(),
+      ],
+    );
+  }
+
+  Widget _what() {
+    final style = InkText.label.copyWith(color: Colors.white);
+    if (progress.uploading) {
+      return LocaleText(
+        'injection.photo.uploading',
+        key: const ValueKey('uploading'),
+        params: ['${(progress.uploaded * 100).round()}'],
+        style: style,
+      );
+    }
+    final step = progress.step;
     return LocaleText(
       step?.localeKey ?? 'injection.photo.analysing',
       key: ValueKey('${step?.step}${step?.detail}'),
       params: [step?.detail ?? ''],
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: InkText.label.copyWith(color: Colors.white),
+      style: style,
+    );
+  }
+
+  /// " · about 8 s left", or " · almost done" once overdue; nothing while
+  /// the server has not said how long it expects.
+  Widget? _left() {
+    final seconds = progress.remainingSeconds;
+    if (seconds == null) {
+      return null;
+    }
+    return LocaleText(
+      seconds == 0 ? 'injection.photo.almost' : 'injection.photo.remaining',
+      params: ['$seconds'],
+      style: InkText.label.copyWith(color: Colors.white70),
     );
   }
 }

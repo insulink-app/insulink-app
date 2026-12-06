@@ -41,7 +41,10 @@ void main() {
 
   test('a slice names the half hour it stands for', () {
     expect(_timeline.bucketStart(0), _now.subtract(const Duration(hours: 24)));
-    expect(_timeline.bucketStart(47), _now.subtract(const Duration(minutes: 30)));
+    expect(
+      _timeline.bucketStart(47),
+      _now.subtract(const Duration(minutes: 30)),
+    );
   });
 
   group('outages', () {

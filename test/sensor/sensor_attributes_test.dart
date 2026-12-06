@@ -21,10 +21,10 @@ void main() {
       localize: localize,
     ).build();
 
-    expect(
-      sections.map((section) => section.titleKey),
-      ['sensor.info.status', 'sensor.info.session'],
-    );
+    expect(sections.map((section) => section.titleKey), [
+      'sensor.info.status',
+      'sensor.info.session',
+    ]);
     expect(rowsOf(sections, 'sensor.info.status'), {
       'sensor.field.started': '—',
       'sensor.field.age': '—',
@@ -33,33 +33,36 @@ void main() {
     expect(rowsOf(sections, 'sensor.info.battery'), isEmpty);
   });
 
-  test('the device section formats versions as hex and skips absent fields', () {
-    final info = G7DeviceInfo()
-      ..firmware = '1.2.3'
-      ..softwareNumber = 42
-      ..algorithmVersion = 0xAB
-      ..siliconVersion = 0x10
-      ..serialNumber = 'DX1234';
+  test(
+    'the device section formats versions as hex and skips absent fields',
+    () {
+      final info = G7DeviceInfo()
+        ..firmware = '1.2.3'
+        ..softwareNumber = 42
+        ..algorithmVersion = 0xAB
+        ..siliconVersion = 0x10
+        ..serialNumber = 'DX1234';
 
-    final device = rowsOf(
-      SensorAttributes(
-        info: info,
-        sensorStart: null,
-        state: null,
-        age: null,
-        lastUpdate: null,
-        localize: localize,
-      ).build(),
-      'sensor.info.device',
-    );
+      final device = rowsOf(
+        SensorAttributes(
+          info: info,
+          sensorStart: null,
+          state: null,
+          age: null,
+          lastUpdate: null,
+          localize: localize,
+        ).build(),
+        'sensor.info.device',
+      );
 
-    expect(device['sensor.field.firmware'], '1.2.3');
-    expect(device['sensor.field.software'], '42');
-    expect(device['sensor.field.algorithm'], '0xab');
-    expect(device['sensor.field.silicon'], '0x10');
-    expect(device['sensor.field.serial'], 'DX1234');
-    expect(device.containsKey('sensor.field.hardware'), isFalse);
-  });
+      expect(device['sensor.field.firmware'], '1.2.3');
+      expect(device['sensor.field.software'], '42');
+      expect(device['sensor.field.algorithm'], '0xab');
+      expect(device['sensor.field.silicon'], '0x10');
+      expect(device['sensor.field.serial'], 'DX1234');
+      expect(device.containsKey('sensor.field.hardware'), isFalse);
+    },
+  );
 
   test('a known state is localized, an unknown one shown as raw hex', () {
     SensorAttributes attributesFor(int state) => SensorAttributes(

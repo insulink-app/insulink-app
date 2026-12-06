@@ -44,13 +44,16 @@ void main() {
     final gapFrom = monday.add(const Duration(hours: 3));
     archive.removeWhere((minute, _) {
       final at = DateTime.fromMillisecondsSinceEpoch(
-          minute * Duration.millisecondsPerMinute);
+        minute * Duration.millisecondsPerMinute,
+      );
       return at.isAfter(gapFrom) &&
           at.isBefore(gapFrom.add(const Duration(minutes: 40)));
     });
 
-    expect(TuningGlucose(archive).at(gapFrom.add(const Duration(minutes: 20))),
-        isNull);
+    expect(
+      TuningGlucose(archive).at(gapFrom.add(const Duration(minutes: 20))),
+      isNull,
+    );
   });
 
   /// The symptom, end to end: with an exact-minute lookup this found four hours
@@ -58,15 +61,16 @@ void main() {
   test('a week of ordinary readings yields every hour of it', () {
     final glucose = TuningGlucose(archiveOf(days: 7));
 
-    final hours = const TuningHourFinder(
-      model: TuningModel(insulinDuration: Duration(hours: 3)),
-    ).find(
-      from: monday,
-      to: monday.add(const Duration(days: 7)),
-      meals: const [],
-      glucoseAt: glucose.at,
-      automationExcessAt: (_) => 0,
-    );
+    final hours =
+        const TuningHourFinder(
+          model: TuningModel(insulinDuration: Duration(hours: 3)),
+        ).find(
+          from: monday,
+          to: monday.add(const Duration(days: 7)),
+          meals: const [],
+          glucoseAt: glucose.at,
+          automationExcessAt: (_) => 0,
+        );
 
     expect(hours, hasLength(7 * 24));
   });
@@ -87,15 +91,16 @@ void main() {
           ),
     ];
 
-    final doses = TuningDoseFinder(
-      model: const TuningModel(insulinDuration: Duration(hours: 3)),
-    ).find(
-      from: monday,
-      to: monday.add(const Duration(days: 7)),
-      meals: meals,
-      glucoseAt: glucose.at,
-      automationExcessAt: (_) => 0,
-    );
+    final doses =
+        TuningDoseFinder(
+          model: const TuningModel(insulinDuration: Duration(hours: 3)),
+        ).find(
+          from: monday,
+          to: monday.add(const Duration(days: 7)),
+          meals: meals,
+          glucoseAt: glucose.at,
+          automationExcessAt: (_) => 0,
+        );
 
     expect(doses, hasLength(21));
     // Glucose ended where it started, so 60 g on the 4 U that acted is the
@@ -145,19 +150,23 @@ void main() {
           (curve(at) + random.nextInt(9) - 4).round();
     }
 
-    final doses = TuningDoseFinder(
-      model: const TuningModel(insulinDuration: Duration(hours: 3)),
-    ).find(
-      from: monday,
-      to: monday.add(const Duration(days: 14)),
-      meals: meals,
-      glucoseAt: TuningGlucose(archive).at,
-      automationExcessAt: (_) => 0,
-    );
+    final doses =
+        TuningDoseFinder(
+          model: const TuningModel(insulinDuration: Duration(hours: 3)),
+        ).find(
+          from: monday,
+          to: monday.add(const Duration(days: 14)),
+          meals: meals,
+          glucoseAt: TuningGlucose(archive).at,
+          automationExcessAt: (_) => 0,
+        );
 
     final withAnEnd = doses.where((dose) => dose.minutesToLowest != null);
-    expect(withAnEnd.length, greaterThan(doses.length - 5),
-        reason: 'nearly every meal window is readable');
+    expect(
+      withAnEnd.length,
+      greaterThan(doses.length - 5),
+      reason: 'nearly every meal window is readable',
+    );
     const settings = FactorSuggestions(
       correctionFactor: 35,
       carbFactor: 15,

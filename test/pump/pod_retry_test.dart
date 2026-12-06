@@ -92,19 +92,22 @@ void main() {
 
     /// The failure the caller sees is the real one, so a retry that could not
     /// help does not change what the user is told.
-    test('an unknown outcome is thrown straight out on the first try', () async {
-      var tries = 0;
+    test(
+      'an unknown outcome is thrown straight out on the first try',
+      () async {
+        var tries = 0;
 
-      await expectLater(
-        immediate.run<void>('bolus', () async {
-          tries++;
-          throw PodCommandOutcomeUnknown('Pod sent no reply');
-        }),
-        throwsA(isA<PodCommandOutcomeUnknown>()),
-      );
+        await expectLater(
+          immediate.run<void>('bolus', () async {
+            tries++;
+            throw PodCommandOutcomeUnknown('Pod sent no reply');
+          }),
+          throwsA(isA<PodCommandOutcomeUnknown>()),
+        );
 
-      expect(tries, 1, reason: 'a possibly-delivered dose is never repeated');
-    });
+        expect(tries, 1, reason: 'a possibly-delivered dose is never repeated');
+      },
+    );
 
     test('the last failure is what reaches the caller', () async {
       await expectLater(

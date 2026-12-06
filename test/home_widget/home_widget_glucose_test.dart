@@ -45,21 +45,31 @@ void main() {
       expect(pushed()?['arrow'], '↗');
     });
 
-    test('colours the value by the target range, not by the alarm zone',
-        () async {
-      final pushed = capturePushes();
-      final glucose = profile(GlucoseUnit.mgdl);
-      await HomeWidgetGlucose().publish(
-        profile: glucose,
-        mgdl: 120,
-        arrow: '→',
-      );
-      expect(pushed()?['color'], GlucoseColors.standard.inRange.toARGB32());
-      await HomeWidgetGlucose().publish(profile: glucose, mgdl: 65, arrow: '↓');
-      expect(pushed()?['color'], GlucoseColors.standard.low.toARGB32());
-      await HomeWidgetGlucose().publish(profile: glucose, mgdl: 240, arrow: '↑');
-      expect(pushed()?['color'], GlucoseColors.standard.high.toARGB32());
-    });
+    test(
+      'colours the value by the target range, not by the alarm zone',
+      () async {
+        final pushed = capturePushes();
+        final glucose = profile(GlucoseUnit.mgdl);
+        await HomeWidgetGlucose().publish(
+          profile: glucose,
+          mgdl: 120,
+          arrow: '→',
+        );
+        expect(pushed()?['color'], GlucoseColors.standard.inRange.toARGB32());
+        await HomeWidgetGlucose().publish(
+          profile: glucose,
+          mgdl: 65,
+          arrow: '↓',
+        );
+        expect(pushed()?['color'], GlucoseColors.standard.low.toARGB32());
+        await HomeWidgetGlucose().publish(
+          profile: glucose,
+          mgdl: 240,
+          arrow: '↑',
+        );
+        expect(pushed()?['color'], GlucoseColors.standard.high.toARGB32());
+      },
+    );
 
     test('stamps the push so the widget can age the value', () async {
       final pushed = capturePushes();

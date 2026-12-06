@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_basal_command.dart';
 import 'package:insulink/src/pump/protocol/pod_basal_program.dart';
@@ -8,9 +9,12 @@ String toHex(Uint8List bytes) =>
     bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
 PodBasalProgram flat(int hundredthsPerHour) => PodBasalProgram([
-      PodBasalSegment(
-          startSlot: 0, endSlot: 48, rateHundredthUnitsPerHour: hundredthsPerHour),
-    ]);
+  PodBasalSegment(
+    startSlot: 0,
+    endSlot: 48,
+    rateHundredthUnitsPerHour: hundredthsPerHour,
+  ),
+]);
 
 void main() {
   const nonce = 1229869870;
@@ -57,11 +61,13 @@ void main() {
           23 => 135,
           _ => hour * 5,
         };
-        segments.add(PodBasalSegment(
-          startSlot: hour * 2,
-          endSlot: (hour + 1) * 2,
-          rateHundredthUnitsPerHour: rate,
-        ));
+        segments.add(
+          PodBasalSegment(
+            startSlot: hour * 2,
+            endSlot: (hour + 1) * 2,
+            rateHundredthUnitsPerHour: rate,
+          ),
+        );
       }
       final command = PodProgramBasalCommand(
         uniqueId: 5,
@@ -111,8 +117,16 @@ void main() {
 
     test('rateAt reads the segment covering the time', () {
       final program = PodBasalProgram([
-        const PodBasalSegment(startSlot: 0, endSlot: 12, rateHundredthUnitsPerHour: 80),
-        const PodBasalSegment(startSlot: 12, endSlot: 48, rateHundredthUnitsPerHour: 120),
+        const PodBasalSegment(
+          startSlot: 0,
+          endSlot: 12,
+          rateHundredthUnitsPerHour: 80,
+        ),
+        const PodBasalSegment(
+          startSlot: 12,
+          endSlot: 48,
+          rateHundredthUnitsPerHour: 120,
+        ),
       ]);
       expect(program.rateAt(DateTime(2026, 1, 1, 2, 0)), closeTo(0.8, 1e-9));
       expect(program.rateAt(DateTime(2026, 1, 1, 9, 0)), closeTo(1.2, 1e-9));
@@ -123,8 +137,16 @@ void main() {
     test('a gap in coverage', () {
       expect(
         () => PodBasalProgram([
-          const PodBasalSegment(startSlot: 0, endSlot: 12, rateHundredthUnitsPerHour: 80),
-          const PodBasalSegment(startSlot: 20, endSlot: 48, rateHundredthUnitsPerHour: 80),
+          const PodBasalSegment(
+            startSlot: 0,
+            endSlot: 12,
+            rateHundredthUnitsPerHour: 80,
+          ),
+          const PodBasalSegment(
+            startSlot: 20,
+            endSlot: 48,
+            rateHundredthUnitsPerHour: 80,
+          ),
         ]),
         throwsA(isA<PodBasalProgramException>()),
       );
@@ -133,20 +155,31 @@ void main() {
     test('a short day', () {
       expect(
         () => PodBasalProgram([
-          const PodBasalSegment(startSlot: 0, endSlot: 40, rateHundredthUnitsPerHour: 80),
+          const PodBasalSegment(
+            startSlot: 0,
+            endSlot: 40,
+            rateHundredthUnitsPerHour: 80,
+          ),
         ]),
         throwsA(isA<PodBasalProgramException>()),
       );
     });
 
     test('an empty program', () {
-      expect(() => PodBasalProgram([]), throwsA(isA<PodBasalProgramException>()));
+      expect(
+        () => PodBasalProgram([]),
+        throwsA(isA<PodBasalProgramException>()),
+      );
     });
 
     test('a negative rate', () {
       expect(
         () => PodBasalProgram([
-          const PodBasalSegment(startSlot: 0, endSlot: 48, rateHundredthUnitsPerHour: -5),
+          const PodBasalSegment(
+            startSlot: 0,
+            endSlot: 48,
+            rateHundredthUnitsPerHour: -5,
+          ),
         ]),
         throwsA(isA<PodBasalProgramException>()),
       );
@@ -154,7 +187,11 @@ void main() {
 
     test('a rate finer than the pod can hold', () {
       expect(
-        () => PodBasalSegment.fromHours(startHour: 0, endHour: 24, unitsPerHour: 0.855),
+        () => PodBasalSegment.fromHours(
+          startHour: 0,
+          endHour: 24,
+          unitsPerHour: 0.855,
+        ),
         throwsA(isA<PodBasalProgramException>()),
       );
     });
