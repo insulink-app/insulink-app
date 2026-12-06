@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/tuning/tuning_dose.dart';
 import 'package:insulink/src/profile/tuning/tuning_glucose.dart';
@@ -105,13 +106,27 @@ class _FactorTuningCardState extends State<FactorTuningCard> {
 
   /// Adopts one proposal, and drops it from the list: the setting now IS that
   /// number, so an offer to change it to itself would only invite a second tap.
+  ///
+  /// A factor is a time-of-day schedule, and the proposal is about its daily
+  /// average, so adopting it scales the schedule rather than flattening it: the
+  /// shape the user drew is kept (`FactorSchedule.scaledTo`).
   void _apply(String setting, FactorSuggestion suggestion) {
     final bolus = context.read<ProfileBolusState>();
     switch (setting) {
       case 'correction':
-        bolus.setCorrectionFactor(suggestion.suggested);
+        bolus.setCorrectionSchedule(
+          FactorScheduleSetting.correction.adopted(
+            bolus.correctionSchedule,
+            suggestion.suggested,
+          ),
+        );
       case 'carb':
-        bolus.setCarbFactor(suggestion.suggested);
+        bolus.setCarbSchedule(
+          FactorScheduleSetting.carb.adopted(
+            bolus.carbSchedule,
+            suggestion.suggested,
+          ),
+        );
       case 'duration':
         bolus.setInsulinDurationH(suggestion.suggested);
     }
@@ -130,8 +145,8 @@ class _FactorTuningCardState extends State<FactorTuningCard> {
     final bolus = context.read<ProfileBolusState>();
     final settled = SettledFactors(
       windowsFor: _windowsFor,
-      correctionFactor: bolus.correctionFactor,
-      carbFactor: bolus.carbFactor,
+      correctionFactor: bolus.correctionSchedule.average,
+      carbFactor: bolus.carbSchedule.average,
       insulinDurationH: bolus.insulinDurationH,
     ).solve();
     setState(() {

@@ -1422,6 +1422,11 @@
       "duration": {
         "_": "Insulindauer",
         "value": "# h"
+      },
+      "schedule": {
+        "hint": "Über die Balken ziehen, um eine Stunde einzustellen, oder eine antippen und die Tasten nutzen. Bolusrechner und Automatik nehmen den Wert der Stunde, in der sie dosieren.",
+        "apply_all": "Diesen Wert den ganzen Tag nutzen",
+        "varies": "Ändert sich über den Tag, # bis #"
       }
     },
     "basal": {
@@ -1738,7 +1743,7 @@
       "limit_reset": "Wieder verfügbar ab #, in ##. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
       "limit_unknown": "Wann es wieder verfügbar ist, ist nicht bekannt. Bis dahin kannst du die Kohlenhydrate selbst eintragen.",
       "limit_wait": "# Std. ## Min.",
-      "shutter": "Foto aufnehmen",
+      "shutter": "Foto aufnehmen, halten für ein Video",
       "analysing": "Wird analysiert",
       "retake": "Neues Foto",
       "no_camera": "Die Kamera konnte nicht geöffnet werden.",
@@ -1754,6 +1759,13 @@
         "looking": "Schaue mir das Foto an",
         "searching": "Suche online: #",
         "estimating": "Schaue mir # an"
+      },
+      "uploading": "Wird hochgeladen: #%",
+      "remaining": " · noch etwa # s",
+      "almost": " · gleich fertig",
+      "service": {
+        "channel": "Analyse von Mahlzeitfotos",
+        "text": "Dein Mahlzeitfoto wird analysiert. Du kannst die App verlassen."
       }
     },
     "split": {

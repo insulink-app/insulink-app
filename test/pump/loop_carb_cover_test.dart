@@ -80,7 +80,7 @@ void main() {
 
     double cover(List<Meal> meals) => const CarbsOnBoard().coverUnits(
       meals,
-      carbFactor: 20,
+      carbFactorAt: (_) => 20,
       insulin: insulin,
       now: now,
     );
@@ -117,7 +117,7 @@ void main() {
     double coverWith(List<Meal> meals, SplitBolusPlan split) =>
         const CarbsOnBoard().coverUnits(
           meals,
-          carbFactor: 20,
+          carbFactorAt: (_) => 20,
           insulin: insulin,
           split: split,
           now: now,

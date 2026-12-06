@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/alert/alert.dart';
-import 'package:insulink/src/base/circle_icon_button.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/basal/basal_bar_chart.dart';
 import 'package:insulink/src/profile/basal/basal_peak_row.dart';
 import 'package:insulink/src/profile/basal/basal_profile.dart';
+import 'package:insulink/src/profile/basal/hour_value_stepper.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:provider/provider.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -190,43 +190,17 @@ class _BasalEditorState extends State<BasalEditor> {
   }
 
   Widget _hourStepper() {
-    final accent = Theme.of(context).colorScheme.primary;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        CircleIconButton(
-          icon: PhosphorIconsBold.minus,
-          accent: accent,
-          onTap: () => _setHour(
-            _selectedHour,
-            _profile.rates[_selectedHour] - BasalProfile.step,
-          ),
-        ),
-        Column(
-          children: [
-            Text(
-              '${_selectedHour.toString().padLeft(2, '0')}:00',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              '${_profile.rates[_selectedHour].toStringAsFixed(2)} E/h',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: accent,
-              ),
-            ),
-          ],
-        ),
-        CircleIconButton(
-          icon: PhosphorIconsBold.plus,
-          accent: accent,
-          onTap: () => _setHour(
-            _selectedHour,
-            _profile.rates[_selectedHour] + BasalProfile.step,
-          ),
-        ),
-      ],
+    return HourValueStepper(
+      hour: _selectedHour,
+      valueText: '${_profile.rates[_selectedHour].toStringAsFixed(2)} E/h',
+      onLower: () => _setHour(
+        _selectedHour,
+        _profile.rates[_selectedHour] - BasalProfile.step,
+      ),
+      onRaise: () => _setHour(
+        _selectedHour,
+        _profile.rates[_selectedHour] + BasalProfile.step,
+      ),
     );
   }
 

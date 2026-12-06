@@ -1,4 +1,5 @@
 import 'package:insulink/src/profile/basal/basal_profile.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/tuning/tuning_hour.dart';
 
 /// What one hour of the day suggests about the basal rate.
@@ -69,18 +70,19 @@ class HourSuggestion {
 ///  * the result is snapped to the pump's own 0.05 U/h grid and floored at zero.
 class BasalSuggestion {
   const BasalSuggestion({
-    required this.correctionFactor,
-    required this.carbFactor,
+    required this.correctionSchedule,
+    required this.carbSchedule,
     required this.currentRates,
   });
 
-  /// The user's correction factor. It converts a glucose drift into the insulin
-  /// that would have prevented it.
-  final int correctionFactor;
+  /// The user's correction factor by hour of day. It converts a glucose drift
+  /// into the insulin that would have prevented it, so each hour is judged by
+  /// the factor in force during it.
+  final FactorSchedule correctionSchedule;
 
-  /// The user's carbohydrate factor, which turns the grams absorbed in an hour
-  /// into the insulin they needed.
-  final int carbFactor;
+  /// The user's carbohydrate factor by hour of day, which turns the grams
+  /// absorbed in an hour into the insulin they needed.
+  final FactorSchedule carbSchedule;
 
   /// The 24 rates currently programmed, one per hour.
   final List<double> currentRates;
@@ -127,6 +129,8 @@ class BasalSuggestion {
   /// What the hour did that food and insulin do NOT account for, as mg/dL, or
   /// null when the model carried too much of it to be worth reading.
   double? _unexplained(TuningHour hour) {
+    final correctionFactor = correctionSchedule.values[hour.hourOfDay];
+    final carbFactor = carbSchedule.values[hour.hourOfDay];
     final fromInsulin = hour.insulinActing * correctionFactor;
     final fromCarbs = hour.carbsAbsorbed * correctionFactor / carbFactor;
     if (fromInsulin > maxModelledMgdl || fromCarbs > maxModelledMgdl) {
@@ -138,7 +142,7 @@ class BasalSuggestion {
   HourSuggestion _forHour(int hour, List<double> drifts) {
     final drift = _median(drifts);
     final current = _currentAt(hour);
-    final wanted = current + drift / correctionFactor;
+    final wanted = current + drift / correctionSchedule.values[hour];
     return HourSuggestion(
       hour: hour,
       current: current,

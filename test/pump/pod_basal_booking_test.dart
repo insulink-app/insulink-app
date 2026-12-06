@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/pod_basal_booking.dart';
 import 'package:insulink/src/pump/pod_store.dart';
@@ -80,5 +81,26 @@ void main() {
       expect(booked, isNull);
       expect(store.basalCountedTo, isNull);
     });
+  });
+
+  /// The regression this guards: the phone clock was set eight days ahead and
+  /// back. The poll in between booked the whole jump as one basal hour in the
+  /// future, and its mark then blocked every booking until that date came.
+  test('a clock set forward and back takes the future booking back', () async {
+    final real = DateTime(2026, 11, 29, 10, 54);
+    final jumped = DateTime(2026, 12, 7, 16, 24);
+    await store.saveBasalRates(flatRates(0.5));
+    await store.startBasalAccounting(real);
+    await PodBasalBooking(store, now: () => jumped).book(delivering());
+    final back = real.add(const Duration(minutes: 5));
+
+    final booked =
+        await PodBasalBooking(store, now: () => back).book(delivering());
+
+    expect(booked, isNull);
+    expect(store.basalCountedTo, back);
+    expect(store.basalHours, isEmpty);
+    expect(store.basalDeliveredTotal, 0);
+    expect(store.pendingBasalDeliveries, isEmpty);
   });
 }

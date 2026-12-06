@@ -187,8 +187,8 @@ class _BasalTuningCardState extends State<BasalTuningCard> {
           automationExcessAt: pod.automationExcessInHour,
         );
     return BasalSuggestion(
-      correctionFactor: bolus.correctionFactor,
-      carbFactor: bolus.carbFactor,
+      correctionSchedule: bolus.correctionSchedule,
+      carbSchedule: bolus.carbSchedule,
       currentRates: rates,
     ).from(hours);
   }

@@ -1,19 +1,19 @@
-import 'dart:typed_data';
-
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:insulink/src/base/ink_dialog.dart';
 import 'package:insulink/src/injection/meal_analysing_label.dart';
 import 'package:insulink/src/injection/meal_analysing_overlay.dart';
+import 'package:insulink/src/injection/meal_analysis_progress.dart';
 import 'package:insulink/src/injection/meal_camera_parts.dart';
-import 'package:insulink/src/injection/meal_camera_zoom.dart';
+import 'package:insulink/src/injection/meal_camera_setup.dart';
+import 'package:insulink/src/injection/meal_clip.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/injection/photo_estimate_run.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-/// Opens the meal camera and returns the estimate of the photo taken there, or
-/// null when the user backed out.
+/// Opens the meal camera and returns the estimate of the photos taken there,
+/// or null when the user backed out.
 Future<PhotoEstimate?> photographMeal(BuildContext context) {
   return Navigator.of(context).push<PhotoEstimate>(
     MaterialPageRoute(builder: (_) => const MealCameraPage()),
@@ -21,24 +21,18 @@ Future<PhotoEstimate?> photographMeal(BuildContext context) {
 }
 
 /// Full-screen camera for the bolus calculator, in the barcode scanner's look:
-/// the live picture, close and torch at the top, a round shutter at
-/// the foot.
+/// the live picture, close and torch at the top, a round shutter at the foot
+/// ([MealCameraSetup] opens it, zoom and light included).
 ///
-/// The picture is shown whole at the top and starts at 0.8x where the lens
-/// allows; a swipe up or down zooms in or out ([CameraZoom]).
-///
-/// After the shutter the photo stays on screen under [MealAnalysingOverlay]
-/// while the server estimates it, instead of a spinner popup over a page the
-/// user no longer looks at. A failed estimate, or one that saw no food, says so
-/// and hands back the live picture for another try. The shutter turns into
-/// "New photo" meanwhile, which calls the estimate off and hands the live
-/// picture back at once; leaving the page,
-/// by the close button or the back gesture, calls it off too
-/// ([PhotoEstimateRun]), so the server stops the model.
-///
-/// The capture runs at [ResolutionPreset.veryHigh] (1080p): at 720p the crust
-/// edges of stacked toast blurred into one and the model counted too few
-/// slices. The JPEG stays well under the server's 2 MB cap.
+/// A tap on the shutter takes one photo. Holding it records a short video
+/// ([MealClip]) whose frames go to the server instead, so the model sees the
+/// plate from several angles. The photo or the frames then stay on screen under [MealAnalysingOverlay] while the server
+/// estimates them, with the upload and the expected time in the foot
+/// ([MealAnalysisProgress]). A failed estimate, or one that saw no food, says
+/// so and hands back the live picture. The estimate itself runs in a service
+/// isolate where one can take it ([PhotoEstimateRun]), which also records the
+/// meal for the missing-bolus warning. "New photo" calls the estimate off,
+/// and so does leaving the page ([PhotoEstimateRun]), so the server stops.
 ///
 /// With [next] it is the first step of the bolus flow: a "manual" button sits
 /// under the shutter, and the estimate, or null for the manual choice or a
@@ -54,108 +48,107 @@ class MealCameraPage extends StatefulWidget {
   State<MealCameraPage> createState() => _MealCameraPageState();
 }
 
-class _MealCameraPageState extends State<MealCameraPage> {
-  CameraController? _camera;
-  CameraZoom? _zoom;
-  Uint8List? _photo;
-  bool _torch = false;
-
-  /// The estimate of [_photo] while it runs.
+class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
+  final List<Uint8List> _photos = [];
+  MealAnalysisProgress? _progress;
   PhotoEstimateRun? _run;
+  bool _shooting = false;
+
+  /// The video while the shutter is held, until its frames are out.
+  MealClip? _clip;
 
   @override
   void initState() {
     super.initState();
-    _openCamera();
+    openCamera(
+      onFailure: () => _fail('injection.photo.no_camera', leave: true),
+    );
   }
 
   @override
   void dispose() {
     _run?.cancel();
-    _camera?.dispose();
+    _progress?.dispose();
+    camera?.dispose();
     super.dispose();
   }
 
-  /// Starts the back camera slightly zoomed out ([CameraZoom.start]), so a
-  /// plate fits without leaning over it. No camera, or the permission refused,
-  /// says so and leaves the page.
-  Future<void> _openCamera() async {
-    try {
-      final camera = CameraController(
-        await _backCamera(),
-        ResolutionPreset.veryHigh,
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.jpeg,
-      );
-      await camera.initialize();
-      final zoom = await _startZoom(camera);
-      if (!mounted) {
-        return await camera.dispose();
-      }
-      setState(() {
-        _camera = camera;
-        _zoom = zoom;
-      });
-    } catch (_) {
-      await _fail('injection.photo.no_camera', leave: true);
-    }
-  }
-
-  /// Moves [camera] to [CameraZoom.start] and returns the range it can swipe in.
-  Future<CameraZoom> _startZoom(CameraController camera) async {
-    final zoom = CameraZoom.start(
-      min: await camera.getMinZoomLevel(),
-      max: await camera.getMaxZoomLevel(),
-    );
-    await camera.setZoomLevel(zoom.level);
-    return zoom;
-  }
-
-  /// A swipe up zooms in, down zooms out. The camera is not awaited: drag
-  /// updates arrive faster than it answers, and the next one supersedes it.
-  void _swipeZoom(DragUpdateDetails details) {
-    final zoom = _zoom?.swiped(details.delta.dy);
-    if (zoom == null) {
+  /// Takes the photo and asks the server about it.
+  Future<void> _shutter() async {
+    final photo = await _takePhoto();
+    if (photo == null) {
       return;
     }
-    setState(() => _zoom = zoom);
-    _camera?.setZoomLevel(zoom.level).ignore();
+    _photos.add(photo);
+    await _analyse();
   }
 
-  /// The back camera, else whichever there is. Throws when there is none.
-  Future<CameraDescription> _backCamera() async {
-    final cameras = await availableCameras();
-    return cameras.firstWhere(
-      (camera) => camera.lensDirection == CameraLensDirection.back,
-      orElse: () => cameras.first,
-    );
-  }
-
-  Future<void> _toggleTorch() async {
-    final next = !_torch;
-    await _camera?.setFlashMode(next ? FlashMode.torch : FlashMode.off);
-    setState(() => _torch = next);
-  }
-
-  /// Freezes the shot on screen, switches the torch off (the live picture it lit
-  /// is gone) and asks the server about it.
-  Future<void> _capture() async {
-    final camera = _camera;
-    if (camera == null || _photo != null) {
+  /// Starts the video when the shutter is held.
+  void _startClip() {
+    final current = camera;
+    if (current == null || _shooting || _clip != null) {
       return;
     }
-    final photo = await (await camera.takePicture()).readAsBytes();
+    HapticFeedback.mediumImpact().ignore();
+    setState(() => _clip = MealClip(current, onLimit: _endClip)..start());
+  }
+
+  /// Ends the video on release or at [MealClip.longest] and analyses its
+  /// frames; none says the estimate failed.
+  Future<void> _endClip() async {
+    final clip = _clip;
+    if (clip == null || _shooting) {
+      return;
+    }
+    _shooting = true;
+    HapticFeedback.mediumImpact().ignore();
+    final frames = await clip.stop();
+    _shooting = false;
     if (!mounted) {
       return;
     }
-    setState(() {
-      _photo = photo;
-      _torch = false;
-    });
-    camera.setFlashMode(FlashMode.off).ignore();
-    final run = _run = PhotoEstimateRun();
+    setState(() => _clip = null);
+    if (frames.isEmpty) {
+      await _fail('injection.photo.failed');
+      return;
+    }
+    _photos.addAll(frames);
+    await _analyse();
+  }
+
+  /// One shot with a short tick in the hand; null while one is already being
+  /// taken or the page left.
+  Future<Uint8List?> _takePhoto() async {
+    final current = camera;
+    if (current == null || _shooting) {
+      return null;
+    }
+    _shooting = true;
     try {
-      _answer(run, await run.result(context, photo));
+      final photo = await (await current.takePicture()).readAsBytes();
+      HapticFeedback.mediumImpact().ignore();
+      return mounted ? photo : null;
+    } finally {
+      _shooting = false;
+    }
+  }
+
+  /// Freezes the photos on screen, switches the torch off and asks the server.
+  Future<void> _analyse() async {
+    final progress = MealAnalysisProgress()..start(context);
+    final run = PhotoEstimateRun();
+    setState(() {
+      _progress = progress;
+      _run = run;
+    });
+    torchOff();
+    try {
+      final estimate = await run.result(
+        context,
+        List.of(_photos),
+        onUploadProgress: progress.onUploaded,
+      );
+      await _answer(run, estimate);
     } on PhotoEstimateLimit catch (limit) {
       if (mounted && !run.cancelled) {
         await _fail('injection.photo.limit', message: limit.resetText(context));
@@ -164,7 +157,7 @@ class _MealCameraPageState extends State<MealCameraPage> {
   }
 
   /// Hands a found meal on, or says why there is none.
-  void _answer(PhotoEstimateRun run, PhotoEstimate? estimate) {
+  Future<void> _answer(PhotoEstimateRun run, PhotoEstimate? estimate) async {
     if (!mounted || run.cancelled) {
       return;
     }
@@ -180,8 +173,10 @@ class _MealCameraPageState extends State<MealCameraPage> {
   /// Calls the running estimate off and goes back to the live picture.
   void _retake() {
     _run?.cancel();
+    _progress?.dispose();
     setState(() {
-      _photo = null;
+      _photos.clear();
+      _progress = null;
       _run = null;
     });
   }
@@ -223,31 +218,41 @@ class _MealCameraPageState extends State<MealCameraPage> {
     if (leave) {
       return _finish(null);
     }
-    setState(() => _photo = null);
+    _retake();
   }
 
   @override
   Widget build(BuildContext context) {
-    final photo = _photo;
+    final progress = _progress;
+    final analysing = progress != null;
     return MealCameraFrame(
-      zoomLabel: photo == null ? _zoom?.label : null,
-      torch: _torch,
-      onTorch: _camera == null || photo != null ? null : _toggleTorch,
-      onShutter: _camera == null || photo != null ? null : _capture,
-      onManual: widget.next == null || photo != null
+      zoomLabel: analysing ? null : zoom?.label,
+      torch: torch,
+      onTorch: camera == null || analysing ? null : toggleTorch,
+      onShutter: camera == null || analysing ? null : _shutter,
+      onHoldStart: camera == null || analysing ? null : _startClip,
+      onHoldEnd: _endClip,
+      recording: _clip != null,
+      onManual: widget.next == null || _photos.isNotEmpty
           ? null
           : () => _finish(null),
-      onRetake: photo != null ? _retake : null,
-      status: photo != null ? const MealAnalysingLabel() : null,
-      picture: photo != null
-          ? MealAnalysingOverlay(photo: photo)
-          : _camera == null
-          ? const SizedBox.shrink()
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: _swipeZoom,
-              child: MealCameraPreview(camera: _camera!),
-            ),
+      onRetake: analysing ? _retake : null,
+      status: analysing ? MealAnalysingLabel(progress: progress) : null,
+      picture: analysing
+          ? MealAnalysingOverlay(photos: _photos, progress: progress)
+          : _live(),
+    );
+  }
+
+  Widget _live() {
+    final current = camera;
+    if (current == null) {
+      return const SizedBox.shrink();
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: swipeZoom,
+      child: MealCameraPreview(camera: current),
     );
   }
 }

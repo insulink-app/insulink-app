@@ -7,8 +7,8 @@ import 'package:insulink/src/injection/meal_camera_zoom.dart';
 /// The meal camera's chrome around [picture], black and white like the barcode
 /// scanner: close at the top, the zoom and [MealCameraDeck] at the foot. A null
 /// [onTorch] or [onManual] hides that control and a null [onShutter] dims it
-/// (camera starting, or the camera opened just for a photo). While a photo is
-/// analysed, [status] takes the zoom's place and [onRetake] the shutter's.
+/// (camera starting, or the camera opened just for a photo). While the photo
+/// is analysed, [status] takes the zoom's place and [onRetake] the shutter's.
 class MealCameraFrame extends StatelessWidget {
   const MealCameraFrame({
     super.key,
@@ -18,6 +18,9 @@ class MealCameraFrame extends StatelessWidget {
     required this.onTorch,
     required this.onShutter,
     this.onManual,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.recording = false,
     this.onRetake,
     this.status,
   });
@@ -30,6 +33,11 @@ class MealCameraFrame extends StatelessWidget {
   final VoidCallback? onTorch;
   final VoidCallback? onShutter;
   final VoidCallback? onManual;
+
+  /// Holding the shutter starts a video, letting go ends it.
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+  final bool recording;
   final VoidCallback? onRetake;
 
   /// What the analysis is doing, shown above the deck instead of the zoom.
@@ -80,12 +88,15 @@ class MealCameraFrame extends StatelessWidget {
               spacing: 20,
               children: [
                 if (status case final status?)
-                  SizedBox(height: 32, child: Center(child: status))
+                  SizedBox(height: 44, child: Center(child: status))
                 else if (zoomLabel case final label?)
                   CameraZoomPill(label: label),
                 MealCameraDeck(
                   onManual: onManual,
                   onShutter: onShutter,
+                  onHoldStart: onHoldStart,
+                  onHoldEnd: onHoldEnd,
+                  recording: recording,
                   onRetake: onRetake,
                   onTorch: onTorch,
                   torch: torch,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// Numbered locale keys (`..._step_1`, `_step_2`, …) are read until the first
