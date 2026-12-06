@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:insulink/src/cgm/service/alarms.dart';
+import 'package:insulink/src/cgm/service/service_presence.dart';
 import 'package:insulink/src/injection/background_estimate/background_estimate_job.dart';
 import 'package:insulink/src/injection/meal_bolus_nudge.dart';
 import 'package:insulink/src/injection/meal_bolus_reminder.dart';
@@ -47,7 +48,11 @@ class MealEstimateTask extends TaskHandler {
   }
 
   @override
-  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
+  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
+    await FlutterForegroundTask.removeData(
+      key: ServicePresence.photoServiceKey,
+    );
+  }
 
   /// Runs the waiting handoff, a later photo's too, and then looks at the meal.
   /// Counted, so no check stops the service under a running estimate.

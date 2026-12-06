@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:insulink/src/injection/background_estimate/estimate_handoff.dart';
+import 'package:insulink/src/injection/background_estimate/estimate_message.dart';
 import 'package:insulink/src/injection/meal_bolus_reminder.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
@@ -17,13 +16,6 @@ class BackgroundEstimateJob {
   /// The UI's ping: a handoff is waiting.
   static const message = 'meal_estimate';
 
-  /// What the UI hears: `{t, run_id, sent}` while uploading, then once
-  /// `{t, run_id, reply}`, the server's JSON as text (a nested map would come
-  /// out of the channel untyped) or null when it failed; a usage limit comes
-  /// as `limit_resets_at` instead (epoch ms, 0 when unknown).
-  static const uploadType = 'estimate_upload';
-  static const doneType = 'estimate_done';
-
   bool _running = false;
 
   /// Runs the waiting handoff, one at a time. Answers whether there was one.
@@ -37,7 +29,12 @@ class BackgroundEstimateJob {
       if (handoff == null) {
         return false;
       }
+      if (handoff.isStale(DateTime.now())) {
+        await handoff.discard();
+        return false;
+      }
       await _run(handoff, reminder);
+      await handoff.discard();
       return true;
     } finally {
       _running = false;
@@ -59,31 +56,21 @@ class BackgroundEstimateJob {
   /// Sends the photos and tells the UI the answer: the estimate, nothing, or
   /// the usage limit with its reset ([PhotoEstimateLimit]).
   Future<Map<String, dynamic>?> _ask(EstimateHandoff handoff) async {
+    final message = EstimateMessage(handoff.runId);
     try {
       final reply = await PhotoEstimate.reply(
         null,
         await handoff.encodedPhotos(),
         language: handoff.language,
         runId: handoff.runId,
-        onUploadProgress: (sent) => _tell(handoff, uploadType, {'sent': sent}),
+        onUploadProgress: (sent) =>
+            FlutterForegroundTask.sendDataToMain(message.upload(sent)),
       );
-      _tell(handoff, doneType, {
-        'reply': reply == null ? null : jsonEncode(reply),
-      });
+      FlutterForegroundTask.sendDataToMain(message.done(reply));
       return reply;
     } on PhotoEstimateLimit catch (limit) {
-      _tell(handoff, doneType, {
-        'limit_resets_at': limit.resetsAt?.millisecondsSinceEpoch ?? 0,
-      });
+      FlutterForegroundTask.sendDataToMain(message.limited(limit));
       return null;
     }
-  }
-
-  void _tell(EstimateHandoff handoff, String type, Map<String, Object?> data) {
-    FlutterForegroundTask.sendDataToMain({
-      't': type,
-      'run_id': handoff.runId,
-      ...data,
-    });
   }
 }

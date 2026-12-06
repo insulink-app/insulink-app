@@ -11,7 +11,8 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('the service takes what the camera left, exactly once', () async {
+  test('the handoff stays until it is ended, for a service that replaces '
+      'the one running it', () async {
     final photos = [
       Uint8List.fromList([1, 2, 3]),
       Uint8List.fromList([4, 5]),
@@ -24,7 +25,43 @@ void main() {
     expect(await taken.encodedPhotos(), [
       for (final photo in photos) base64Encode(photo),
     ]);
+    expect((await EstimateHandoff.take())!.runId, 'run1');
+
+    await taken.discard();
     expect(await EstimateHandoff.take(), isNull);
+  });
+
+  test('a run older than the camera waits is stale', () {
+    final now = DateTime.now();
+    EstimateHandoff handoffAt(DateTime start) => EstimateHandoff(
+      runId: start.microsecondsSinceEpoch.toRadixString(36),
+      language: 'en',
+      photoPaths: const [],
+    );
+    expect(handoffAt(now).isStale(now), isFalse);
+    expect(
+      handoffAt(now.subtract(const Duration(minutes: 4))).isStale(now),
+      isTrue,
+    );
+    expect(
+      const EstimateHandoff(
+        runId: '!',
+        language: 'en',
+        photoPaths: [],
+      ).isStale(now),
+      isTrue,
+    );
+  });
+
+  test('the record survives its text form', () {
+    const handoff = EstimateHandoff(
+      runId: 'abc',
+      language: 'de',
+      photoPaths: ['/a.jpg', '/b.jpg'],
+    );
+    final read = EstimateHandoff.decode(handoff.encode())!;
+    expect(read.runId, 'abc');
+    expect(read.photoPaths, ['/a.jpg', '/b.jpg']);
   });
 
   test('the photos are gone once they are read or discarded', () async {

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:insulink/src/cgm/service/service_presence.dart';
+import 'package:insulink/src/injection/background_estimate/estimate_handoff.dart';
 import 'package:insulink/src/injection/background_estimate/meal_estimate_task.dart';
 import 'package:insulink/src/localization/locales.dart';
 
@@ -33,7 +35,31 @@ class MealEstimateService {
       notificationIcon: _icon,
       callback: mealEstimateCallback,
     );
-    return result is ServiceRequestSuccess;
+    if (result is! ServiceRequestSuccess) {
+      return false;
+    }
+    await FlutterForegroundTask.saveData(
+      key: ServicePresence.photoServiceKey,
+      value: true,
+    );
+    return true;
+  }
+
+  /// Stops the photo service when it holds the plugin's one service slot, so
+  /// the CGM or detection service can start. A photo still being analysed
+  /// stays handed off ([EstimateHandoff] is only ended once answered), and the
+  /// new service's tick runs it again under the same run id.
+  Future<void> yieldService() async {
+    final photoOnly = await FlutterForegroundTask.getData<bool>(
+      key: ServicePresence.photoServiceKey,
+    );
+    if (photoOnly != true) {
+      return;
+    }
+    await FlutterForegroundTask.removeData(
+      key: ServicePresence.photoServiceKey,
+    );
+    await FlutterForegroundTask.stopService();
   }
 
   /// The plugin keeps one set of options; the CGM controller sets its own again

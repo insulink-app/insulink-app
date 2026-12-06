@@ -368,9 +368,13 @@ swiped away, taking the request and its warning with it. Now:
 - **Cancel** stays the HTTP call from the UI: the server stops the run and the
   service's request answers `1604`, which records nothing. Swiping the app away
   sends no cancel, so the run finishes and warns.
-- **Known edge:** while the short service runs, the CGM controller cannot start
-  its own (the plugin hosts one service), and the Sport tab's detection service
-  sees one running and stays off until it is next asked for.
+- **The photo service never blocks the full one.** It marks itself in the
+  plugin's store (`ServicePresence.photoServiceKey`), so `ServicePresence`
+  does not count it, and the CGM controller's every start first stops it
+  (`MealEstimateService.yieldService`). The handoff is only ended once
+  answered, so the CGM or detection service's tick runs a photo still in
+  flight again under the same run id; one older than three minutes is dropped
+  as stale.
 
 ## Predictive advisory pre-warning (`checkAdvisory`)
 

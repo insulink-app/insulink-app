@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:insulink/src/cgm/service/service_presence.dart';
+import 'package:insulink/src/injection/background_estimate/meal_estimate_service.dart';
 import 'package:insulink/src/base/device_lifespan.dart';
 // NotificationVisibility is hidden here: both plugins define one, and the
 // foreground service's notification is configured with the foreground-task
@@ -1121,7 +1122,10 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Replaces the meal photo service first when it holds the one service slot
+  /// ([MealEstimateService.yieldService]), so it never blocks this one.
   Future<void> _startService({required bool forSensor}) async {
+    await const MealEstimateService().yieldService();
     final result = await FlutterForegroundTask.startService(
       serviceId: 256,
       serviceTypes: await _serviceTypes(forSensor: forSensor),
