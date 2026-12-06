@@ -87,7 +87,7 @@ void main() {
     storage[LoopLimits.keyMaxRate] = '30';
     final bolus = await ProfileBolusState.load();
     final limits = await LoopLimits.load();
-    expect(bolus.correctionFactor, ProfileBolusState.minCorrection);
+    expect(bolus.correctionSchedule.average, ProfileBolusState.minCorrection);
     expect(bolus.maxBolus, ProfileBolusState.maxMaxBolus);
     expect(limits.maxIobUnits, 15);
     expect(limits.maxUnitsPerHour, 10);

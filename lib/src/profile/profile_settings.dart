@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/battery/profile_battery_state.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule_setting.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/developer/profile_developer_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
@@ -66,8 +67,8 @@ class ProfileSettings {
       "glucose_low": "${glucose.low}",
       "glucose_high": "${glucose.high}",
       "glucose_urgent_high": "${glucose.urgentHigh}",
-      "bolus_correction_factor": "${bolus.correctionFactor}",
-      "bolus_carb_factor": "${bolus.carbFactor}",
+      ...FactorScheduleSetting.correction.entries(bolus.correctionSchedule),
+      ...FactorScheduleSetting.carb.entries(bolus.carbSchedule),
       "bolus_max": "${bolus.maxBolus}",
       "bolus_insulin_duration_h": "${bolus.insulinDurationH}",
       "basal_profiles": await ProfileBasalState.loadRaw(),

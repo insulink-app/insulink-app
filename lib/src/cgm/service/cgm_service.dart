@@ -979,7 +979,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     final bolus = await ProfileBolusState.load();
     return const CarbsOnBoard().coverUnits(
       meals,
-      carbFactor: bolus.carbFactor,
+      carbFactorAt: bolus.carbFactorAt,
       insulin: ActiveInsulin(insulinDuration),
       split: _podStore?.splitBolus,
     );
