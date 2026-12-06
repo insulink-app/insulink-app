@@ -38,6 +38,10 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
     text: '${widget.existing?.daysPerUnit ?? ''}',
   );
   late final List<Delivery> _deliveries = [...?widget.existing?.deliveries];
+
+  /// The stored delivery each one edited in this form started from, so
+  /// confirming an edited delivery takes the stored one off the plan.
+  final Map<Delivery, Delivery> _storedOf = {};
   late ItemType _type = widget.existing?.type ?? ItemType.other;
   late SensorBrand _brand = widget.existing?.sensorBrand ?? SensorBrand.other;
   // Defaults to the pump the app drives, since that is the only one it can
@@ -65,9 +69,38 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
       final index = existing == null ? -1 : _deliveries.indexOf(existing);
       if (index >= 0) {
         _deliveries[index] = updated;
+        _storedOf[updated] = _storedOf[existing] ?? existing!;
       } else {
         _deliveries.add(updated);
       }
+    });
+  }
+
+  /// Book [delivery] as arrived, with the quantity confirmed in a sheet
+  /// prefilled with the planned one. A stored item is updated and synced at
+  /// once; the form mirrors it (stock field raised, row gone), so a later save
+  /// keeps the result and an unsaved item picks it up on save.
+  Future<void> _confirmDelivery(Delivery delivery) async {
+    final quantity = await showNumberSheet(
+      context,
+      titleKey: 'inventory.confirm_delivery',
+      initial: delivery.quantity,
+      actionKey: 'inventory.confirm',
+    );
+    if (quantity == null || !mounted) {
+      return;
+    }
+    final existing = widget.existing;
+    if (existing != null) {
+      context.read<InventoryState>().confirmDelivery(
+        existing.id,
+        _storedOf[delivery] ?? delivery,
+        quantity,
+      );
+    }
+    setState(() {
+      _deliveries.remove(delivery);
+      _stock.text = '${(int.tryParse(_stock.text) ?? 0) + quantity}';
     });
   }
 
@@ -294,6 +327,7 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
             deliveries: _deliveries,
             onAdd: _editDelivery,
             onEdit: _editDelivery,
+            onConfirm: _confirmDelivery,
             onRemove: (delivery) =>
                 setState(() => _deliveries.remove(delivery)),
           ),

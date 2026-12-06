@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
@@ -228,6 +229,27 @@ void main() {
       expect(controller.stage, PodActivationStage.failed);
       expect(controller.failure, contains('Bluetooth'));
     });
+
+    /// The wizard starts priming as it opens, so its start button must already
+    /// be gone while the prompt is out, or a tap on it starts a second search.
+    test('the wizard is busy while the prompt is out', () async {
+      final prompt = _PendingPermissions();
+      final controller = PodActivationController(
+        store: store,
+        confirmCannulaInsertion: () async => true,
+        permissions: prompt,
+      );
+      final priming = controller.primePod();
+      expect(controller.stage, PodActivationStage.priming);
+      expect(controller.isBusy, isTrue);
+
+      await controller.stopAttempt();
+      prompt.answer.complete(true);
+      await priming;
+
+      expect(controller.stage, PodActivationStage.explaining);
+      expect(controller.failure, isNull);
+    });
   });
 
   group('discarding is refused once the pod may be delivering', () {
@@ -303,4 +325,12 @@ class _DeniedPermissions implements PodBlePermissions {
 
   @override
   Future<bool> ensure() async => false;
+}
+
+/// A prompt the test answers when it chooses to.
+class _PendingPermissions implements PodBlePermissions {
+  final answer = Completer<bool>();
+
+  @override
+  Future<bool> ensure() => answer.future;
 }
