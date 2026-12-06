@@ -110,7 +110,7 @@ void main() {
     expect(stored.deliveries, isEmpty);
   });
 
-  test('confirming a delivery that is not stored is a no-op', () async {
+  test('confirming an unstored delivery still books its units', () async {
     const stored = Delivery(atEpochMs: 1000, quantity: 10);
     const unsaved = Delivery(atEpochMs: 2000, quantity: 4);
     final state = await InventoryState.load();
@@ -119,7 +119,7 @@ void main() {
     await state.confirmDelivery('pods', unsaved, 4);
     await state.confirmDelivery('gone', stored, 10);
 
-    expect(state.items.single.stock, 5);
+    expect(state.items.single.stock, 9);
     expect(state.items.single.deliveries, [stored]);
   });
 

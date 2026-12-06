@@ -98,15 +98,17 @@ class InventoryState extends ChangeNotifier {
   }
 
   /// Book [delivery] of item [id] as arrived with [quantity] units (see
-  /// [InventoryItem.withDeliveryReceived]) and sync it. A no-op when the item
-  /// or that delivery is not stored, e.g. one only added in an unsaved form.
+  /// [InventoryItem.withDeliveryReceived]) and sync it. The units are booked
+  /// even when [delivery] is not stored (one added or edited in an unsaved
+  /// form), so leaving that form unsaved does not lose them. A no-op only when
+  /// the item itself is not stored.
   Future<void> confirmDelivery(
     String id,
     Delivery delivery,
     int quantity,
   ) async {
     final index = _items.indexWhere((item) => item.id == id);
-    if (index < 0 || !_items[index].deliveries.contains(delivery)) {
+    if (index < 0) {
       return;
     }
     _items[index] = _items[index].withDeliveryReceived(

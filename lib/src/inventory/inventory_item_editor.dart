@@ -38,6 +38,10 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
     text: '${widget.existing?.daysPerUnit ?? ''}',
   );
   late final List<Delivery> _deliveries = [...?widget.existing?.deliveries];
+
+  /// The stored delivery each one edited in this form started from, so
+  /// confirming an edited delivery takes the stored one off the plan.
+  final Map<Delivery, Delivery> _storedOf = {};
   late ItemType _type = widget.existing?.type ?? ItemType.other;
   late SensorBrand _brand = widget.existing?.sensorBrand ?? SensorBrand.other;
   // Defaults to the pump the app drives, since that is the only one it can
@@ -65,6 +69,7 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
       final index = existing == null ? -1 : _deliveries.indexOf(existing);
       if (index >= 0) {
         _deliveries[index] = updated;
+        _storedOf[updated] = _storedOf[existing] ?? existing!;
       } else {
         _deliveries.add(updated);
       }
@@ -89,7 +94,7 @@ class _InventoryItemEditorState extends State<InventoryItemEditor> {
     if (existing != null) {
       context.read<InventoryState>().confirmDelivery(
         existing.id,
-        delivery,
+        _storedOf[delivery] ?? delivery,
         quantity,
       );
     }
