@@ -1749,10 +1749,11 @@
           "carb_ratio": "Carb ratio",
           "correction_factor": "Correction factor",
           "target": "Target range",
-          "other": "Other"
+          "other": "Other",
+          "insulin_duration": "Insulin duration"
         },
         "note": {
-          "mismatch": "The model misread your current value, so its number is not shown. The reason may still help.",
+          "mismatch": "Recalculated from your actual current value.",
           "limited": "Held to at most 20 % away from your current value."
         },
         "adopt": "Adopt",

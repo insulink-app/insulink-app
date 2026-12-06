@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
@@ -37,18 +38,25 @@ class AiSuggestionResult extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 14),
         if (reply.summary.isNotEmpty)
-          Text(
-            reply.summary,
-            style: const TextStyle(fontSize: 13, height: 1.4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 20, 4, 12),
+            child: Text(
+              reply.summary,
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
           ),
-        for (final suggestion in reply.suggestions) ...[
-          const SizedBox(height: 10),
-          AiSuggestionTile(checked: check.check(suggestion)),
-        ],
-        const SizedBox(height: 10),
-        LocaleText('profile.suggestions.ai.disclaimer', style: muted),
+        if (reply.suggestions.isNotEmpty)
+          InkPanel.list(
+            rows: [
+              for (final suggestion in reply.suggestions)
+                AiSuggestionTile(checked: check.check(suggestion)),
+            ],
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          child: LocaleText('profile.suggestions.ai.disclaimer', style: muted),
+        ),
       ],
     );
   }

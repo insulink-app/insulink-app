@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/profile/basal/basal_profile.dart';
+import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_adopter.dart';
@@ -31,17 +33,34 @@ void main() {
     insulinDurationH: 4,
   );
 
+  ProfileBasalState basal() =>
+      ProfileBasalState([BasalProfile.initial('Standard')], 0);
+
+  test('basal scales its stretch on the pod grid', () async {
+    installSecureStorageMock();
+    final state = basal();
+    await AiSuggestionAdopter(
+      bolus: bolus(),
+      basal: state,
+    ).adopt(checked('basal', '13.2'));
+    expect(state.active.rates[8], closeTo(1.1, 0.001));
+    expect(state.active.rates[20], 1.0);
+  });
+
   test('a carb ratio moves only the morning hours', () async {
     installSecureStorageMock();
     final state = bolus();
-    await AiSuggestionAdopter(state).adopt(checked('carb_ratio', '10'));
+    await AiSuggestionAdopter(
+      bolus: state,
+      basal: basal(),
+    ).adopt(checked('carb_ratio', '10'));
     expect(state.carbSchedule.values[8], 10);
     expect(state.carbSchedule.values[20], 12);
   });
 
-  test('basal, target and a held back number are not adoptable', () {
-    final adopter = AiSuggestionAdopter(bolus());
-    expect(adopter.canAdopt(checked('basal', '1')), isFalse);
+  test('target and a held back number are not adoptable', () {
+    final adopter = AiSuggestionAdopter(bolus: bolus(), basal: basal());
+    expect(adopter.canAdopt(checked('target', '1')), isFalse);
     expect(adopter.canAdopt(checked('carb_ratio', null)), isFalse);
     expect(adopter.canAdopt(checked('correction_factor', '36')), isTrue);
   });

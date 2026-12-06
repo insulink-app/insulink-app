@@ -1749,10 +1749,11 @@
           "carb_ratio": "Mahlzeitenfaktor",
           "correction_factor": "Korrekturfaktor",
           "target": "Zielbereich",
-          "other": "Sonstiges"
+          "other": "Sonstiges",
+          "insulin_duration": "Wirkdauer"
         },
         "note": {
-          "mismatch": "Das Modell hat deinen aktuellen Wert falsch gelesen, daher wird seine Zahl nicht gezeigt. Die Begründung kann trotzdem helfen.",
+          "mismatch": "Umgerechnet auf deinen echten aktuellen Wert.",
           "limited": "Auf höchstens 20 % Abstand zu deinem aktuellen Wert begrenzt."
         },
         "adopt": "Übernehmen",

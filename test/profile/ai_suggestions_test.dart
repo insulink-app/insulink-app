@@ -165,10 +165,10 @@ void main() {
       expect(checked.noteKey, contains('limited'));
     });
 
-    test('a misread current drops the number and shows the real one', () {
-      final checked = check.check(carb(20, 16));
+    test('a misread current keeps the change, applied to the real value', () {
+      final checked = check.check(carb(20, 18));
       expect(checked.current, '12');
-      expect(checked.proposed, isNull);
+      expect(checked.proposed, '10.8');
       expect(checked.noteKey, contains('mismatch'));
     });
 

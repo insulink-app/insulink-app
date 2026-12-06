@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
+import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_adopter.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
@@ -7,7 +8,6 @@ import 'package:insulink/src/profile/tuning/ai/ai_suggestion_editor.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_values.dart';
 import 'package:insulink/src/profile/tuning/day_block.dart';
-import 'package:insulink/src/theme/brand_tints.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
@@ -30,9 +30,7 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
   AiSuggestion get _suggestion => widget.checked.suggestion;
 
   Future<void> _adopt() async {
-    await AiSuggestionAdopter(
-      context.read<ProfileBolusState>(),
-    ).adopt(widget.checked);
+    await _adopter(context).adopt(widget.checked);
     if (mounted) {
       setState(() => _adopted = true);
     }
@@ -41,12 +39,8 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-      decoration: BoxDecoration(
-        color: scheme.tintPanel,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -94,9 +88,7 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
 
   Widget _actions(BuildContext context) {
     final editor = AiSuggestionEditor(_suggestion.setting);
-    final adoptable = AiSuggestionAdopter(
-      context.read<ProfileBolusState>(),
-    ).canAdopt(widget.checked);
+    final adoptable = _adopter(context).canAdopt(widget.checked);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
@@ -128,9 +120,17 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
     );
   }
 
+  AiSuggestionAdopter _adopter(BuildContext context) => AiSuggestionAdopter(
+    bolus: context.read<ProfileBolusState>(),
+    basal: context.read<ProfileBasalState>(),
+  );
+
   bool _isPeriod(String block) =>
       DayBlock.values.any((period) => period.name == block);
 
   String _known(String setting) =>
-      AiSuggestionEditor.editable.contains(setting) ? setting : 'other';
+      AiSuggestionEditor.editable.contains(setting) ||
+          AiSuggestionAdopter.adoptable.contains(setting)
+      ? setting
+      : 'other';
 }

@@ -23,7 +23,7 @@ typedef CheckedAiSuggestion = ({
 ///
 /// The server can only hold `proposed` to a share of the `current` the MODEL
 /// reported, and a model can misread a schedule. So the value in use is
-/// recomputed here: a suggestion whose `current` disagrees loses its number,
+/// recomputed here: a suggestion whose `current` disagrees keeps its ratio,
 /// and every proposal is held to [maxChange] of the real value
 /// (`docs/AI_SUGGESTIONS.md`).
 class AiSuggestionCheck {
@@ -36,7 +36,8 @@ class AiSuggestionCheck {
   static const maxChange = 0.2;
 
   /// How far the model's `current` may be off before it counts as a misread:
-  /// rounding of an average, not a different number.
+  /// rounding of an average, not a different number. A misread keeps the
+  /// model's proposed CHANGE (its ratio) and applies it to the value in use.
   static const tolerance = 0.05;
 
   CheckedAiSuggestion check(AiSuggestion suggestion) {
@@ -46,15 +47,12 @@ class AiSuggestionCheck {
     if (actual == null || proposed == null) {
       return _withoutNumbers(suggestion);
     }
-    if (reported == null || (reported - actual).abs() > actual * tolerance) {
-      return (
-        suggestion: suggestion,
-        current: _format(actual),
-        proposed: null,
-        noteKey: 'profile.suggestions.ai.note.mismatch',
-      );
-    }
-    final bounded = proposed.clamp(
+    final misread =
+        reported != null &&
+        reported > 0 &&
+        (reported - actual).abs() > actual * tolerance;
+    final wanted = misread ? actual * proposed / reported : proposed;
+    final bounded = wanted.clamp(
       actual * (1 - maxChange),
       actual * (1 + maxChange),
     );
@@ -62,7 +60,9 @@ class AiSuggestionCheck {
       suggestion: suggestion,
       current: _format(actual),
       proposed: _format(bounded),
-      noteKey: bounded == proposed
+      noteKey: misread
+          ? 'profile.suggestions.ai.note.mismatch'
+          : bounded == wanted
           ? null
           : 'profile.suggestions.ai.note.limited',
     );
@@ -85,6 +85,7 @@ class AiSuggestionCheck {
             hours.length,
       'carb_ratio' => _averageOf(bolus.carbSchedule, hours),
       'correction_factor' => _averageOf(bolus.correctionSchedule, hours),
+      'insulin_duration' => bolus.insulinDurationH.toDouble(),
       _ => null,
     };
   }
