@@ -7,11 +7,9 @@ import 'meal.dart';
 import 'meal_store.dart';
 
 /// The meal log: meals the user logged when delivering a bolus. Pattern like
-/// [FoodState] — static [load], mutate → [notifyListeners] → persist. Capped so
-/// the stored list can't grow unbounded.
+/// [FoodState] — static [load], mutate → [notifyListeners] → persist. Capped
+/// ([MealStore.cap]) so the stored list can't grow unbounded.
 class MealState extends ChangeNotifier {
-  static const _cap = 200;
-
   final MealStore _store;
   final List<Meal> _meals;
 
@@ -66,16 +64,18 @@ class MealState extends ChangeNotifier {
     _meals
       ..add(meal)
       ..sort((first, second) => first.time.compareTo(second.time));
-    if (_meals.length > _cap) {
-      _meals.removeRange(0, _meals.length - _cap);
+    if (_meals.length > MealStore.cap) {
+      _meals.removeRange(0, _meals.length - MealStore.cap);
     }
     notifyListeners();
+    await _store.changeRemovedKeys(restored: [meal.logKey]);
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
   }
 
   /// Replaces a logged meal in place (edit-after-the-fact), reporting whether it
-  /// landed on anything.
+  /// landed on anything. A changed time is a new [Meal.logKey], so the old key
+  /// is noted as removed for the account.
   ///
   /// Matched by [Meal.logKey], NOT by object identity. Identity looked safe and
   /// was not: [reload] rebuilds the list from storage on every sync pull, so any
@@ -93,6 +93,12 @@ class MealState extends ChangeNotifier {
     }
     _meals[index] = updated;
     notifyListeners();
+    if (old.logKey != updated.logKey) {
+      await _store.changeRemovedKeys(
+        removed: [old.logKey],
+        restored: [updated.logKey],
+      );
+    }
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
     return true;
@@ -106,6 +112,7 @@ class MealState extends ChangeNotifier {
     _meals.removeWhere((logged) => logged.logKey == meal.logKey);
     await const TrashStore().keep(TrashKind.meal, meal.toJson());
     notifyListeners();
+    await _store.changeRemovedKeys(removed: [meal.logKey]);
     await _store.saveMeals(_meals);
     NutritionSync().pushMeals();
   }

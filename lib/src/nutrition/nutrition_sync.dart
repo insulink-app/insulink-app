@@ -102,11 +102,20 @@ class NutritionSync {
     return response.isApiSuccess;
   }
 
+  /// Sends the held meals plus the log keys of the deleted ones. With
+  /// `removed` present the account replaces only the meals named, so older
+  /// meals the phone no longer holds stay; the keys are dropped once accepted.
   Future<bool> _sendMeals() async {
     final meals = await _mealStore.loadMeals();
-    return _post('/nutrition/meals/sync/', {
+    final removed = await _mealStore.loadRemovedKeys();
+    final accepted = await _post('/nutrition/meals/sync/', {
       'meals': meals.map((meal) => meal.toJson()).toList(),
+      'removed': removed.toList(),
     });
+    if (accepted) {
+      await _mealStore.changeRemovedKeys(restored: removed);
+    }
+    return accepted;
   }
 
   Future<bool> _sendDrinks() async {
@@ -168,7 +177,9 @@ class NutritionSync {
   /// Meals merge by [Meal.logKey], not by their whole JSON: a meal edited since
   /// its last confirmed push (the bolus the pod confirmed afterwards, corrected
   /// photo nutrients) no longer matched its own older copy on the account, so
-  /// the merge kept both and pushed the doubled meal back up.
+  /// the merge kept both and pushed the doubled meal back up. A meal deleted
+  /// here whose removal the account has not confirmed is left out, so it
+  /// cannot come back through the merge.
   Future<void> _pullMeals(BuildContext? context) async {
     final list = await _fetch(
       context,
@@ -179,9 +190,12 @@ class NutritionSync {
     if (list == null) {
       return;
     }
+    final removed = await _mealStore.loadRemovedKeys();
     final merged = await _ledger.adopt(
       collection: _ledgerKey('meals'),
-      remote: [for (final item in list) Meal.fromJson((item as Map).cast())],
+      remote: [
+        for (final item in list) Meal.fromJson((item as Map).cast()),
+      ].where((meal) => !removed.contains(meal.logKey)).toList(),
       local: _mealStore.loadMeals,
       save: _mealStore.saveMeals,
       keyOf: (meal) => meal.logKey,

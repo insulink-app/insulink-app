@@ -58,11 +58,20 @@ Two more ways a meal change went missing:
   the meals the store has and it lacks before each change
   (`test/nutrition/meal_state_service_write_test.dart`).
 
-The meal log keeps only the newest 200 meals on the phone; the account keeps
-the older ones, because a meal sync replaces only the span from the oldest
-pushed meal on (insulink-api `docs/REPLACE_ALL_SYNC.md`).
+The meal log keeps only the newest 200 meals on the phone (`MealStore.cap`,
+applied on every save, pulls included); the account keeps the older ones. A
+deleted meal is therefore not told to the account by its absence: `MealStore`
+keeps its log key (`nutrition.meals_removed`) until a push carrying it as
+`removed` is accepted, and the account replaces only the meals a push names
+(insulink-api `docs/REPLACE_ALL_SYNC.md`). A meal whose time is edited gets a
+new log key, so its old one is noted as removed. A pull leaves out meals whose
+removal is still pending, so they cannot merge back
+(`test/nutrition/meal_removed_keys_test.dart`).
 
-Known cost: an item deleted while offline comes back once on that merge.
+`SportSync` had the same early guard release as the meal push and releases now
+only when no newer push was armed (`test/sport/sport_push_guard_test.dart`).
+
+Known cost: any other item deleted while offline comes back once on that merge.
 
 ## Glucose uploads (`GlucoseBacklog`)
 

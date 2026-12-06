@@ -59,10 +59,15 @@ class SportSync {
 
   /// Marks [key] unsent in the [SyncLedger] until the account accepts the push,
   /// so a failed one is merged on the next pull instead of reverted.
+  ///
+  /// The mark is cleared only while no newer push of [key] was armed during
+  /// this one's POST: that newer change is not in it, and clearing let a pull
+  /// replace the change with the account's older copy.
   void _pushCollection(String key, Future<bool> Function() send) {
     unawaited(_ledger.mark(_ledgerKey(key)));
-    _debounce(key, () async {
-      if (await send()) {
+    late final Timer timer;
+    timer = _debounce(key, () async {
+      if (await send() && identical(_timers[key], timer)) {
         await _ledger.clear(_ledgerKey(key));
       }
     });
@@ -70,20 +75,28 @@ class SportSync {
 
   String _ledgerKey(String collection) => 'sport.$collection';
 
-  void _debounce(
+  /// Arms [send] for [key] and returns its timer. The in-flight guard is
+  /// released only while no newer push of [key] was armed in the meantime, the
+  /// same way the nutrition sync does it.
+  Timer _debounce(
     String key,
     Future<void> Function() send, {
     Duration delay = const Duration(seconds: 3),
   }) {
     _timers[key]?.cancel();
     _unsent.add(key);
-    _timers[key] = Timer(delay, () async {
+    late final Timer timer;
+    timer = Timer(delay, () async {
       try {
         await send();
       } finally {
-        _unsent.remove(key);
+        if (identical(_timers[key], timer)) {
+          _unsent.remove(key);
+        }
       }
     });
+    _timers[key] = timer;
+    return timer;
   }
 
   /// Whether the local copy of [collection] must win over a pull response.
