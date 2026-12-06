@@ -58,4 +58,27 @@ void main() {
       '2026-12-04',
     ]);
   });
+
+  test('a night that lost a stage keeps the complete archived one', () {
+    const full = GoogleHealthDay(
+      dateKey: '2026-12-03',
+      sleepStages: SleepStages(deep: 60, rem: 60),
+      sleepTimeline: [
+        SleepSegment(stage: SleepStage.deep, startMs: 0, endMs: 3600000),
+        SleepSegment(stage: SleepStage.rem, startMs: 3600000, endMs: 7200000),
+      ],
+    );
+    const partial = GoogleHealthDay(
+      dateKey: '2026-12-03',
+      restingHr: 50,
+      sleepStages: SleepStages(deep: 60),
+      sleepTimeline: [
+        SleepSegment(stage: SleepStage.deep, startMs: 0, endMs: 3600000),
+      ],
+    );
+    final merged = const GoogleHealthArchiveMerge([full]).withFresh([partial]);
+    expect(merged.single.sleepStages?.rem, 60);
+    expect(merged.single.sleepTimeline, hasLength(2));
+    expect(merged.single.restingHr, 50);
+  });
 }

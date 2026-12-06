@@ -90,9 +90,10 @@ a six-hour night timeline.
 
 - The Google Health app writes a night into Health Connect only when it syncs
   the band, which can be hours later. Nothing on this side can make it earlier.
-- A partial stage read (one of the five stage types failing alone) still
-  replaces a complete night with a gappy one: the plugin gives no way to tell a
-  failed read from an empty one.
+- A partial stage read (one of the five stage types failing alone) cannot be
+  told from an empty one. `GoogleHealthArchiveMerge` keeps the archived night
+  when the fresh one overlaps it, lacks a stage it had and is shorter in all;
+  a first read that is already partial has nothing to fall back on.
 - The background import rides the CGM foreground service, like the band. With
   no sensor and no workout running there is no service, and sleep waits for the
   app to be opened.

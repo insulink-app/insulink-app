@@ -244,7 +244,7 @@ class G7AlarmManager {
 
   /// Notification id for the morning "last night you slept …" summary. Public
   /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
-  static const sleepSummaryId = 120;
+  static const sleepSummaryId = 130;
 
   /// How often the shade is checked while a tone plays, to notice the alarm
   /// notification being swiped away ([_silenceWhenDismissed]). Short enough that
