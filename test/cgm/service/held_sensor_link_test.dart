@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/cgm/cgm_connection.dart';
 import 'package:insulink/src/cgm/sensor_slot.dart';
@@ -27,6 +29,9 @@ class RecordingConnection implements CgmConnection {
 
   @override
   int? get latestMgDl => null;
+
+  @override
+  SplayTreeMap<int, int> get history => SplayTreeMap();
 
   @override
   double? get latestTrendPerMin => null;

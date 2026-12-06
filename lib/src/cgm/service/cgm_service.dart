@@ -42,6 +42,7 @@ import '../cgm_store.dart';
 import '../../profile/profile_settings.dart';
 import '../../pump/pod_store.dart';
 import '../../pump/service/pod_alarms.dart';
+import '../stuck_value/stuck_value_alarm.dart';
 import '../../google_health/band/band_battery_watch.dart';
 import '../../profile/night/night_mode_detector.dart';
 import '../../activity_mode/activity_pulse_detector.dart';
@@ -82,6 +83,10 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// The held sensors. Null until [_ensureReady] has brought the isolate up.
   SensorLinkSet? _links;
   G7AlarmManager? _alarms;
+
+  /// Warns once per episode when the sensor keeps repeating one value
+  /// (`docs/STUCK_SENSOR.md`). Built with [_alarms], whose plumbing it posts to.
+  StuckValueAlarm? _stuckValue;
   BandBatteryWatch? _bandBattery;
   BackgroundSleepImport? _sleepImport;
   final NightModeDetector _nightDetector = NightModeDetector();
@@ -276,6 +281,10 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
         final alarms = G7AlarmManager(notifications, store);
         await alarms.init();
         _alarms = alarms;
+        _stuckValue = StuckValueAlarm(
+          notify: alarms.notifyStuckValue,
+          clear: alarms.clearStuckValue,
+        );
       }
       final links = SensorLinkSet(store: _store!, events: this);
       final built = await links.reconcile();
@@ -395,6 +404,10 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     if (reading.glucoseMgDl != null) {
       alarms.check(reading.glucoseMgDl, reading.trendMgDlPerMin);
       alarms.checkAdvisory(reading.glucoseMgDl, reading.trendMgDlPerMin);
+      final history = _primaryConnection?.history;
+      if (history != null) {
+        _stuckValue?.check(history);
+      }
     }
     SensorSync().sync(store);
     // Fall back to the active sensor's nominal lifetime when the connection

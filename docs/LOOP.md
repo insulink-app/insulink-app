@@ -121,6 +121,16 @@ only exists when the data passed all of:
 | plausibility | outside 30 to 500 mg/dL |
 | history | fewer than 3 points in the 20-minute window |
 | trend plausibility | over 8 mg/dL per minute, which is 40 mg/dL in five minutes |
+| frozen value | the stuck-sensor rule holds: 10+ identical readings over 45+ minutes (`docs/STUCK_SENSOR.md`) |
+
+A frozen value gets its own reason, `LoopReason.sensorFrozen` ("paused, sensor
+value frozen" in the loop status), rather than the generic `noGlucose`, so the
+user sees why the schedule runs. Like every unusable input it stands the loop
+down: the running temporary rate is cancelled, no micro bolus and no suspend is
+decided, and the pod runs the scheduled basal. The next cycle after the value
+moves decides normally again; there is nothing to reset. A flat but real trace
+looks exactly like this to the arithmetic (trend 0, nothing to correct), which
+is why it is refused here and not left to the algorithm.
 
 The trend is **measured here**, not taken from the sensor's trend field: the G7
 and the Libre encode that differently, and a trend computed from the same points

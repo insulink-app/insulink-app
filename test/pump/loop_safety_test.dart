@@ -236,6 +236,25 @@ void main() {
       expect(decision.isActionable, isFalse);
     });
 
+    /// A frozen sensor stands the loop down with its own reason, so the status
+    /// says why the schedule runs, and the pod goes back to that schedule.
+    test('a sensor repeating one value', () {
+      final decision = LoopSafety(limitsWith()).decide(
+        wantedUnitsPerHour: 5.0,
+        glucose: LoopGlucose.from(
+          archiveEndingAt(now, mgdl: 250, points: 12),
+          now: now,
+        ),
+        iobUnits: 0,
+        scheduledUnitsPerHour: 1.0,
+        status: running,
+        automatedUnitsLastHour: 0,
+      );
+
+      expect(decision.reason, LoopReason.sensorFrozen);
+      expect(decision.isActionable, isFalse);
+    });
+
     /// A limit set that contradicts itself cannot be clamped into one that does
     /// not, so the loop refuses rather than picking a number.
     test('limits that do not make sense', () {

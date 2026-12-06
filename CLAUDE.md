@@ -740,6 +740,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.
+- `docs/STUCK_SENSOR.md` — the frozen-sensor check: identical values for
+  45 min warn once per episode, live and with the app closed, and never touch
+  an alarm.
 - `docs/LOGGING.md` — where log lines go, why a release build writes nothing
   to logcat, and what may never be logged.
 - `docs/FITBIT_AIR.md` — the Fitbit Air: one vibration pattern per alarm, its

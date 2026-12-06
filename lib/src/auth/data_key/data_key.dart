@@ -16,7 +16,9 @@ class DataKey {
   factory DataKey.generate() {
     final random = Random.secure();
     return DataKey(
-      Uint8List.fromList(List<int>.generate(keyLength, (_) => random.nextInt(256))),
+      Uint8List.fromList(
+        List<int>.generate(keyLength, (_) => random.nextInt(256)),
+      ),
     );
   }
 
@@ -50,7 +52,10 @@ class DataKey {
     try {
       final raw = base64Decode(sealed.substring(_prefix.length));
       final nonce = Uint8List.sublistView(raw, 0, _nonceLength);
-      return _cipher(false, nonce).process(Uint8List.sublistView(raw, _nonceLength));
+      return _cipher(
+        false,
+        nonce,
+      ).process(Uint8List.sublistView(raw, _nonceLength));
     } on InvalidCipherTextException {
       return null;
     } on FormatException {
@@ -66,11 +71,10 @@ class DataKey {
   }
 
   GCMBlockCipher _cipher(bool forEncryption, Uint8List nonce) {
-    return GCMBlockCipher(AESEngine())
-      ..init(
-        forEncryption,
-        AEADParameters(KeyParameter(bytes), _tagBits, nonce, Uint8List(0)),
-      );
+    return GCMBlockCipher(AESEngine())..init(
+      forEncryption,
+      AEADParameters(KeyParameter(bytes), _tagBits, nonce, Uint8List(0)),
+    );
   }
 }
 

@@ -26,7 +26,11 @@ class DataBackup {
   /// glucose, and the data key opens the copies of both on the account. A
   /// reinstalled app gets them back from the account at sign-in instead.
   static const _secretKeys = {'pod.ltk', DataKeyStore.storageKey};
-  static const _secretPrefixes = ['g7.session_key.', 'libre3.pin', 'libre3.auth'];
+  static const _secretPrefixes = [
+    'g7.session_key.',
+    'libre3.pin',
+    'libre3.auth',
+  ];
 
   final FlutterSecureStorage _storage;
 

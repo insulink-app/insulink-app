@@ -23,6 +23,7 @@ class DataKeyEnvelope {
 
   /// OWASP's floor for PBKDF2-HMAC-SHA256.
   static const int defaultIterations = 600000;
+
   /// An envelope asking for more is refused rather than left to hang sign-in.
   static const int _maximumIterations = 5000000;
   static const int _saltLength = 16;
@@ -43,7 +44,9 @@ class DataKeyEnvelope {
       'iterations': iterations,
       'salt': base64Encode(salt),
       'nonce': base64Encode(nonce),
-      'wrapped': base64Encode(_cipher(true, wrapping, nonce).process(key.bytes)),
+      'wrapped': base64Encode(
+        _cipher(true, wrapping, nonce).process(key.bytes),
+      ),
     });
   }
 
@@ -57,8 +60,11 @@ class DataKeyEnvelope {
           (fields['iterations'] as int) > _maximumIterations) {
         return null;
       }
-      final wrapping = await derivation.derive(password,
-          base64Decode(fields['salt'] as String), fields['iterations'] as int);
+      final wrapping = await derivation.derive(
+        password,
+        base64Decode(fields['salt'] as String),
+        fields['iterations'] as int,
+      );
       final nonce = base64Decode(fields['nonce'] as String);
       final wrapped = base64Decode(fields['wrapped'] as String);
       return DataKey(_cipher(false, wrapping, nonce).process(wrapped));
@@ -72,13 +78,17 @@ class DataKeyEnvelope {
   }
 
   GCMBlockCipher _cipher(bool forEncryption, Uint8List key, Uint8List nonce) {
-    return GCMBlockCipher(AESEngine())
-      ..init(forEncryption, AEADParameters(KeyParameter(key), 128, nonce, Uint8List(0)));
+    return GCMBlockCipher(AESEngine())..init(
+      forEncryption,
+      AEADParameters(KeyParameter(key), 128, nonce, Uint8List(0)),
+    );
   }
 
   Uint8List _randomBytes(int length) {
     final random = Random.secure();
-    return Uint8List.fromList(List<int>.generate(length, (_) => random.nextInt(256)));
+    return Uint8List.fromList(
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
   }
 }
 
@@ -90,7 +100,11 @@ class PasswordKeyDerivation {
 
   static const _channel = MethodChannel('insulink/password_key');
 
-  Future<Uint8List> derive(String password, Uint8List salt, int iterations) async {
+  Future<Uint8List> derive(
+    String password,
+    Uint8List salt,
+    int iterations,
+  ) async {
     final key = await _channel.invokeMethod<Uint8List>('derive', {
       'password': password,
       'salt': salt,

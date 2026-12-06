@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../cgm/cgm_connection.dart';
 import '../../cgm/cgm_controller.dart';
+import '../../cgm/stuck_value/stuck_value_notice.dart';
 import '../../localization/locales.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/base/device_lifespan_bar.dart';
@@ -38,6 +39,10 @@ class SensorStatusBox extends StatelessWidget {
           statusColor: _connected ? colors.range : colors.high,
           busy: searching,
         ),
+        if (controller.stuckValue case final run?) ...[
+          const SizedBox(height: 16),
+          StuckValueNotice(run: run),
+        ],
         if (controller.sensorStart != null) ...[
           const SizedBox(height: 24),
           Padding(

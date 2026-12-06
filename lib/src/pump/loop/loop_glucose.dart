@@ -1,5 +1,7 @@
 import 'dart:collection';
 
+import '../../cgm/stuck_value/stuck_value_detector.dart';
+
 /// Why sensor data cannot be dosed on. Each case is a separate thing to tell the
 /// user, because each one has a different remedy.
 enum LoopGlucoseProblem {
@@ -9,6 +11,9 @@ enum LoopGlucoseProblem {
   implausibleValue,
   notEnoughHistory,
   implausibleTrend,
+
+  /// The sensor keeps repeating one value (`docs/STUCK_SENSOR.md`).
+  frozenValue,
 }
 
 /// The glucose input a dosing decision is allowed to be made on.
@@ -59,6 +64,9 @@ class LoopGlucose {
     }
     if (mgdl < minPlausibleMgdl || mgdl > maxPlausibleMgdl) {
       return _unusable(LoopGlucoseProblem.implausibleValue);
+    }
+    if (_isFrozen(archive)) {
+      return _unusable(LoopGlucoseProblem.frozenValue);
     }
     final recent = _pointsWithin(archive, newestMinute);
     if (recent.length < minPointsForTrend) {
@@ -134,6 +142,16 @@ class LoopGlucose {
   /// Where the trend alone puts glucose in [minutes], with no insulin action
   /// accounted for.
   double projected(int minutes) => mgdl + trendPerMinute * minutes;
+
+  /// Whether the newest readings are the frozen run the stuck-sensor warning
+  /// reports. The archive is keyed by epoch minute; the detector reads seconds.
+  static bool _isFrozen(SplayTreeMap<int, int> archive) {
+    final bySecond = SplayTreeMap<int, int>.of({
+      for (final entry in archive.entries)
+        entry.key * Duration.secondsPerMinute: entry.value,
+    });
+    return const StuckValueDetector().detect(bySecond) != null;
+  }
 
   static LoopGlucose _unusable(LoopGlucoseProblem problem) => LoopGlucose._(
     mgdl: 0,

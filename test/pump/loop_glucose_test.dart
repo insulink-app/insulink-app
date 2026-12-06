@@ -30,6 +30,26 @@ void main() {
       expect(glucose.problem, LoopGlucoseProblem.stale);
     });
 
+    /// A frozen sensor reads as a calm, flat line; dosing on it would hold a
+    /// rate against a glucose that may be anywhere (`docs/STUCK_SENSOR.md`).
+    test('a value the sensor has repeated for 45 min', () {
+      final frozen = LoopGlucose.from(
+        archiveEndingAt(now, mgdl: 140, points: 10),
+        now: now,
+      );
+      final moving = LoopGlucose.from(
+        archiveEndingAt(
+          now,
+          mgdl: 140,
+          points: 10,
+        )..[now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute] = 141,
+        now: now,
+      );
+
+      expect(frozen.problem, LoopGlucoseProblem.frozenValue);
+      expect(moving.isUsable, isTrue);
+    });
+
     test('a reading just inside the maximum age is still usable', () {
       final recent = now.subtract(const Duration(minutes: 11));
 

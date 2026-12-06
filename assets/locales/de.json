@@ -424,6 +424,10 @@
       "g7": "Dexcom G7",
       "libre3": "FreeStyle Libre 3"
     },
+    "stuck_value": {
+      "title": "Sensorwert unverändert",
+      "body": "Genau # seit ##. Der Sensor liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest."
+    },
     "companions": {
       "title": "Weitere Sensoren",
       "add": "Weiteren Sensor hinzufügen",
@@ -666,6 +670,7 @@
         "suspended_low": "gestoppt, Glukose zu niedrig",
         "suspended_falling": "gestoppt, Glukose fällt",
         "no_glucose": "keine verwertbaren Sensordaten",
+        "sensor_frozen": "pausiert, Sensorwert eingefroren",
         "pod_unavailable": "Pod nicht bereit",
         "limits_invalid": "Grenzwerte unstimmig",
         "clock_unreliable": "Uhrzeit zurückgestellt",
@@ -1915,6 +1920,10 @@
       "low": "Verzögerter Bolus abgebrochen: Die Glukose ist niedrig oder fällt in den Unterzucker. Der Rest wurde nicht abgegeben.",
       "meal_gone": "Verzögerter Bolus abgebrochen: Die Mahlzeit dazu ist nicht mehr eingetragen. Der Rest wurde nicht abgegeben.",
       "unknown": "Verzögerter Bolus gestoppt: Ob ein Teil abgegeben wurde, ist unklar. Bitte den Pod in der App prüfen, bevor du nachspritzt."
+    },
+    "stuck_value": {
+      "title": "Sensorwert unverändert",
+      "body": "Der Sensor meldet # seit ## unverändert. Er liefert womöglich falsche Werte. Prüfe mit einem Blutzuckertest, bevor du danach handelst."
     },
     "sleep_summary": {
       "title": "Letzte Nacht",

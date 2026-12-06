@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/page_body.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
+import 'package:insulink/src/cgm/stuck_value/stuck_value_notice.dart';
 import 'package:insulink/src/connections/status/connection_status_page.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -108,6 +109,10 @@ class OverviewBodyContent extends StatelessWidget {
           const SplitBolusCard(),
           const AdvisoryBolusNotice(),
           const OverviewPodWarnings(),
+          if (controller.stuckValue case final run?) ...[
+            StuckValueNotice(run: run),
+            const SizedBox(height: 12),
+          ],
           if (silent != SilentMode.off) ...[
             SilentBanner(silent),
             const SizedBox(height: 12),
