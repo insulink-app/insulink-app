@@ -13,12 +13,12 @@ void main() {
   final monday = DateTime(2026, 5, 4);
 
   Meal meal(DateTime time, {double carbs = 0, double bolus = 0}) => Meal(
-        time: time,
-        carbs: carbs,
-        glucoseMgdl: 0,
-        bolus: bolus,
-        entries: const [],
-      );
+    time: time,
+    carbs: carbs,
+    glucoseMgdl: 0,
+    bolus: bolus,
+    entries: const [],
+  );
 
   TuningHour hourWith({
     required DateTime start,
@@ -26,14 +26,13 @@ void main() {
     required int toMgdl,
     double carbsAbsorbed = 0,
     double insulinActing = 0,
-  }) =>
-      TuningHour(
-        start: start,
-        fromMgdl: fromMgdl,
-        toMgdl: toMgdl,
-        carbsAbsorbed: carbsAbsorbed,
-        insulinActing: insulinActing,
-      );
+  }) => TuningHour(
+    start: start,
+    fromMgdl: fromMgdl,
+    toMgdl: toMgdl,
+    carbsAbsorbed: carbsAbsorbed,
+    insulinActing: insulinActing,
+  );
 
   const finder = TuningHourFinder(
     model: TuningModel(insulinDuration: Duration(hours: 3)),
@@ -77,14 +76,19 @@ void main() {
         meals: [meal(monday.add(const Duration(hours: 2)), carbs: 40)],
       );
 
-      final fed = hours.where((hour) =>
-          hour.start.day == monday.day &&
-          hour.start.hour >= 2 &&
-          hour.start.hour < 6);
+      final fed = hours.where(
+        (hour) =>
+            hour.start.day == monday.day &&
+            hour.start.hour >= 2 &&
+            hour.start.hour < 6,
+      );
 
       expect(fed, hasLength(4));
       // 40 g over the four-hour absorption is 10 g in each of them.
-      expect(fed.every((hour) => (hour.carbsAbsorbed - 10).abs() < 1e-9), isTrue);
+      expect(
+        fed.every((hour) => (hour.carbsAbsorbed - 10).abs() < 1e-9),
+        isTrue,
+      );
     });
 
     /// A bolus is the same story, over the insulin duration rather than the
@@ -94,14 +98,18 @@ void main() {
         meals: [meal(monday.add(const Duration(hours: 2)), bolus: 3)],
       );
 
-      final working = hours.where((hour) =>
-          hour.start.day == monday.day &&
-          hour.start.hour >= 2 &&
-          hour.start.hour < 5);
+      final working = hours.where(
+        (hour) =>
+            hour.start.day == monday.day &&
+            hour.start.hour >= 2 &&
+            hour.start.hour < 5,
+      );
 
       expect(working, hasLength(3));
-      expect(working.every((hour) => (hour.insulinActing - 1).abs() < 1e-9),
-          isTrue);
+      expect(
+        working.every((hour) => (hour.insulinActing - 1).abs() < 1e-9),
+        isTrue,
+      );
     });
 
     /// Insulin the automation added is insulin. It is counted like a bolus,
@@ -110,8 +118,10 @@ void main() {
       final hours = nights(meals: const [], automation: 0.3);
 
       expect(hours, isNotEmpty);
-      expect(hours.every((hour) => (hour.insulinActing - 0.3).abs() < 1e-9),
-          isTrue);
+      expect(
+        hours.every((hour) => (hour.insulinActing - 0.3).abs() < 1e-9),
+        isTrue,
+      );
     });
 
     /// Below and above these the body's own counter-regulation is doing
@@ -148,8 +158,11 @@ void main() {
       );
 
       expect(hours.any((hour) => hour.start.hour == 3), isFalse);
-      expect(hours.any((hour) => hour.start.hour == 2), isFalse,
-          reason: 'the hour ENDING at the gap is unusable too');
+      expect(
+        hours.any((hour) => hour.start.hour == 2),
+        isFalse,
+        reason: 'the hour ENDING at the gap is unusable too',
+      );
     });
   });
 
@@ -160,12 +173,12 @@ void main() {
   /// running before that moment, so there is nothing to clear.
   group('the age of the automation record does not clip the window', () {
     List<TuningHour> over(int days) => finder.find(
-          from: monday,
-          to: monday.add(Duration(days: days)),
-          meals: const [],
-          glucoseAt: (_) => 120,
-          automationExcessAt: (_) => 0,
-        );
+      from: monday,
+      to: monday.add(Duration(days: days)),
+      meals: const [],
+      glucoseAt: (_) => 120,
+      automationExcessAt: (_) => 0,
+    );
 
     test('a long window is a long window', () {
       expect(over(5).length, 5 * 24);
@@ -185,17 +198,16 @@ void main() {
       double carbsAbsorbed = 0,
       double insulinActing = 0,
       int days = 4,
-    }) =>
-        [
-          for (var day = 0; day < days; day++)
-            hourWith(
-              start: monday.add(Duration(days: day, hours: 3)),
-              fromMgdl: 120,
-              toMgdl: 120 + drift,
-              carbsAbsorbed: carbsAbsorbed,
-              insulinActing: insulinActing,
-            ),
-        ];
+    }) => [
+      for (var day = 0; day < days; day++)
+        hourWith(
+          start: monday.add(Duration(days: day, hours: 3)),
+          fromMgdl: 120,
+          toMgdl: 120 + drift,
+          carbsAbsorbed: carbsAbsorbed,
+          insulinActing: insulinActing,
+        ),
+    ];
 
     /// Glucose rising 10 mg/dL in an hour at a factor of 50 means 0.2 U of
     /// insulin was missing from that hour.
@@ -208,8 +220,10 @@ void main() {
     });
 
     test('a steady fall asks for less', () {
-      expect(suggest.from(nightly(drift: -10)).single.suggested,
-          closeTo(0.8, 1e-9));
+      expect(
+        suggest.from(nightly(drift: -10)).single.suggested,
+        closeTo(0.8, 1e-9),
+      );
     });
 
     /// The point of the whole change: an hour that rose because food was being
@@ -242,9 +256,7 @@ void main() {
     /// Silence is the honest answer for an hour with too little behind it.
     test('too few hours say nothing at all', () {
       expect(
-        suggest.from(
-          nightly(drift: 40, days: BasalSuggestion.minSamples - 1),
-        ),
+        suggest.from(nightly(drift: 40, days: BasalSuggestion.minSamples - 1)),
         isEmpty,
       );
     });
@@ -281,12 +293,16 @@ void main() {
         glucoseAt: (_) => 120,
         automationExcessAt: (_) => 0,
       );
-      final afterChange =
-          hours.where((hour) => !hour.start.isBefore(changedAt)).toList();
+      final afterChange = hours
+          .where((hour) => !hour.start.isBefore(changedAt))
+          .toList();
 
       expect(hours.length, 5 * 24);
-      expect(afterChange.length, 2 * 24,
-          reason: 'the card starts the window at the change');
+      expect(
+        afterChange.length,
+        2 * 24,
+        reason: 'the card starts the window at the change',
+      );
     });
 
     /// Adopting a proposal and pressing again must not repeat it. With the
@@ -310,13 +326,13 @@ void main() {
     );
 
     List<TuningHour> drifting(int drift) => [
-          for (var day = 0; day < 4; day++)
-            hourWith(
-              start: monday.add(Duration(days: day, hours: 3)),
-              fromMgdl: 120,
-              toMgdl: 120 + drift,
-            ),
-        ];
+      for (var day = 0; day < 4; day++)
+        hourWith(
+          start: monday.add(Duration(days: day, hours: 3)),
+          fromMgdl: 120,
+          toMgdl: 120 + drift,
+        ),
+    ];
 
     /// A week of nights is thin evidence, and the cost of being wrong is
     /// asymmetric: too much basal at 03:00 is a hypoglycaemia in your sleep.
@@ -335,16 +351,21 @@ void main() {
         currentRates: List<double>.filled(24, 0.05),
       );
 
-      expect(zeroed.from(drifting(-500)).single.suggested,
-          greaterThanOrEqualTo(0));
+      expect(
+        zeroed.from(drifting(-500)).single.suggested,
+        greaterThanOrEqualTo(0),
+      );
     });
 
     test('every proposal lands on the pump grid', () {
       for (final drift in [3, 7, 11, -3, -7]) {
         final rate = suggest.from(drifting(drift)).single.suggested;
 
-        expect((rate * 20 - (rate * 20).round()).abs(), lessThan(1e-9),
-            reason: '$rate is off the 0.05 grid');
+        expect(
+          (rate * 20 - (rate * 20).round()).abs(),
+          lessThan(1e-9),
+          reason: '$rate is off the 0.05 grid',
+        );
       }
     });
   });
@@ -361,14 +382,14 @@ void main() {
     );
 
     List<TuningHour> everyHourDrifting(int drift) => [
-          for (var hour = 0; hour < 24; hour++)
-            for (var day = 0; day < 4; day++)
-              hourWith(
-                start: monday.add(Duration(days: day, hours: hour)),
-                fromMgdl: 120,
-                toMgdl: 120 + drift,
-              ),
-        ];
+      for (var hour = 0; hour < 24; hour++)
+        for (var day = 0; day < 4; day++)
+          hourWith(
+            start: monday.add(Duration(days: day, hours: hour)),
+            fromMgdl: 120,
+            toMgdl: 120 + drift,
+          ),
+    ];
 
     double totalOf(List<HourSuggestion> hours) =>
         hours.fold<double>(0, (sum, hour) => sum + hour.suggested);

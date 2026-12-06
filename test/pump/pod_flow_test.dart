@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/key_exchange.dart';
@@ -25,9 +26,9 @@ import 'fake_pod.dart';
 import 'vendor_keys_fixture.dart';
 
 Uint8List hex(String text) => Uint8List.fromList([
-      for (var index = 0; index < text.length; index += 2)
-        int.parse(text.substring(index, index + 2), radix: 16),
-    ]);
+  for (var index = 0; index < text.length; index += 2)
+    int.parse(text.substring(index, index + 2), radix: 16),
+]);
 
 String toHex(Uint8List bytes) =>
     bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
@@ -38,7 +39,7 @@ Uint8List tail4(Uint8List source) => source.sublist(source.length - 4);
 /// driver so that agreeing on a key means something.
 class PodSideKeyExchange {
   PodSideKeyExchange({required this.privateKey, required this.nonce})
-      : publicKey = x25519PublicFromPrivate(privateKey: privateKey);
+    : publicKey = x25519PublicFromPrivate(privateKey: privateKey);
 
   final Uint8List privateKey;
   final Uint8List nonce;
@@ -56,17 +57,23 @@ class PodSideKeyExchange {
       peerPublicKey: controllerPublic,
     );
     final seed = Uint8List.fromList(
-      tail4(publicKey) + tail4(controllerPublic) + tail4(nonce) + tail4(controllerNonce),
+      tail4(publicKey) +
+          tail4(controllerPublic) +
+          tail4(nonce) +
+          tail4(controllerNonce),
     );
     final intermediate = PodAes(seed).cmac(shared);
     Uint8List ladder(int selector) => Uint8List.fromList(
-        [selector] + 'TWIt'.codeUnits + nonce + controllerNonce + [0x00, 0x01]);
+      [selector] + 'TWIt'.codeUnits + nonce + controllerNonce + [0x00, 0x01],
+    );
     longTermKey = PodAes(intermediate).cmac(ladder(0x02));
     final confirmKey = PodAes(intermediate).cmac(ladder(0x01));
-    controllerConfirmation = PodAes(confirmKey)
-        .cmac(Uint8List.fromList('KC_2_U'.codeUnits + controllerNonce + nonce));
-    podConfirmation = PodAes(confirmKey)
-        .cmac(Uint8List.fromList('KC_2_V'.codeUnits + nonce + controllerNonce));
+    controllerConfirmation = PodAes(
+      confirmKey,
+    ).cmac(Uint8List.fromList('KC_2_U'.codeUnits + controllerNonce + nonce));
+    podConfirmation = PodAes(
+      confirmKey,
+    ).cmac(Uint8List.fromList('KC_2_V'.codeUnits + nonce + controllerNonce));
   }
 }
 
@@ -82,45 +89,55 @@ void main() {
   });
 
   group('PodMessageIo', () {
-    test('sends a message and reads the pod reply through the control flow', () async {
-      late MessagePacket seen;
-      final link = FakePodLink(onMessage: (request) async {
-        seen = request;
-        return request.withPayload(Uint8List.fromList([1, 2, 3, 4, 5]));
-      });
-      final io = PodMessageIo(link);
-      await io.sayHello(PodAddressPair.controllerId);
+    test(
+      'sends a message and reads the pod reply through the control flow',
+      () async {
+        late MessagePacket seen;
+        final link = FakePodLink(
+          onMessage: (request) async {
+            seen = request;
+            return request.withPayload(Uint8List.fromList([1, 2, 3, 4, 5]));
+          },
+        );
+        final io = PodMessageIo(link);
+        await io.sayHello(PodAddressPair.controllerId);
 
-      final sent = MessagePacket(
-        type: PodMessageType.clear,
-        source: PodId.fromInt(4242),
-        destination: PodId.fromInt(4243),
-        payload: Uint8List.fromList(List<int>.generate(60, (index) => index)),
-        sequenceNumber: 3,
-      );
-      await io.sendMessage(sent);
-      expect(toHex(seen.payload), toHex(sent.payload));
+        final sent = MessagePacket(
+          type: PodMessageType.clear,
+          source: PodId.fromInt(4242),
+          destination: PodId.fromInt(4243),
+          payload: Uint8List.fromList(List<int>.generate(60, (index) => index)),
+          sequenceNumber: 3,
+        );
+        await io.sendMessage(sent);
+        expect(toHex(seen.payload), toHex(sent.payload));
 
-      final reply = await io.receiveMessage();
-      expect(reply, isNotNull);
-      expect(toHex(reply!.payload), '0102030405');
-    });
+        final reply = await io.receiveMessage();
+        expect(reply, isNotNull);
+        expect(toHex(reply!.payload), '0102030405');
+      },
+    );
 
     test('a message spanning many fragments survives the round trip', () async {
       final body = Uint8List.fromList(
-          List<int>.generate(200, (index) => (index * 13 + 7) & 0xFF));
+        List<int>.generate(200, (index) => (index * 13 + 7) & 0xFF),
+      );
       late MessagePacket seen;
-      final link = FakePodLink(onMessage: (request) async {
-        seen = request;
-        return null;
-      });
-      await PodMessageIo(link).sendMessage(MessagePacket(
-        type: PodMessageType.clear,
-        source: PodId.fromInt(1),
-        destination: PodId.fromInt(2),
-        payload: body,
-        sequenceNumber: 1,
-      ));
+      final link = FakePodLink(
+        onMessage: (request) async {
+          seen = request;
+          return null;
+        },
+      );
+      await PodMessageIo(link).sendMessage(
+        MessagePacket(
+          type: PodMessageType.clear,
+          source: PodId.fromInt(1),
+          destination: PodId.fromInt(2),
+          payload: body,
+          sequenceNumber: 1,
+        ),
+      );
       expect(toHex(seen.payload), toHex(body));
     });
 
@@ -128,20 +145,25 @@ void main() {
     /// that discarded the early fragment would have to ask for it again.
     test('a burst that arrives out of order is still reassembled', () async {
       final body = Uint8List.fromList(
-          List<int>.generate(120, (index) => (index * 5 + 1) & 0xFF));
+        List<int>.generate(120, (index) => (index * 5 + 1) & 0xFF),
+      );
       late FakePodLink link;
-      link = FakePodLink(onMessage: (request) async {
-        link.reorderFragments = true;
-        return request.withPayload(body);
-      });
+      link = FakePodLink(
+        onMessage: (request) async {
+          link.reorderFragments = true;
+          return request.withPayload(body);
+        },
+      );
       final io = PodMessageIo(link);
-      await io.sendMessage(MessagePacket(
-        type: PodMessageType.clear,
-        source: PodId.fromInt(1),
-        destination: PodId.fromInt(2),
-        payload: Uint8List.fromList([1, 2, 3]),
-        sequenceNumber: 1,
-      ));
+      await io.sendMessage(
+        MessagePacket(
+          type: PodMessageType.clear,
+          source: PodId.fromInt(1),
+          destination: PodId.fromInt(2),
+          payload: Uint8List.fromList([1, 2, 3]),
+          sequenceNumber: 1,
+        ),
+      );
       final reply = await io.receiveMessage();
       expect(reply, isNotNull);
       expect(toHex(reply!.payload), toHex(body));
@@ -149,21 +171,26 @@ void main() {
 
     /// A leftover word from a finished exchange must not abort the next one. During
     /// pairing that would cost a pod for no reason.
-    test('a stale control word is discarded rather than aborting the send', () async {
-      late FakePodLink link;
-      link = FakePodLink(onMessage: (request) async => null);
-      // Leave a spent success word behind, as a real link can.
-      link.seedControl(PodControlWord.success.frame);
-      final io = PodMessageIo(link);
-      await io.sendMessage(MessagePacket(
-        type: PodMessageType.clear,
-        source: PodId.fromInt(1),
-        destination: PodId.fromInt(2),
-        payload: Uint8List.fromList([9, 9]),
-        sequenceNumber: 1,
-      ));
-      expect(link.received, hasLength(1));
-    });
+    test(
+      'a stale control word is discarded rather than aborting the send',
+      () async {
+        late FakePodLink link;
+        link = FakePodLink(onMessage: (request) async => null);
+        // Leave a spent success word behind, as a real link can.
+        link.seedControl(PodControlWord.success.frame);
+        final io = PodMessageIo(link);
+        await io.sendMessage(
+          MessagePacket(
+            type: PodMessageType.clear,
+            source: PodId.fromInt(1),
+            destination: PodId.fromInt(2),
+            payload: Uint8List.fromList([9, 9]),
+            sequenceNumber: 1,
+          ),
+        );
+        expect(link.received, hasLength(1));
+      },
+    );
 
     /// A pending request-to-send is not noise: the pod has something to say, and
     /// talking over it would desynchronise both sides.
@@ -171,21 +198,26 @@ void main() {
       final link = FakePodLink(onMessage: (_) async => null);
       link.seedControl(PodControlWord.requestToSend.frame);
       expect(
-        () => PodMessageIo(link).sendMessage(MessagePacket(
-          type: PodMessageType.clear,
-          source: PodId.fromInt(1),
-          destination: PodId.fromInt(2),
-          payload: Uint8List.fromList([1]),
-          sequenceNumber: 1,
-        )),
+        () => PodMessageIo(link).sendMessage(
+          MessagePacket(
+            type: PodMessageType.clear,
+            source: PodId.fromInt(1),
+            destination: PodId.fromInt(2),
+            payload: Uint8List.fromList([1]),
+            sequenceNumber: 1,
+          ),
+        ),
         throwsA(isA<PodLinkException>()),
       );
     });
 
-    test('a pod that never answers reads as no message, not as a hang', () async {
-      final link = FakePodLink(onMessage: (_) async => null);
-      expect(await PodMessageIo(link).receiveMessage(), isNull);
-    });
+    test(
+      'a pod that never answers reads as no message, not as a hang',
+      () async {
+        final link = FakePodLink(onMessage: (_) async => null);
+        expect(await PodMessageIo(link).receiveMessage(), isNull);
+      },
+    );
   });
 
   group('pairing against a pod that computes its own key', () {
@@ -200,24 +232,33 @@ void main() {
         privateKey: x25519GeneratePrivateKey(),
         nonce: hex('0f1e2d3c4b5a69788796a5b4c3d2e1f0'),
       );
-      link = FakePodLink(onMessage: (request) async {
-        final payload = request.payload;
-        final text = String.fromCharCodes(payload.take(8));
-        if (text.startsWith('SP1=')) {
-          return null;
-        }
-        if (text.startsWith('SPS1=')) {
-          pod.accept(const PodKeyedPayload(['SPS1=']).decode(payload).first);
-          return request.withPayload(const PodKeyedPayload(['SPS1='])
-              .encode([Uint8List.fromList(pod.publicKey + pod.nonce)]));
-        }
-        if (text.startsWith('SPS2=')) {
+      link = FakePodLink(
+        onMessage: (request) async {
+          final payload = request.payload;
+          final text = String.fromCharCodes(payload.take(8));
+          if (text.startsWith('SP1=')) {
+            return null;
+          }
+          if (text.startsWith('SPS1=')) {
+            pod.accept(const PodKeyedPayload(['SPS1=']).decode(payload).first);
+            return request.withPayload(
+              const PodKeyedPayload([
+                'SPS1=',
+              ]).encode([Uint8List.fromList(pod.publicKey + pod.nonce)]),
+            );
+          }
+          if (text.startsWith('SPS2=')) {
+            return request.withPayload(
+              const PodKeyedPayload(['SPS2=']).encode([pod.podConfirmation]),
+            );
+          }
           return request.withPayload(
-              const PodKeyedPayload(['SPS2=']).encode([pod.podConfirmation]));
-        }
-        return request.withPayload(const PodKeyedPayload(['P0='])
-            .encode([Uint8List.fromList([0xa5])]));
-      });
+            const PodKeyedPayload(['P0=']).encode([
+              Uint8List.fromList([0xa5]),
+            ]),
+          );
+        },
+      );
       pairing = PodPairing(
         messageIo: PodMessageIo(link),
         addresses: const PodAddressPair(podUniqueId: null),
@@ -231,36 +272,59 @@ void main() {
       expect(result.longTermKey.length, 16);
     });
 
-    test('the controller sends its confirmation value, and the pod agrees', () async {
-      await pairing.negotiate();
-      final sps2 = link.received.firstWhere((message) =>
-          String.fromCharCodes(message.payload.take(5)) == 'SPS2=');
-      final sent = const PodKeyedPayload(['SPS2=']).decode(sps2.payload).first;
-      expect(toHex(sent), toHex(pod.controllerConfirmation));
-    });
+    test(
+      'the controller sends its confirmation value, and the pod agrees',
+      () async {
+        await pairing.negotiate();
+        final sps2 = link.received.firstWhere(
+          (message) => String.fromCharCodes(message.payload.take(5)) == 'SPS2=',
+        );
+        final sent = const PodKeyedPayload([
+          'SPS2=',
+        ]).decode(sps2.payload).first;
+        expect(toHex(sent), toHex(pod.controllerConfirmation));
+      },
+    );
 
     test('the pairing messages are numbered 1 to 4 in order', () async {
       await pairing.negotiate();
-      expect(link.received.map((message) => message.sequenceNumber), [1, 2, 3, 4]);
-      expect(link.received.every((message) => message.type == PodMessageType.pairing),
-          isTrue);
+      expect(link.received.map((message) => message.sequenceNumber), [
+        1,
+        2,
+        3,
+        4,
+      ]);
+      expect(
+        link.received.every(
+          (message) => message.type == PodMessageType.pairing,
+        ),
+        isTrue,
+      );
     });
 
     test('a pod confirmation that does not match aborts the pairing', () async {
-      final tampering = FakePodLink(onMessage: (request) async {
-        final text = String.fromCharCodes(request.payload.take(8));
-        if (text.startsWith('SP1=')) {
-          return null;
-        }
-        if (text.startsWith('SPS1=')) {
-          pod.accept(const PodKeyedPayload(['SPS1=']).decode(request.payload).first);
-          return request.withPayload(const PodKeyedPayload(['SPS1='])
-              .encode([Uint8List.fromList(pod.publicKey + pod.nonce)]));
-        }
-        final wrong = Uint8List.fromList(pod.podConfirmation)..[0] ^= 0xFF;
-        return request
-            .withPayload(const PodKeyedPayload(['SPS2=']).encode([wrong]));
-      });
+      final tampering = FakePodLink(
+        onMessage: (request) async {
+          final text = String.fromCharCodes(request.payload.take(8));
+          if (text.startsWith('SP1=')) {
+            return null;
+          }
+          if (text.startsWith('SPS1=')) {
+            pod.accept(
+              const PodKeyedPayload(['SPS1=']).decode(request.payload).first,
+            );
+            return request.withPayload(
+              const PodKeyedPayload([
+                'SPS1=',
+              ]).encode([Uint8List.fromList(pod.publicKey + pod.nonce)]),
+            );
+          }
+          final wrong = Uint8List.fromList(pod.podConfirmation)..[0] ^= 0xFF;
+          return request.withPayload(
+            const PodKeyedPayload(['SPS2=']).encode([wrong]),
+          );
+        },
+      );
       final attempt = PodPairing(
         messageIo: PodMessageIo(tampering),
         addresses: const PodAddressPair(podUniqueId: null),
@@ -273,19 +337,26 @@ void main() {
     /// keeps the key, and ITS confirmation is lost on the way back. The key must
     /// survive that, or the pod can never be addressed again by anyone.
     test('a confirmation lost on the way back still leaves us the key', () async {
-      final losesLastReply = FakePodLink(onMessage: (request) async {
-        final text = String.fromCharCodes(request.payload.take(8));
-        if (text.startsWith('SP1=')) {
+      final losesLastReply = FakePodLink(
+        onMessage: (request) async {
+          final text = String.fromCharCodes(request.payload.take(8));
+          if (text.startsWith('SP1=')) {
+            return null;
+          }
+          if (text.startsWith('SPS1=')) {
+            pod.accept(
+              const PodKeyedPayload(['SPS1=']).decode(request.payload).first,
+            );
+            return request.withPayload(
+              const PodKeyedPayload([
+                'SPS1=',
+              ]).encode([Uint8List.fromList(pod.publicKey + pod.nonce)]),
+            );
+          }
+          // The pod received our confirmation and kept the key, but says nothing.
           return null;
-        }
-        if (text.startsWith('SPS1=')) {
-          pod.accept(const PodKeyedPayload(['SPS1=']).decode(request.payload).first);
-          return request.withPayload(const PodKeyedPayload(['SPS1='])
-              .encode([Uint8List.fromList(pod.publicKey + pod.nonce)]));
-        }
-        // The pod received our confirmation and kept the key, but says nothing.
-        return null;
-      });
+        },
+      );
       final keys = <Uint8List>[];
       final attempt = PodPairing(
         messageIo: PodMessageIo(losesLastReply),
@@ -295,31 +366,49 @@ void main() {
 
       await expectLater(attempt.negotiate, throwsA(isA<PodPairingException>()));
 
-      expect(keys, hasLength(1), reason: 'the key must be handed out before the send');
-      expect(toHex(keys.single), toHex(pod.longTermKey),
-          reason: 'and it must be the key the pod actually kept');
+      expect(
+        keys,
+        hasLength(1),
+        reason: 'the key must be handed out before the send',
+      );
+      expect(
+        toHex(keys.single),
+        toHex(pod.longTermKey),
+        reason: 'and it must be the key the pod actually kept',
+      );
     });
 
     test('the key is handed out before our confirmation is sent', () async {
       final order = <String>[];
-      final observing = FakePodLink(onMessage: (request) async {
-        final text = String.fromCharCodes(request.payload.take(8));
-        if (text.startsWith('SPS2=')) {
-          order.add('sent confirmation');
+      final observing = FakePodLink(
+        onMessage: (request) async {
+          final text = String.fromCharCodes(request.payload.take(8));
+          if (text.startsWith('SPS2=')) {
+            order.add('sent confirmation');
+            return request.withPayload(
+              const PodKeyedPayload(['SPS2=']).encode([pod.podConfirmation]),
+            );
+          }
+          if (text.startsWith('SPS1=')) {
+            pod.accept(
+              const PodKeyedPayload(['SPS1=']).decode(request.payload).first,
+            );
+            return request.withPayload(
+              const PodKeyedPayload([
+                'SPS1=',
+              ]).encode([Uint8List.fromList(pod.publicKey + pod.nonce)]),
+            );
+          }
+          if (text.startsWith('SP1=')) {
+            return null;
+          }
           return request.withPayload(
-              const PodKeyedPayload(['SPS2=']).encode([pod.podConfirmation]));
-        }
-        if (text.startsWith('SPS1=')) {
-          pod.accept(const PodKeyedPayload(['SPS1=']).decode(request.payload).first);
-          return request.withPayload(const PodKeyedPayload(['SPS1='])
-              .encode([Uint8List.fromList(pod.publicKey + pod.nonce)]));
-        }
-        if (text.startsWith('SP1=')) {
-          return null;
-        }
-        return request.withPayload(const PodKeyedPayload(['P0='])
-            .encode([Uint8List.fromList([0xa5])]));
-      });
+            const PodKeyedPayload(['P0=']).encode([
+              Uint8List.fromList([0xa5]),
+            ]),
+          );
+        },
+      );
       await PodPairing(
         messageIo: PodMessageIo(observing),
         addresses: const PodAddressPair(podUniqueId: null),
@@ -332,20 +421,28 @@ void main() {
     /// A mismatch is the one failure that PROVES the key is worthless, so it is
     /// reported as its own type — the caller discards only on this.
     test('a mismatch is distinguishable from every other failure', () async {
-      final tampering = FakePodLink(onMessage: (request) async {
-        final text = String.fromCharCodes(request.payload.take(8));
-        if (text.startsWith('SP1=')) {
-          return null;
-        }
-        if (text.startsWith('SPS1=')) {
-          pod.accept(const PodKeyedPayload(['SPS1=']).decode(request.payload).first);
-          return request.withPayload(const PodKeyedPayload(['SPS1='])
-              .encode([Uint8List.fromList(pod.publicKey + pod.nonce)]));
-        }
-        final wrong = Uint8List.fromList(pod.podConfirmation)..[0] ^= 0xFF;
-        return request
-            .withPayload(const PodKeyedPayload(['SPS2=']).encode([wrong]));
-      });
+      final tampering = FakePodLink(
+        onMessage: (request) async {
+          final text = String.fromCharCodes(request.payload.take(8));
+          if (text.startsWith('SP1=')) {
+            return null;
+          }
+          if (text.startsWith('SPS1=')) {
+            pod.accept(
+              const PodKeyedPayload(['SPS1=']).decode(request.payload).first,
+            );
+            return request.withPayload(
+              const PodKeyedPayload([
+                'SPS1=',
+              ]).encode([Uint8List.fromList(pod.publicKey + pod.nonce)]),
+            );
+          }
+          final wrong = Uint8List.fromList(pod.podConfirmation)..[0] ^= 0xFF;
+          return request.withPayload(
+            const PodKeyedPayload(['SPS2=']).encode([wrong]),
+          );
+        },
+      );
       final attempt = PodPairing(
         messageIo: PodMessageIo(tampering),
         addresses: const PodAddressPair(podUniqueId: null),
@@ -354,15 +451,18 @@ void main() {
       await expectLater(attempt.negotiate, throwsA(isA<PodPairingMismatch>()));
     });
 
-    test('a pod that goes silent mid-pairing fails rather than inventing a key', () async {
-      final silent = FakePodLink(onMessage: (_) async => null);
-      final attempt = PodPairing(
-        messageIo: PodMessageIo(silent),
-        addresses: const PodAddressPair(podUniqueId: null),
-        onKeyDerived: (key) async => derivedKeys.add(key),
-      );
-      expect(attempt.negotiate, throwsA(isA<PodPairingException>()));
-    });
+    test(
+      'a pod that goes silent mid-pairing fails rather than inventing a key',
+      () async {
+        final silent = FakePodLink(onMessage: (_) async => null);
+        final attempt = PodPairing(
+          messageIo: PodMessageIo(silent),
+          addresses: const PodAddressPair(podUniqueId: null),
+          onKeyDerived: (key) async => derivedKeys.add(key),
+        );
+        expect(attempt.negotiate, throwsA(isA<PodPairingException>()));
+      },
+    );
   });
 
   group('session establishment', skip: installOmnipodVendorKeys(), () {
@@ -370,33 +470,49 @@ void main() {
     const addresses = PodAddressPair(podUniqueId: 136326825);
     final podNonceHalf = hex('a1b2c3d4');
 
-    FakePodLink podAnswering({required int eapSequence, bool wrongRes = false}) {
-      return FakePodLink(onMessage: (request) async {
-        final challenge = PodEapMessage.parse(request.payload);
-        if (challenge.code == PodEapCode.success) {
-          return null;
-        }
-        final random = challenge.attributes
-            .firstWhere((attribute) => attribute.type == PodEapAttributeType.rand)
-            .payload;
-        final expected = Milenage(
-          key: longTermKey,
-          sqn: Uint8List.fromList([0, 0, 0, 0, eapSequence >> 8, eapSequence & 0xFF]),
-          rand: random,
-        ).res;
-        final answer = wrongRes
-            ? (Uint8List.fromList(expected)..[0] ^= 0xFF)
-            : expected;
-        return request.withPayload(PodEapMessage(
-          code: PodEapCode.response,
-          identifier: challenge.identifier,
-          subType: PodEapMessage.subTypeChallenge,
-          attributes: [
-            PodEapAttribute(PodEapAttributeType.res, answer),
-            PodEapAttribute(PodEapAttributeType.customIv, podNonceHalf),
-          ],
-        ).toBytes());
-      });
+    FakePodLink podAnswering({
+      required int eapSequence,
+      bool wrongRes = false,
+    }) {
+      return FakePodLink(
+        onMessage: (request) async {
+          final challenge = PodEapMessage.parse(request.payload);
+          if (challenge.code == PodEapCode.success) {
+            return null;
+          }
+          final random = challenge.attributes
+              .firstWhere(
+                (attribute) => attribute.type == PodEapAttributeType.rand,
+              )
+              .payload;
+          final expected = Milenage(
+            key: longTermKey,
+            sqn: Uint8List.fromList([
+              0,
+              0,
+              0,
+              0,
+              eapSequence >> 8,
+              eapSequence & 0xFF,
+            ]),
+            rand: random,
+          ).res;
+          final answer = wrongRes
+              ? (Uint8List.fromList(expected)..[0] ^= 0xFF)
+              : expected;
+          return request.withPayload(
+            PodEapMessage(
+              code: PodEapCode.response,
+              identifier: challenge.identifier,
+              subType: PodEapMessage.subTypeChallenge,
+              attributes: [
+                PodEapAttribute(PodEapAttributeType.res, answer),
+                PodEapAttribute(PodEapAttributeType.customIv, podNonceHalf),
+              ],
+            ).toBytes(),
+          );
+        },
+      );
     }
 
     test('agrees on a confidentiality key and a shared nonce', () async {
@@ -412,7 +528,10 @@ void main() {
         identifier: 0xbd,
       ).establish();
 
-      expect(toHex(keys.confidentialityKey), '55799fd26664cbf6e476525e2dee52c6');
+      expect(
+        toHex(keys.confidentialityKey),
+        '55799fd26664cbf6e476525e2dee52c6',
+      );
       expect(toHex(keys.nonce.prefix), '11223344a1b2c3d4');
       expect(keys.messageSequence, 6);
     });
@@ -462,26 +581,29 @@ void main() {
       );
     }
 
-    test('decodes the captured reply into a pod status and acknowledges it', () async {
-      final link = FakePodLink(onMessage: (_) async => null);
-      final session = sessionFor(link);
-      link.queueUnsolicited(MessagePacket.parse(captured));
+    test(
+      'decodes the captured reply into a pod status and acknowledges it',
+      () async {
+        final link = FakePodLink(onMessage: (_) async => null);
+        final session = sessionFor(link);
+        link.queueUnsolicited(MessagePacket.parse(captured));
 
-      final response = await session.readAndAcknowledge();
+        final response = await session.readAndAcknowledge();
 
-      expect(response, isA<PodStatusResponse>());
-      final status = response as PodStatusResponse;
-      expect(status.reservoirPulsesRemaining, 1023);
-      expect(status.reservoirUnits, isNull);
-      expect(status.totalPulsesDelivered, 45);
-      expect(status.minutesSinceActivation, 2);
-      expect(status.lifecycle, PodLifecycleStatus.clutchDriveEngaged);
-      expect(status.delivery, PodDeliveryStatus.suspended);
-      // The acknowledgement went out, addressed to the reply it answers.
-      expect(link.received, hasLength(1));
-      expect(link.received.single.ack, isTrue);
-      expect(link.received.single.ackNumber, 13);
-    });
+        expect(response, isA<PodStatusResponse>());
+        final status = response as PodStatusResponse;
+        expect(status.reservoirPulsesRemaining, 1023);
+        expect(status.reservoirUnits, isNull);
+        expect(status.totalPulsesDelivered, 45);
+        expect(status.minutesSinceActivation, 2);
+        expect(status.lifecycle, PodLifecycleStatus.clutchDriveEngaged);
+        expect(status.delivery, PodDeliveryStatus.suspended);
+        // The acknowledgement went out, addressed to the reply it answers.
+        expect(link.received, hasLength(1));
+        expect(link.received.single.ack, isTrue);
+        expect(link.received.single.ackNumber, 13);
+      },
+    );
 
     test('a reply naming a different pod is refused', () async {
       final link = FakePodLink(onMessage: (_) async => null);
@@ -490,12 +612,15 @@ void main() {
       expect(session.readAndAcknowledge, throwsA(isA<PodResponseException>()));
     });
 
-    test('a reply whose tag does not verify never reaches the parser', () async {
-      final tampered = Uint8List.fromList(captured)..[40] ^= 0xFF;
-      final link = FakePodLink(onMessage: (_) async => null);
-      final session = sessionFor(link);
-      link.queueUnsolicited(MessagePacket.parse(tampered));
-      expect(session.readAndAcknowledge, throwsA(isA<PodDecryptException>()));
-    });
+    test(
+      'a reply whose tag does not verify never reaches the parser',
+      () async {
+        final tampered = Uint8List.fromList(captured)..[40] ^= 0xFF;
+        final link = FakePodLink(onMessage: (_) async => null);
+        final session = sessionFor(link);
+        link.queueUnsolicited(MessagePacket.parse(tampered));
+        expect(session.readAndAcknowledge, throwsA(isA<PodDecryptException>()));
+      },
+    );
   });
 }

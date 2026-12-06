@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/pod_basal_booking.dart';
 import 'package:insulink/src/pump/pod_store.dart';
@@ -14,7 +15,8 @@ PodStatusResponse delivering({
 }) {
   final body = Uint8List(10);
   body[0] = 0x1d;
-  body[1] = (delivery.value << 4) |
+  body[1] =
+      (delivery.value << 4) |
       PodLifecycleStatus.runningAboveMinimumVolume.value;
   ByteData.view(body.buffer)
     ..setUint32(2, 0)
@@ -31,25 +33,30 @@ void main() {
     store = PodStore(FakeSecureStorage(backing), backing);
   });
 
-  List<double> flatRates(double unitsPerHour) =>
-      [for (var hour = 0; hour < 24; hour++) unitsPerHour];
+  List<double> flatRates(double unitsPerHour) => [
+    for (var hour = 0; hour < 24; hour++) unitsPerHour,
+  ];
 
   group('a ledger that was never opened opens itself', () {
     /// The regression this guards: only the activation wizard opened the mark, so
     /// a pod adopted from the account and then sent the profile had a schedule on
     /// file and no mark, and booked nothing for the rest of its life. The insulin
     /// chart, the pump history and the samples the account gets were all empty.
-    test('a known schedule with no mark starts accounting instead of nothing',
-        () async {
-      final opened = DateTime(2026, 5, 4, 9, 30);
-      await store.saveBasalRates(flatRates(0.8));
+    test(
+      'a known schedule with no mark starts accounting instead of nothing',
+      () async {
+        final opened = DateTime(2026, 5, 4, 9, 30);
+        await store.saveBasalRates(flatRates(0.8));
 
-      final booked =
-          await PodBasalBooking(store, now: () => opened).book(delivering());
+        final booked = await PodBasalBooking(
+          store,
+          now: () => opened,
+        ).book(delivering());
 
-      expect(booked, isNull);
-      expect(store.basalCountedTo, opened);
-    });
+        expect(booked, isNull);
+        expect(store.basalCountedTo, opened);
+      },
+    );
 
     test('the poll after it books the window that has passed', () async {
       final opened = DateTime(2026, 5, 4, 9, 30);
@@ -66,8 +73,10 @@ void main() {
     });
 
     test('no schedule on file still books nothing and opens no mark', () async {
-      final booked = await PodBasalBooking(store, now: DateTime.now)
-          .book(delivering());
+      final booked = await PodBasalBooking(
+        store,
+        now: DateTime.now,
+      ).book(delivering());
 
       expect(booked, isNull);
       expect(store.basalCountedTo, isNull);

@@ -40,15 +40,18 @@ void main() {
     await store.setSuspendedByUs(false);
     await store.saveBasalRates(List<double>.filled(24, 0.8));
     await store.startBasalAccounting(DateTime(2026, 3, 1));
-    await store.recordDelivery(PodDelivery(
-      at: DateTime(2026, 3, 1),
-      units: 1.0,
-      kind: PodDeliveryKind.bolus,
-    ));
+    await store.recordDelivery(
+      PodDelivery(
+        at: DateTime(2026, 3, 1),
+        units: 1.0,
+        kind: PodDeliveryKind.bolus,
+      ),
+    );
 
     expect(backing, isNotEmpty);
-    final unprotected =
-        backing.keys.where((key) => !key.startsWith(podPrefix)).toList();
+    final unprotected = backing.keys
+        .where((key) => !key.startsWith(podPrefix))
+        .toList();
     expect(
       unprotected,
       isEmpty,

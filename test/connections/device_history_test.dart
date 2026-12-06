@@ -34,10 +34,10 @@ void main() {
   });
 
   test('a successor ends the one before it, however much expiry was left', () {
-    final history = DeviceHistory(
-      [_sensor('a', 1), _sensor('b', 4)],
-      now: _at(6),
-    );
+    final history = DeviceHistory([
+      _sensor('a', 1),
+      _sensor('b', 4),
+    ], now: _at(6));
     final entries = history.resolve();
     expect(entries.first.start, _at(4));
     expect(entries.last.endedAt, _at(4));
@@ -46,10 +46,9 @@ void main() {
   });
 
   test('a discarded device ends when the user said so', () {
-    final history = DeviceHistory(
-      [_sensor('a', 1, discardedAt: _at(3, hour: 12))],
-      now: _at(5),
-    );
+    final history = DeviceHistory([
+      _sensor('a', 1, discardedAt: _at(3, hour: 12)),
+    ], now: _at(5));
     final entry = history.resolve().single;
     expect(entry.wasDiscarded, isTrue);
     expect(entry.endedAt, _at(3, hour: 12));
@@ -74,13 +73,10 @@ void main() {
   });
 
   test('a sensor stopped and paired again runs again', () {
-    final history = DeviceHistory(
-      [
-        _sensor('a', 1, discardedAt: _at(3)),
-        _sensor('a', 1, registeredAt: _at(3, hour: 1)),
-      ],
-      now: _at(5),
-    );
+    final history = DeviceHistory([
+      _sensor('a', 1, discardedAt: _at(3)),
+      _sensor('a', 1, registeredAt: _at(3, hour: 1)),
+    ], now: _at(5));
     final entry = history.resolve().single;
     expect(entry.wasDiscarded, isFalse);
     expect(entry.isActive, isTrue);

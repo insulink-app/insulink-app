@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_alerts_command.dart';
 import 'package:insulink/src/pump/protocol/pod_definitions.dart';
@@ -30,8 +31,10 @@ void main() {
         ),
       ],
     );
-    expect(toHex(command.encoded),
-        '024200038C121910494E532E79A410D1050228001275060280F5');
+    expect(
+      toHex(command.encoded),
+      '024200038C121910494E532E79A410D1050228001275060280F5',
+    );
   });
 
   test('captured low reservoir alert', () {
@@ -76,18 +79,22 @@ void main() {
     expect(toHex(command.encoded), '02420003280C190A494E532E7837000508020356');
   });
 
-  test('the lifecycle defaults cover expiry, imminent expiry and reservoir', () {
-    final defaults =
-        PodProgramAlertsCommand.lifecycleDefaults(expiryMinutes: 80 * 60);
-    expect(defaults.map((entry) => entry.type), [
-      PodAlert.expiration,
-      PodAlert.expirationImminent,
-      PodAlert.lowReservoir,
-    ]);
-    expect(defaults[0].trigger.value, 80 * 60 - 7 * 60);
-    expect(defaults[1].trigger.value, 80 * 60 - 60);
-    expect(defaults[2].trigger.onReservoir, isTrue);
-  });
+  test(
+    'the lifecycle defaults cover expiry, imminent expiry and reservoir',
+    () {
+      final defaults = PodProgramAlertsCommand.lifecycleDefaults(
+        expiryMinutes: 80 * 60,
+      );
+      expect(defaults.map((entry) => entry.type), [
+        PodAlert.expiration,
+        PodAlert.expirationImminent,
+        PodAlert.lowReservoir,
+      ]);
+      expect(defaults[0].trigger.value, 80 * 60 - 7 * 60);
+      expect(defaults[1].trigger.value, 80 * 60 - 60);
+      expect(defaults[2].trigger.onReservoir, isTrue);
+    },
+  );
 
   test('an empty alert configuration is refused', () {
     final command = PodProgramAlertsCommand(

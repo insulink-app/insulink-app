@@ -5,15 +5,21 @@ import 'package:insulink/src/google_health/sleep_targets_state.dart';
 
 void main() {
   int minutes(int m) => m * 60000;
-  SleepSegment seg(SleepStage stage, int startMin, int endMin) =>
-      SleepSegment(stage: stage, startMs: minutes(startMin), endMs: minutes(endMin));
+  SleepSegment seg(SleepStage stage, int startMin, int endMin) => SleepSegment(
+    stage: stage,
+    startMs: minutes(startMin),
+    endMs: minutes(endMin),
+  );
 
   test('time to solid = onset of sleep to first deep stretch', () {
     final timeline = [
       seg(SleepStage.light, 0, 20),
       seg(SleepStage.deep, 20, 60),
     ];
-    final metrics = SleepMetrics.of(const SleepStages(deep: 40, light: 20), timeline);
+    final metrics = SleepMetrics.of(
+      const SleepStages(deep: 40, light: 20),
+      timeline,
+    );
     expect(metrics.timeToSolidMinutes, 20);
   });
 

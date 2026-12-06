@@ -1,13 +1,14 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_definitions.dart';
 import 'package:insulink/src/pump/protocol/pod_responses.dart';
 import 'package:insulink/src/pump/protocol/string_prefix_codec.dart';
 
 Uint8List hex(String text) => Uint8List.fromList([
-      for (var index = 0; index < text.length; index += 2)
-        int.parse(text.substring(index, index + 2), radix: 16),
-    ]);
+  for (var index = 0; index < text.length; index += 2)
+    int.parse(text.substring(index, index + 2), radix: 16),
+]);
 
 void main() {
   group('PodStatusResponse decodes captured statuses', () {
@@ -45,14 +46,17 @@ void main() {
       expect(status.totalPulsesDelivered, 2611);
     });
 
-    test('an unrecognised delivery state reads as unknown, never as suspended', () {
-      final status = PodStatusResponse(hex('1D990714201F0042ED8801DE'));
-      expect(status.delivery, PodDeliveryStatus.unknown);
-      expect(status.delivery.isSuspended, isFalse);
-      expect(status.lifecycle, PodLifecycleStatus.runningBelowMinimumVolume);
-      expect(status.bolusPulsesRemaining, 31);
-      expect(status.reservoirPulsesRemaining, 392);
-    });
+    test(
+      'an unrecognised delivery state reads as unknown, never as suspended',
+      () {
+        final status = PodStatusResponse(hex('1D990714201F0042ED8801DE'));
+        expect(status.delivery, PodDeliveryStatus.unknown);
+        expect(status.delivery.isSuspended, isFalse);
+        expect(status.lifecycle, PodLifecycleStatus.runningBelowMinimumVolume);
+        expect(status.bolusPulsesRemaining, 31);
+        expect(status.reservoirPulsesRemaining, 392);
+      },
+    );
 
     test('an active expiration alert is reported', () {
       final status = PodStatusResponse(hex('1D980559C820404393FF83AA'));
@@ -61,8 +65,10 @@ void main() {
     });
 
     test('a truncated status is refused rather than half-read', () {
-      expect(() => PodStatusResponse(hex('1D1800A0')),
-          throwsA(isA<PodResponseException>()));
+      expect(
+        () => PodStatusResponse(hex('1D1800A0')),
+        throwsA(isA<PodResponseException>()),
+      );
     });
   });
 
@@ -92,15 +98,21 @@ void main() {
 
     test('rejects a payload whose key does not match', () {
       const codec = PodKeyedPayload(['SPS1=']);
-      expect(() => codec.decode(hex('535053323d0000')),
-          throwsA(isA<PodKeyedPayloadException>()));
+      expect(
+        () => codec.decode(hex('535053323d0000')),
+        throwsA(isA<PodKeyedPayloadException>()),
+      );
     });
 
     test('rejects a length longer than the payload carries', () {
       const codec = PodKeyedPayload(['SPS1=']);
-      final truncated = Uint8List.fromList('SPS1='.codeUnits + [0x00, 0x40, 0x01]);
-      expect(() => codec.decode(truncated),
-          throwsA(isA<PodKeyedPayloadException>()));
+      final truncated = Uint8List.fromList(
+        'SPS1='.codeUnits + [0x00, 0x40, 0x01],
+      );
+      expect(
+        () => codec.decode(truncated),
+        throwsA(isA<PodKeyedPayloadException>()),
+      );
     });
   });
 
@@ -112,7 +124,12 @@ void main() {
   /// and waited a fifth of the time before talking to a still-delivering pod.
   test('a real pod reports the prime before the cannula volume', () {
     final body = hex(
-      '011b1388100834' '0a500b0700010600' '040308' '9a21d1' '000ecedc' '00001091',
+      '011b1388100834'
+      '0a500b0700010600'
+      '040308'
+      '9a21d1'
+      '000ecedc'
+      '00001091',
     );
     final response = PodSetUniqueIdResponse(body);
 

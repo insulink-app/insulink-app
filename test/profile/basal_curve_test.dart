@@ -30,8 +30,10 @@ void main() {
   test('every rate snaps to the 0.05 U/h grid', () {
     final rates = shaped([BasalPeak(8, 1.0), BasalPeak(20, 0.8)], 30).rates;
     for (final rate in rates) {
-      expect((rate / BasalProfile.step).roundToDouble(),
-          closeTo(rate / BasalProfile.step, 1e-9));
+      expect(
+        (rate / BasalProfile.step).roundToDouble(),
+        closeTo(rate / BasalProfile.step, 1e-9),
+      );
     }
   });
 

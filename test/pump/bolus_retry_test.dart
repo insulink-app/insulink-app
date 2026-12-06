@@ -27,7 +27,8 @@ import 'loop_input.dart';
 Uint8List runningBody() {
   final body = Uint8List(10);
   body[0] = 0x1d;
-  body[1] = (PodDeliveryStatus.basalActive.value << 4) |
+  body[1] =
+      (PodDeliveryStatus.basalActive.value << 4) |
       PodLifecycleStatus.runningAboveMinimumVolume.value;
   ByteData.view(body.buffer)
     ..setUint32(2, 0)
@@ -37,16 +38,16 @@ Uint8List runningBody() {
 
 class ScriptedSession extends PodSession {
   ScriptedSession({required this.onBolus})
-      : super(
-          messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
-          addresses: PodAddressPair(podUniqueId: 0x1091),
-          keys: PodSessionKeys(
-            confidentialityKey: Uint8List(16),
-            nonce: SessionNonce(prefix: Uint8List(8), sequence: 0),
-            messageSequence: 0,
-            eapSequence: 2,
-          ),
-        );
+    : super(
+        messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
+        addresses: PodAddressPair(podUniqueId: 0x1091),
+        keys: PodSessionKeys(
+          confidentialityKey: Uint8List(16),
+          nonce: SessionNonce(prefix: Uint8List(8), sequence: 0),
+          messageSequence: 0,
+          eapSequence: 2,
+        ),
+      );
 
   /// What the pod does with a bolus. Throwing simulates a lost confirmation.
   final PodResponse Function() onBolus;
@@ -97,8 +98,7 @@ class HangingPumpSync implements PumpSync {
       completer.future;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A backend mirror that fails, as one does while the app is being closed.
@@ -108,8 +108,7 @@ class FailingPumpSync implements PumpSync {
       throw StateError('no network');
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -150,7 +149,8 @@ void main() {
     );
   }
 
-  PodResponse delivering() => PodStatusResponse(hex('1D580519C00E0039A7FF8085'));
+  PodResponse delivering() =>
+      PodStatusResponse(hex('1D580519C00E0039A7FF8085'));
 
   group('a link that fails before anything is sent', () {
     /// The user's report: the bolus does not go through because the link fails.
@@ -168,21 +168,23 @@ void main() {
       expect(response, isA<PodStatusResponse>());
     });
 
-    test('gives up after the last attempt and reports the real failure',
-        () async {
-      final controller = await controllerWith(delivering, failFirst: 99);
+    test(
+      'gives up after the last attempt and reports the real failure',
+      () async {
+        final controller = await controllerWith(delivering, failFirst: 99);
 
-      await expectLater(
-        controller.sendBolus(
-          PodBolusAmount.fromUnits(2.0),
-          refuseIf: (_) => null,
-        ),
-        throwsA(isA<PodLinkException>()),
-      );
+        await expectLater(
+          controller.sendBolus(
+            PodBolusAmount.fromUnits(2.0),
+            refuseIf: (_) => null,
+          ),
+          throwsA(isA<PodLinkException>()),
+        );
 
-      expect(connection.opened, 3);
-      expect(session.bolusesSent, 0);
-    });
+        expect(connection.opened, 3);
+        expect(session.bolusesSent, 0);
+      },
+    );
   });
 
   group('a bolus that may already be in the body', () {
@@ -244,8 +246,11 @@ void main() {
           .timeout(const Duration(seconds: 2));
 
       expect(response, isA<PodStatusResponse>());
-      expect(mirror.completer.isCompleted, isFalse,
-          reason: 'the answer came back while the mirror was still running');
+      expect(
+        mirror.completer.isCompleted,
+        isFalse,
+        reason: 'the answer came back while the mirror was still running',
+      );
     });
 
     test('does not turn a delivered bolus into a failure', () async {

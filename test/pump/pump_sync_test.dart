@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/auth/data_key/data_key.dart';
 import 'package:insulink/src/pump/pod_store.dart';
@@ -9,18 +10,18 @@ import 'fake_secure_storage.dart';
 
 /// A blob shaped exactly like the one `PumpSync` writes.
 Map<String, dynamic> blob({Map<String, dynamic> overrides = const {}}) => {
-      'pump_type': 'OMNIPOD_DASH',
-      'unique_id': 4241,
-      'long_term_key': base64Encode(List<int>.filled(16, 7)),
-      'lot_number': 135556289,
-      'pod_sequence_number': 681767,
-      'activated_at': DateTime(2026, 3, 1, 8, 0).millisecondsSinceEpoch,
-      'expiry_hours': 80,
-      'eap_sequence': 3,
-      'command_sequence': 5,
-      'ble_address': 'AA:BB:CC:DD:EE:FF',
-      ...overrides,
-    };
+  'pump_type': 'OMNIPOD_DASH',
+  'unique_id': 4241,
+  'long_term_key': base64Encode(List<int>.filled(16, 7)),
+  'lot_number': 135556289,
+  'pod_sequence_number': 681767,
+  'activated_at': DateTime(2026, 3, 1, 8, 0).millisecondsSinceEpoch,
+  'expiry_hours': 80,
+  'eap_sequence': 3,
+  'command_sequence': 5,
+  'ble_address': 'AA:BB:CC:DD:EE:FF',
+  ...overrides,
+};
 
 void main() {
   group('a stored pod is read back completely', () {
@@ -40,24 +41,37 @@ void main() {
 
     test('expiry follows the activation plus the pod lifetime', () {
       final restore = PodRestore.fromBlob('pump-1', blob());
-      expect(restore.expiresAt, DateTime(2026, 3, 1, 8, 0).add(
-        const Duration(hours: 80),
-      ));
+      expect(
+        restore.expiresAt,
+        DateTime(2026, 3, 1, 8, 0).add(const Duration(hours: 80)),
+      );
     });
 
     test('an old pod is reported as expired so it is not offered', () {
-      final old = PodRestore.fromBlob('pump-1', blob(overrides: {
-        'activated_at':
-            DateTime.now().subtract(const Duration(days: 9)).millisecondsSinceEpoch,
-      }));
+      final old = PodRestore.fromBlob(
+        'pump-1',
+        blob(
+          overrides: {
+            'activated_at': DateTime.now()
+                .subtract(const Duration(days: 9))
+                .millisecondsSinceEpoch,
+          },
+        ),
+      );
       expect(old.isExpired, isTrue);
     });
 
     test('a running pod is not expired and reports what is left', () {
-      final fresh = PodRestore.fromBlob('pump-1', blob(overrides: {
-        'activated_at':
-            DateTime.now().subtract(const Duration(hours: 10)).millisecondsSinceEpoch,
-      }));
+      final fresh = PodRestore.fromBlob(
+        'pump-1',
+        blob(
+          overrides: {
+            'activated_at': DateTime.now()
+                .subtract(const Duration(hours: 10))
+                .millisecondsSinceEpoch,
+          },
+        ),
+      );
       expect(fresh.isExpired, isFalse);
       expect(fresh.remaining.inHours, closeTo(69, 1));
     });
@@ -93,25 +107,34 @@ void main() {
     });
 
     test('a missing lifetime falls back to the pod nominal 80 hours', () {
-      final restore =
-          PodRestore.fromBlob('pump-1', blob()..remove('expiry_hours'));
+      final restore = PodRestore.fromBlob(
+        'pump-1',
+        blob()..remove('expiry_hours'),
+      );
       expect(restore.expiryHours, 80);
     });
 
     test('a missing BLE address just means a scan is needed', () {
-      final restore =
-          PodRestore.fromBlob('pump-1', blob()..remove('ble_address'));
+      final restore = PodRestore.fromBlob(
+        'pump-1',
+        blob()..remove('ble_address'),
+      );
       expect(restore.bleAddress, isNull);
     });
 
     /// The status snapshot the panel reads is extra, so a blob written before it
     /// existed still restores.
     test('the status snapshot is not required to restore', () {
-      final restore = PodRestore.fromBlob('pump-1', blob(overrides: {
-        'reservoir_units': 42.5,
-        'total_delivered_units': 12.75,
-        'last_lifecycle': 'runningAboveMinimumVolume',
-      }));
+      final restore = PodRestore.fromBlob(
+        'pump-1',
+        blob(
+          overrides: {
+            'reservoir_units': 42.5,
+            'total_delivered_units': 12.75,
+            'last_lifecycle': 'runningAboveMinimumVolume',
+          },
+        ),
+      );
       expect(restore.uniqueId, 4241);
     });
   });
@@ -134,27 +157,41 @@ void main() {
     });
 
     test('goes in plain, as before, when there is none', () {
-      expect(PumpSync.longTermKeyField(podKey, null),
-          {'long_term_key': base64Encode(podKey)});
+      expect(PumpSync.longTermKeyField(podKey, null), {
+        'long_term_key': base64Encode(podKey),
+      });
     });
 
     test('a sealed key restores with the data key', () {
-      final restore = PodRestore.fromBlob('pump-1', sealedBlob(dataKey), dataKey);
+      final restore = PodRestore.fromBlob(
+        'pump-1',
+        sealedBlob(dataKey),
+        dataKey,
+      );
       expect(restore.longTermKey, podKey);
     });
 
     test('an old plain blob still restores, with or without a data key', () {
-      expect(PodRestore.fromBlob('pump-1', blob(), dataKey).longTermKey, podKey);
+      expect(
+        PodRestore.fromBlob('pump-1', blob(), dataKey).longTermKey,
+        podKey,
+      );
       expect(PodRestore.fromBlob('pump-1', blob()).longTermKey, podKey);
     });
 
     test('a sealed key is refused without the data key that sealed it', () {
-      expect(() => PodRestore.fromBlob('pump-1', sealedBlob(dataKey)),
-          throwsA(anything));
       expect(
-          () => PodRestore.fromBlob(
-              'pump-1', sealedBlob(dataKey), DataKey.generate()),
-          throwsA(anything));
+        () => PodRestore.fromBlob('pump-1', sealedBlob(dataKey)),
+        throwsA(anything),
+      );
+      expect(
+        () => PodRestore.fromBlob(
+          'pump-1',
+          sealedBlob(dataKey),
+          DataKey.generate(),
+        ),
+        throwsA(anything),
+      );
     });
   });
 

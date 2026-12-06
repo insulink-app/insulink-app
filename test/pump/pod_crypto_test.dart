@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/message_packet.dart';
 import 'package:insulink/src/pump/protocol/milenage.dart';
@@ -76,8 +77,13 @@ void main() {
         confidentialityKey: hex('55799fd26664cbf6e476525e2dee52c6'),
       );
       final plain = cipher.decrypt(MessagePacket.parse(received));
-      expect(toHex(plain.payload),
-          '302e303d0012 08202ea9 1c0a1d05 0016b000 0000 0bff01fe'.replaceAll(' ', ''));
+      expect(
+        toHex(plain.payload),
+        '302e303d0012 08202ea9 1c0a1d05 0016b000 0000 0bff01fe'.replaceAll(
+          ' ',
+          '',
+        ),
+      );
     });
 
     test('encrypts a captured controller command to the same bytes', () {
@@ -89,7 +95,9 @@ void main() {
         nonce: SessionNonce(prefix: hex('dda23c090a0a0a0a'), sequence: 0),
         confidentialityKey: hex('ba1283744b6de9fab6d9b77d95a71d6e'),
       );
-      final command = hex('53302e303d000effffffff00060704ffffffff82b22c47302e30');
+      final command = hex(
+        '53302e303d000effffffff00060704ffffffff82b22c47302e30',
+      );
       final message = MessagePacket.parse(expected).withPayload(command);
       expect(toHex(cipher.encrypt(message).toBytes()), toHex(expected));
     });
@@ -103,8 +111,10 @@ void main() {
         nonce: SessionNonce(prefix: hex('6cff5d18b7616cae'), sequence: 22),
         confidentialityKey: hex('55799fd26664cbf6e476525e2dee52c6'),
       );
-      expect(() => cipher.decrypt(MessagePacket.parse(received)),
-          throwsA(isA<PodDecryptException>()));
+      expect(
+        () => cipher.decrypt(MessagePacket.parse(received)),
+        throwsA(isA<PodDecryptException>()),
+      );
     });
 
     test('the direction bit keeps the two sides off each other nonces', () {

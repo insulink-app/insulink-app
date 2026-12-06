@@ -12,19 +12,22 @@ void main() {
 
   setUp(installSecureStorageMock);
 
-  FoodProduct product(String barcode, {String name = 'Müsli', double carbs = 60}) =>
-      FoodProduct(
-        barcode: barcode,
-        name: name,
-        brand: '',
-        unit: 'g',
-        servingSize: null,
-        servingLabel: '',
-        carbs100g: carbs,
-        fat100g: 0,
-        protein100g: 0,
-        kcal100g: 0,
-      );
+  FoodProduct product(
+    String barcode, {
+    String name = 'Müsli',
+    double carbs = 60,
+  }) => FoodProduct(
+    barcode: barcode,
+    name: name,
+    brand: '',
+    unit: 'g',
+    servingSize: null,
+    servingLabel: '',
+    carbs100g: carbs,
+    fat100g: 0,
+    protein100g: 0,
+    kcal100g: 0,
+  );
 
   test('a scanned barcode resolves to the stored product', () async {
     final state = FoodState(const FoodStore(), []);
@@ -42,11 +45,14 @@ void main() {
     expect(state.contains('99999999'), isFalse);
   });
 
-  test('saving the same barcode again replaces rather than duplicates', () async {
-    final state = FoodState(const FoodStore(), []);
-    await state.addProduct(product('40111213', carbs: 60));
-    await state.addProduct(product('40111213', carbs: 58));
-    expect(state.products.length, 1);
-    expect(state.findByBarcode('40111213')!.carbs100g, 58);
-  });
+  test(
+    'saving the same barcode again replaces rather than duplicates',
+    () async {
+      final state = FoodState(const FoodStore(), []);
+      await state.addProduct(product('40111213', carbs: 60));
+      await state.addProduct(product('40111213', carbs: 58));
+      expect(state.products.length, 1);
+      expect(state.findByBarcode('40111213')!.carbs100g, 58);
+    },
+  );
 }

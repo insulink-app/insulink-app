@@ -75,8 +75,10 @@ void main() {
     test('no pod', () async {
       await store.forgetPod();
 
-      expect(await LoopSwitch(controller).blockedReason(),
-          'pump.loop.blocked.no_pod');
+      expect(
+        await LoopSwitch(controller).blockedReason(),
+        'pump.loop.blocked.no_pod',
+      );
     });
 
     /// The schedule is what the pod falls back to when a rate expires. Without
@@ -85,8 +87,10 @@ void main() {
       backing.remove('pod.basal_rates');
       await store.reload();
 
-      expect(await LoopSwitch(controller).blockedReason(),
-          'pump.loop.blocked.no_schedule');
+      expect(
+        await LoopSwitch(controller).blockedReason(),
+        'pump.loop.blocked.no_schedule',
+      );
     });
 
     test('limits that contradict each other', () async {
@@ -94,8 +98,10 @@ void main() {
       platform['glucose_target_low'] = '80';
       platform['glucose_target_high'] = '90';
 
-      expect(await LoopSwitch(controller).blockedReason(),
-          'pump.loop.blocked.limits');
+      expect(
+        await LoopSwitch(controller).blockedReason(),
+        'pump.loop.blocked.limits',
+      );
     });
 
     /// Reported before the switch moves rather than after. A loop that engages
@@ -113,12 +119,14 @@ void main() {
   group('switching off hands the pod back', () {
     setUp(() async {
       await store.saveLoopMode(PodLoopMode.engaged);
-      await store.saveTemporaryBasal(PodTemporaryBasal(
-        unitsPerHour: 2.0,
-        start: now,
-        end: now.add(const Duration(minutes: 30)),
-        automated: true,
-      ));
+      await store.saveTemporaryBasal(
+        PodTemporaryBasal(
+          unitsPerHour: 2.0,
+          start: now,
+          end: now.add(const Duration(minutes: 30)),
+          automated: true,
+        ),
+      );
     });
 
     test('the running rate is cancelled', () async {

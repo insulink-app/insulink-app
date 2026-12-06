@@ -83,14 +83,17 @@ void main() {
                 }
                 delivered++;
                 final projected = mgdl + trend * LoopLimits.fuse.inMinutes;
-                final reference = projected < mgdl ? projected : mgdl.toDouble();
+                final reference = projected < mgdl
+                    ? projected
+                    : mgdl.toDouble();
                 final worstCase =
                     reference - (iob + excess) * limits.correctionFactorMgdl;
 
                 expect(
                   worstCase,
                   greaterThanOrEqualTo(limits.suspendBelowMgdl - 1e-6),
-                  reason: 'glucose $mgdl, trend $trend, iob $iob, '
+                  reason:
+                      'glucose $mgdl, trend $trend, iob $iob, '
                       'schedule $schedule, factor $correctionFactor: '
                       'rate ${decision.unitsPerHour} adds $excess U over the '
                       'fuse and would reach $worstCase mg/dL',
@@ -107,35 +110,43 @@ void main() {
     }
 
     expect(checked, greaterThan(10000));
-    expect(delivered, greaterThan(500),
-        reason: 'a loop that never delivers would pass this vacuously');
+    expect(
+      delivered,
+      greaterThan(500),
+      reason: 'a loop that never delivers would pass this vacuously',
+    );
   });
 
-  test('below the threshold nothing is ever delivered, whatever else is true',
-      () {
-    for (final correctionFactor in [10, 35, 100]) {
-      final limits = limitsWith(
-        correctionFactorMgdl: correctionFactor,
-        suspendBelowMgdl: 85,
-        maxUnitsPerHour: 30,
-      );
-      for (var mgdl = 35; mgdl <= 85; mgdl += 1) {
-        for (final schedule in [0.0, 1.0, 3.0]) {
-          final decision = decideWith(
-            limits: limits,
-            mgdl: mgdl,
-            trendPerMinute: 0,
-            iobUnits: 0,
-            schedule: schedule,
-          );
+  test(
+    'below the threshold nothing is ever delivered, whatever else is true',
+    () {
+      for (final correctionFactor in [10, 35, 100]) {
+        final limits = limitsWith(
+          correctionFactorMgdl: correctionFactor,
+          suspendBelowMgdl: 85,
+          maxUnitsPerHour: 30,
+        );
+        for (var mgdl = 35; mgdl <= 85; mgdl += 1) {
+          for (final schedule in [0.0, 1.0, 3.0]) {
+            final decision = decideWith(
+              limits: limits,
+              mgdl: mgdl,
+              trendPerMinute: 0,
+              iobUnits: 0,
+              schedule: schedule,
+            );
 
-          expect(decision.unitsPerHour, 0,
-              reason: 'glucose $mgdl with schedule $schedule must suspend');
-          expect(decision.reason, LoopReason.suspendedLow);
+            expect(
+              decision.unitsPerHour,
+              0,
+              reason: 'glucose $mgdl with schedule $schedule must suspend',
+            );
+            expect(decision.reason, LoopReason.suspendedLow);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   /// Rising off a low is the case where stopping feels least necessary and is
   /// most necessary: the insulin that caused the fall is still working, so the
@@ -157,7 +168,11 @@ void main() {
         schedule: 1.0,
       );
 
-      expect(decision.unitsPerHour, 0, reason: 'rising at $trend still suspends');
+      expect(
+        decision.unitsPerHour,
+        0,
+        reason: 'rising at $trend still suspends',
+      );
       expect(decision.reason, LoopReason.suspendedLow);
     }
   });

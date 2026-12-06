@@ -85,8 +85,10 @@ void main() {
       ..dispose();
 
     expect(persisted.last!.pausedAtMs, isNotNull);
-    expect(WorkoutSnapshot.fromJson(persisted.last!.toJson()).pausedAtMs,
-        persisted.last!.pausedAtMs);
+    expect(
+      WorkoutSnapshot.fromJson(persisted.last!.toJson()).pausedAtMs,
+      persisted.last!.pausedAtMs,
+    );
   });
 
   test('acting on a resumed workout publishes it again', () {

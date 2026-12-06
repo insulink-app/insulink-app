@@ -31,6 +31,9 @@ void main() {
   });
 
   test('a running sensor is never early', () {
-    expect(DeviceWear(_sensor(worn: Duration.zero, active: true)).early, isFalse);
+    expect(
+      DeviceWear(_sensor(worn: Duration.zero, active: true)).early,
+      isFalse,
+    );
   });
 }

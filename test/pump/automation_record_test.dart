@@ -53,7 +53,10 @@ void main() {
 
   test('excess is remembered for the hour it fell in', () async {
     await store.startAutomationRecord();
-    await store.recordAutomationExcess(hour.add(const Duration(minutes: 40)), 1.2);
+    await store.recordAutomationExcess(
+      hour.add(const Duration(minutes: 40)),
+      1.2,
+    );
 
     expect(store.automationExcessInHour(hour), closeTo(1.2, 1e-9));
   });
@@ -61,7 +64,10 @@ void main() {
   test('several bookings in one hour add up', () async {
     await store.startAutomationRecord();
     await store.recordAutomationExcess(hour, 0.4);
-    await store.recordAutomationExcess(hour.add(const Duration(minutes: 30)), 0.5);
+    await store.recordAutomationExcess(
+      hour.add(const Duration(minutes: 30)),
+      0.5,
+    );
 
     expect(store.automationExcessInHour(hour), closeTo(0.9, 1e-9));
   });

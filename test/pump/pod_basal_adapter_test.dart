@@ -4,14 +4,13 @@ import 'package:insulink/src/pump/pod_basal_adapter.dart';
 import 'package:insulink/src/pump/protocol/pod_basal_program.dart';
 
 BasalProfile profileWith(List<double> rates) => BasalProfile(
-      name: 'test',
-      rates: List<double>.of(rates),
-      peaks: const [],
-      dailyTotal: rates.fold<double>(0, (sum, rate) => sum + rate),
-    );
+  name: 'test',
+  rates: List<double>.of(rates),
+  peaks: const [],
+  dailyTotal: rates.fold<double>(0, (sum, rate) => sum + rate),
+);
 
-BasalProfile flat(double rate) =>
-    profileWith(List<double>.filled(24, rate));
+BasalProfile flat(double rate) => profileWith(List<double>.filled(24, rate));
 
 void main() {
   group('an hourly profile becomes half-hour pod slots', () {
@@ -51,7 +50,11 @@ void main() {
     });
 
     test('every rate the app can produce converts', () {
-      for (var step = 0; step <= BasalProfile.maxRate / BasalProfile.step; step++) {
+      for (
+        var step = 0;
+        step <= BasalProfile.maxRate / BasalProfile.step;
+        step++
+      ) {
         final rate = step * BasalProfile.step;
         final adapter = PodBasalAdapter(flat(rate));
         expect(adapter.isProgrammable, isTrue, reason: '$rate U/h');
@@ -77,7 +80,9 @@ void main() {
     });
 
     test('a profile that does not cover 24 hours', () {
-      final adapter = PodBasalAdapter(profileWith(List<double>.filled(12, 1.0)));
+      final adapter = PodBasalAdapter(
+        profileWith(List<double>.filled(12, 1.0)),
+      );
       expect(adapter.isProgrammable, isFalse);
       expect(adapter.problem, contains('24 hours'));
     });
