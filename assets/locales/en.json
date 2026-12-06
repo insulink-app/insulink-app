@@ -488,10 +488,8 @@
       "unfinished": "This pod is paired but not running yet. Continue the activation so it starts delivering.",
       "no_pod_steps": {
         "fill": "Fill the pod with insulin",
-        "body": "Keep it off your body for now",
-        "fingerprint": "Set up a fingerprint on this phone"
-      },
-      "no_pod_pdm": "Afterwards only Insulink controls the pod, your PDM no longer can."
+        "body": "Keep it off your body for now"
+      }
     },
     "action": {
       "refresh": "Read status",
