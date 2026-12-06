@@ -40,7 +40,8 @@ void main() {
     storage['battery_saver_until'] = '${msFromNow(const Duration(minutes: 1))}';
     expect(await ProfileBatteryState.loadActive(), BatteryMode.saving);
 
-    storage['battery_saver_until'] = '${msFromNow(const Duration(minutes: -1))}';
+    storage['battery_saver_until'] =
+        '${msFromNow(const Duration(minutes: -1))}';
     expect(await ProfileBatteryState.loadActive(), BatteryMode.off);
     expect((await ProfileBatteryState.load()).activeMode, BatteryMode.off);
   });
@@ -49,7 +50,8 @@ void main() {
   test('a lapsed run keeps its duration but clears the end', () async {
     storage['battery_saver_mode'] = 'extreme';
     storage['battery_saver_window_min'] = '480';
-    storage['battery_saver_until'] = '${msFromNow(const Duration(minutes: -1))}';
+    storage['battery_saver_until'] =
+        '${msFromNow(const Duration(minutes: -1))}';
     final stored = await ProfileBatteryState.loadRaw();
     expect(stored.mode, BatteryMode.off);
     expect(stored.window.windowMin, 480);

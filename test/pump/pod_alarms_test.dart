@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -118,17 +117,19 @@ void main() {
       expect(notifications.shown, [expiryId]);
     });
 
-    test('switched off, it stays quiet — and can still fire once switched on',
-        () async {
-      await pairPod(age: const Duration(hours: 77));
-      await NotificationSetting.podExpiry.save(false);
-      await alarms.checkExpiry(store);
-      expect(notifications.shown, isEmpty);
+    test(
+      'switched off, it stays quiet — and can still fire once switched on',
+      () async {
+        await pairPod(age: const Duration(hours: 77));
+        await NotificationSetting.podExpiry.save(false);
+        await alarms.checkExpiry(store);
+        expect(notifications.shown, isEmpty);
 
-      await NotificationSetting.podExpiry.save(true);
-      await alarms.checkExpiry(store);
-      expect(notifications.shown, [expiryId]);
-    });
+        await NotificationSetting.podExpiry.save(true);
+        await alarms.checkExpiry(store);
+        expect(notifications.shown, [expiryId]);
+      },
+    );
 
     test('nothing fires without a pod', () async {
       await alarms.checkExpiry(store);
@@ -200,9 +201,8 @@ void main() {
   });
 
   group('a pod that stopped on its own', () {
-    PodStatusResponse suspended() => PodStatusResponse(statusBody(
-          delivery: PodDeliveryStatus.suspended,
-        ));
+    PodStatusResponse suspended() =>
+        PodStatusResponse(statusBody(delivery: PodDeliveryStatus.suspended));
 
     test('is reported', () async {
       await pairPod();
@@ -221,15 +221,18 @@ void main() {
       expect(notifications.shown, isEmpty);
     });
 
-    test('a restarted service does not mistake our suspend for a fault', () async {
-      await pairPod();
-      await store.setSuspendedByUs(true);
-      // A fresh manager, as after a service restart: it assumes delivery until
-      // told otherwise, and the stored flag is what keeps it quiet.
-      final restarted = PodAlarmManager(FlutterLocalNotificationsPlugin());
-      await restarted.checkDelivering(store, suspended());
-      expect(notifications.shown, isEmpty);
-    });
+    test(
+      'a restarted service does not mistake our suspend for a fault',
+      () async {
+        await pairPod();
+        await store.setSuspendedByUs(true);
+        // A fresh manager, as after a service restart: it assumes delivery until
+        // told otherwise, and the stored flag is what keeps it quiet.
+        final restarted = PodAlarmManager(FlutterLocalNotificationsPlugin());
+        await restarted.checkDelivering(store, suspended());
+        expect(notifications.shown, isEmpty);
+      },
+    );
 
     test('delivering again clears both the notice and the flag', () async {
       await pairPod();
@@ -244,10 +247,12 @@ void main() {
       await alarms.checkDelivering(store, PodStatusResponse(statusBody()));
       await alarms.checkDelivering(
         store,
-        PodStatusResponse(statusBody(
-          lifecycle: PodLifecycleStatus.deactivated,
-          delivery: PodDeliveryStatus.suspended,
-        )),
+        PodStatusResponse(
+          statusBody(
+            lifecycle: PodLifecycleStatus.deactivated,
+            delivery: PodDeliveryStatus.suspended,
+          ),
+        ),
       );
       expect(notifications.shown, isEmpty);
     });
@@ -315,7 +320,14 @@ void main() {
 
   group('notification ids', () {
     test('stay clear of the CGM manager range', () {
-      for (final id in [expiryId, expiredId, reservoirId, alarmId, unreachableId, stoppedId]) {
+      for (final id in [
+        expiryId,
+        expiredId,
+        reservoirId,
+        alarmId,
+        unreachableId,
+        stoppedId,
+      ]) {
         expect(id, greaterThan(104));
       }
       expect(

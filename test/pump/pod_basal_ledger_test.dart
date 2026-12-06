@@ -106,9 +106,13 @@ void main() {
       // The newest sample survived; the oldest did not.
       expect(
         pending.last['at'],
-        DateTime(2026, 3, 1, 12, 0)
-            .add(const Duration(minutes: 15 * 210))
-            .millisecondsSinceEpoch,
+        DateTime(
+          2026,
+          3,
+          1,
+          12,
+          0,
+        ).add(const Duration(minutes: 15 * 210)).millisecondsSinceEpoch,
       );
     });
 

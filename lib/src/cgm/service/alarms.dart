@@ -245,6 +245,7 @@ class G7AlarmManager {
 
   /// Notification id for the "sensor keeps repeating one value" warning.
   static const _stuckValueId = 108;
+
   /// Notification id for the morning "last night you slept …" summary. Public
   /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
   static const sleepSummaryId = 130;

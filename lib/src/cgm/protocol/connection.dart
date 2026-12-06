@@ -32,11 +32,26 @@ class G7Connection implements CgmConnection {
     this.onUpdate,
     this.onConnectionState,
     this.onArchive,
+    this.sensorKey,
+    this.onKeyResolved,
+    this.excludedDeviceIds,
   });
 
   final CgmStore store;
   final String serial;
   final String pairingCode;
+
+  /// The key this sensor is stored under, when it is not the primary's
+  /// [CgmStore.resolvedKey] (an additional sensor, `docs/MULTI_SENSOR.md`).
+  /// Empty for a G7 that has not been found yet.
+  final String? sensorKey;
+
+  /// Persists the key a first scan resolved. Defaults to the primary's
+  /// [CgmStore.saveResolvedKey].
+  final Future<void> Function(String key)? onKeyResolved;
+
+  /// BLE ids of the other sensors held, which a broad scan must not pair to.
+  final Set<String> Function()? excludedDeviceIds;
 
   /// A human-readable handshake/log line (mirrors the old in-app log pane).
   final void Function(String line)? onLog;
@@ -51,8 +66,9 @@ class G7Connection implements CgmConnection {
   /// Connection up/down transitions.
   final void Function(bool connected)? onConnectionState;
 
-  /// Newly-known readings (epoch-minute → mg/dL), fired alongside every archive
-  /// write so a listener can mirror them to the backend.
+  /// Newly-known readings (epoch-minute → mg/dL). The host writes them to the
+  /// long-term archive and the backend, and only for the primary sensor, so two
+  /// sensors held at once never both feed the history.
   final void Function(Map<int, int> byEpochMinute)? onArchive;
 
   BleTransport? _transport;
@@ -111,12 +127,17 @@ class G7Connection implements CgmConnection {
   /// (a known-paired sensor); a fresh pair / swapped sensor returns null so we
   /// discover the new device instead of chasing one that's gone.
   String? get _knownDeviceId {
-    final pinKey = serial.isNotEmpty ? serial : (store.resolvedKey ?? '');
+    final pinKey = serial.isNotEmpty ? serial : _currentKey;
     if (pinKey.isEmpty || store.sessionKey(pinKey) == null) {
       return null;
     }
     return store.deviceId(pinKey);
   }
+
+  /// The key resolved by this process, else the one this sensor was set up with.
+  String get _currentKey => _persistKey.isNotEmpty
+      ? _persistKey
+      : (sensorKey ?? store.resolvedKey ?? '');
 
   /// The latest known glucose value (live EGV, else newest history point).
   @override
@@ -229,14 +250,11 @@ class G7Connection implements CgmConnection {
     if (start == null || _byTime.isEmpty) {
       return;
     }
-    final out = <DateTime, int>{};
     final byMinute = <int, int>{};
     _byTime.forEach((secs, mgdl) {
       final at = start.add(Duration(seconds: secs));
-      out[at] = mgdl;
       byMinute[at.millisecondsSinceEpoch ~/ 60000] = mgdl;
     });
-    store.archiveAddAll(out);
     onArchive?.call(byMinute);
   }
 
@@ -308,6 +326,7 @@ class G7Connection implements CgmConnection {
         _log(knownId == null ? 'scanning for DXCM…' : 'scanning for $knownId…');
         final found = await BleTransport.scanForSensor(
           wantedId: knownId,
+          excludedIds: excludedDeviceIds?.call() ?? const {},
           log: _log,
         );
         if (found == null) {
@@ -333,7 +352,7 @@ class G7Connection implements CgmConnection {
       // entered, key everything by the sensor's BLE id so caching still works.
       // Persist it so the UI and future service starts resolve to the same key.
       _persistKey = serial.isNotEmpty ? serial : device.remoteId.str;
-      await store.saveResolvedKey(_persistKey);
+      await (onKeyResolved ?? store.saveResolvedKey)(_persistKey);
       // Seed in-memory history from the store so backfill only fetches the gap.
       if (!_historyLoaded && _persistKey.isNotEmpty) {
         _historyLoaded = true;

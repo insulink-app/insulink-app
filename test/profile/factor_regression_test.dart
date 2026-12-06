@@ -43,8 +43,7 @@ void main() {
         () {
           final carbs = 30 + random.nextInt(60).toDouble();
           final correction = (random.nextInt(9) - 4) * 0.5;
-          final insulin =
-              ((carbs / 10 + correction) * 20).round() / 20;
+          final insulin = ((carbs / 10 + correction) * 20).round() / 20;
           return window(
             carbs: carbs,
             insulin: insulin,
@@ -65,14 +64,17 @@ void main() {
   /// The case that must be refused rather than answered: every dose is exactly
   /// the carbohydrates divided by the ratio, so the two columns are multiples of
   /// each other and no fit can tell which of them moved the glucose.
-  test('it refuses a log where insulin only ever follows the carbohydrates', () {
-    final windows = [
-      for (var meal = 0; meal < 40; meal++)
-        window(carbs: 20 + meal.toDouble(), insulin: (20 + meal) / 10),
-    ];
+  test(
+    'it refuses a log where insulin only ever follows the carbohydrates',
+    () {
+      final windows = [
+        for (var meal = 0; meal < 40; meal++)
+          window(carbs: 20 + meal.toDouble(), insulin: (20 + meal) / 10),
+      ];
 
-    expect(CorrectionFactorFit(windows).mgdlPerUnit, isNull);
-  });
+      expect(CorrectionFactorFit(windows).mgdlPerUnit, isNull);
+    },
+  );
 
   /// Noise without a real signal must not be read as one either.
   test('it refuses windows whose scatter swamps the answer', () {
@@ -91,8 +93,9 @@ void main() {
 
   test('a handful of meals is never enough for a fit', () {
     expect(
-      CorrectionFactorFit(realisticWeeks(count: CorrectionFactorFit.minWindows - 1))
-          .mgdlPerUnit,
+      CorrectionFactorFit(
+        realisticWeeks(count: CorrectionFactorFit.minWindows - 1),
+      ).mgdlPerUnit,
       isNull,
     );
   });

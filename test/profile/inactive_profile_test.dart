@@ -13,14 +13,13 @@ void main() {
   setUp(installSecureStorageMock);
 
   BasalProfile named(String name, double rate) => BasalProfile(
-        name: name,
-        rates: List<double>.filled(24, rate),
-        peaks: const [],
-        dailyTotal: rate * 24,
-      );
+    name: name,
+    rates: List<double>.filled(24, rate),
+    peaks: const [],
+    dailyTotal: rate * 24,
+  );
 
-  ProfileBasalState stateWith() =>
-      ProfileBasalState([named('Alltag', 1.0)], 0);
+  ProfileBasalState stateWith() => ProfileBasalState([named('Alltag', 1.0)], 0);
 
   test('a suggested profile does not become the active one', () {
     final state = stateWith();
@@ -58,8 +57,11 @@ void main() {
     state.addInactiveProfile(named('Vorschlag 7', 1.1));
     state.addInactiveProfile(named('Vorschlag 30', 1.2));
 
-    expect(state.profiles.map((profile) => profile.name),
-        ['Alltag', 'Vorschlag 7', 'Vorschlag 30']);
+    expect(state.profiles.map((profile) => profile.name), [
+      'Alltag',
+      'Vorschlag 7',
+      'Vorschlag 30',
+    ]);
     expect(state.activeIndex, 0);
   });
 }

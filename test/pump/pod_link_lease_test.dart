@@ -31,13 +31,15 @@ void main() {
       );
     });
 
-    test('the holder can take it again, so its own retries are not blocked',
-        () async {
-      final service = leaseFor('the background service');
-      await service.take(now: now);
+    test(
+      'the holder can take it again, so its own retries are not blocked',
+      () async {
+        final service = leaseFor('the background service');
+        await service.take(now: now);
 
-      await expectLater(service.take(now: now), completes);
-    });
+        await expectLater(service.take(now: now), completes);
+      },
+    );
 
     /// The watch and the automation run chained on the same tick and share one
     /// owner, so neither can lock the other out of its own isolate.
@@ -116,16 +118,20 @@ void main() {
         throwsA(isA<PodLinkBusy>()),
       );
 
-      expect(DateTime.now().difference(start),
-          lessThan(const Duration(milliseconds: 200)));
+      expect(
+        DateTime.now().difference(start),
+        lessThan(const Duration(milliseconds: 200)),
+      );
     });
 
     test('a patient owner still gives up eventually', () async {
       await leaseFor('the background service').take(now: now);
 
       await expectLater(
-        leaseFor('the app', patience: const Duration(milliseconds: 800))
-            .take(now: now),
+        leaseFor(
+          'the app',
+          patience: const Duration(milliseconds: 800),
+        ).take(now: now),
         throwsA(isA<PodLinkBusy>()),
       );
     });

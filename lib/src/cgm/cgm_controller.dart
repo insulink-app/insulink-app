@@ -18,7 +18,10 @@ import 'package:insulink/src/libre3/libre3_activation.dart';
 import 'package:insulink/src/cgm/protocol/device_info.dart';
 import 'package:insulink/src/cgm/event_sync.dart';
 import 'package:insulink/src/cgm/glucose_prediction.dart';
+import 'package:insulink/src/cgm/sensor_fleet.dart';
 import 'package:insulink/src/cgm/sensor_restore.dart';
+import 'package:insulink/src/cgm/sensor_restore_set.dart';
+import 'package:insulink/src/cgm/sensor_slot.dart';
 import 'package:insulink/src/cgm/sensor_sync.dart';
 import 'package:insulink/src/cgm/stuck_value/stuck_value_detector.dart';
 import 'package:insulink/src/cgm/cgm_store.dart';
@@ -69,9 +72,106 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   SensorType get sensorType => _store?.sensorType ?? SensorType.dexcomG7;
 
   /// Switch the sensor type the pairing UI shows (persisted so the service
-  /// isolate builds the matching connection).
+  /// isolate builds the matching connection). While a sensor is being added
+  /// next to the primary it only picks the new sensor's type: the primary's
+  /// must not change under it.
   Future<void> setSensorType(SensorType type) async {
+    if (_adding) {
+      _addType = type;
+      notifyListeners();
+      return;
+    }
     await _store?.saveSensorType(type);
+    notifyListeners();
+  }
+
+  /// Whether the pairing form is open to add a sensor next to the primary
+  /// (`docs/MULTI_SENSOR.md`).
+  bool get adding => _adding;
+  bool _adding = false;
+  SensorType _addType = SensorType.dexcomG7;
+
+  /// The pairing-code field of a sensor being added. Separate from [code], which
+  /// holds the primary's code and is re-saved by every [start].
+  final addCode = TextEditingController();
+
+  /// The type the pairing form shows: the new sensor's while adding one.
+  SensorType get pairingType => _adding ? _addType : sensorType;
+
+  /// The code field the pairing form edits.
+  TextEditingController get pairingCodeField => _adding ? addCode : code;
+
+  /// Another sensor can be added once every held one, the primary included,
+  /// has been found, so only one sensor ever waits for its first scan: two
+  /// broad G7 scans at once could both pick up the same new sensor.
+  bool get canAddSensor => hasSensor && (fleet?.allResolved ?? false);
+
+  void setAdding(bool adding) {
+    _adding = adding;
+    addCode.clear();
+    notifyListeners();
+  }
+
+  SensorFleet? get fleet => _store == null ? null : SensorFleet(_store!);
+
+  /// The sensors held next to the primary.
+  List<SensorSlot> get companionSensors => fleet?.companions ?? const [];
+
+  /// The pairing form's connect button: pair the primary, or add a G7 next to
+  /// it. The new one takes over by itself once its warm-up is done.
+  Future<void> connectPairing() async {
+    if (!_adding) {
+      return start();
+    }
+    if (addCode.text.trim().isEmpty) {
+      return;
+    }
+    final slot = SensorSlot(
+      type: SensorType.dexcomG7,
+      pairingCode: addCode.text.trim(),
+      takeover: true,
+    );
+    await _addCompanion(slot);
+  }
+
+  Future<void> _addCompanion(SensorSlot slot) async {
+    await fleet?.add(slot);
+    _adding = false;
+    addCode.clear();
+    _append('sensor added next to the primary');
+    await _applySensorChange();
+  }
+
+  /// Make an additional sensor the primary. Any pending takeover is dropped:
+  /// the user's choice wins.
+  Future<void> makePrimary(String key) async {
+    await fleet?.makePrimary(key);
+    _append('main sensor switched to $key');
+    await _reloadFromStore();
+    await _applySensorChange();
+  }
+
+  /// Stop one additional sensor without touching the others.
+  /// The account keeps its record, stamped as gone, like the primary's.
+  Future<void> stopCompanion(String key) async {
+    await _store?.reload();
+    final backendId = _store?.backendSensorId(key);
+    if (backendId != null) {
+      await _tellTheAccountSensorIsGone(backendId);
+    }
+    await fleet?.stop(key);
+    _append('sensor $key stopped');
+    notifyListeners();
+    await fleet?.notifyService();
+  }
+
+  /// Let the service pick up a changed set of sensors without dropping the
+  /// links it holds; start it when it is not running.
+  Future<void> _applySensorChange() async {
+    final notified = await fleet?.notifyService() ?? false;
+    if (!notified) {
+      await start();
+    }
     notifyListeners();
   }
 
@@ -96,14 +196,24 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final result = await Libre3Activation(accountId: accountId).run();
       final key = result.bleMac;
-      await store.saveSensorType(SensorType.abbottLibre3);
-      await store.saveResolvedKey(key);
       await store.saveLibreMac(key, result.bleMac);
       await store.saveLibrePin(key, result.blePin);
       await store.clearLibreAuthKey(key);
       _append(
         'Libre 3 activated: ${result.bleMac} pin ${store.librePinHex(key)}',
       );
+      if (_adding) {
+        onActivated?.call();
+        final slot = SensorSlot(
+          type: SensorType.abbottLibre3,
+          key: key,
+          takeover: true,
+        );
+        await _addCompanion(slot);
+        return null;
+      }
+      await store.saveSensorType(SensorType.abbottLibre3);
+      await store.saveResolvedKey(key);
       await store.saveIdentity(serial: '', pairingCode: '');
       code.text = '';
       onActivated?.call();
@@ -420,6 +530,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// Runs on launch, on resume and on every service update. Pods are never
   /// touched here; they have their own lifecycle. True when it forgot.
   Future<bool> _forgetIfExpired() async {
+    await _stopExpiredCompanions();
     final start = _sensorStart;
     if (start == null || DemoMode.enabled || _forgettingExpired) {
       return false;
@@ -436,6 +547,29 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     await forgetSensor().whenComplete(() => _forgettingExpired = false);
     return true;
   }
+
+  /// Additional sensors are forgotten like the primary once their session is
+  /// over: in the overlap case that is the old sensor, after the new one took
+  /// over.
+  ///
+  /// Runs on every service update, so a run still telling the account about
+  /// one sensor must not be joined by a second that stops it again.
+  Future<void> _stopExpiredCompanions() async {
+    if (DemoMode.enabled || _stoppingExpiredCompanions) {
+      return;
+    }
+    _stoppingExpiredCompanions = true;
+    try {
+      for (final slot in fleet?.expired ?? const <SensorSlot>[]) {
+        _append('sensor ${slot.key} expired, stopping it');
+        await stopCompanion(slot.key);
+      }
+    } finally {
+      _stoppingExpiredCompanions = false;
+    }
+  }
+
+  bool _stoppingExpiredCompanions = false;
 
   /// The current glucose forecast overlay, fetched from the backend when the
   /// prediction setting is on (null when off or unavailable). [predictionBase]
@@ -635,6 +769,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// one arrives. Data is keyed by the resolved key (the sensor BLE id).
   void _restoreFromCache(CgmStore store) {
     final key = _key;
+    _shownKey = key;
     if (key.isEmpty) {
       return;
     }
@@ -647,6 +782,11 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
       _latestIsLive = false;
     }
   }
+
+  /// The sensor key the view was last filled from. A different [_key] after a
+  /// reload means another sensor became the primary (a takeover in the service,
+  /// `docs/MULTI_SENSOR.md`), so the view starts over from that sensor's cache.
+  String? _shownKey;
 
   /// Staleness threshold. The G7 delivers roughly every 5 min, so no fresh
   /// reading for well over two cycles means the background link is dead — Doze,
@@ -816,6 +956,9 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     if (key.isEmpty || _disposed) {
       return;
     }
+    if (key != _shownKey) {
+      return _showNewPrimary(store);
+    }
     _byTime
       ..clear()
       ..addAll(store.loadReadings(key));
@@ -829,6 +972,22 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     _info = store.loadInfo(key) ?? _info;
     _sensorStart = store.loadSensorStart(key) ?? _sensorStart;
     notifyListeners();
+  }
+
+  void _showNewPrimary(CgmStore store) {
+    _resetSensorView();
+    _restoreFromCache(store);
+    code.text = store.pairingCode ?? '';
+    notifyListeners();
+  }
+
+  /// Drop everything shown about the primary sensor.
+  void _resetSensorView() {
+    _latest = null;
+    _latestIsLive = false;
+    _byTime.clear();
+    _info = G7DeviceInfo();
+    _sensorStart = null;
   }
 
   Future<void> _refreshServiceState() async {
@@ -1030,23 +1189,50 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// The account's stored sensor to offer for restore, or null when there's
+  /// The account's running sensors to offer for restore, or null when there's
   /// already a local sensor, none on the backend, or the offer was dismissed.
-  Future<SensorRestore?> availableBackendSensor(BuildContext context) async {
+  Future<SensorRestoreSet?> availableBackendSensors(
+    BuildContext context,
+  ) async {
     if (hasSensor) {
       return null;
     }
-    final restore = await SensorSync().fetchCurrent(context);
+    final restore = await SensorSync().fetchRunning(context);
     if (restore == null) {
       return null;
     }
-    if (_store?.restoreDismissedId == restore.sensorId) {
+    if (_store?.restoreDismissedId == restore.primary.sensorId) {
       return null;
     }
     return restore;
   }
 
-  /// Remember the user declined restoring [sensorId] so it isn't offered again.
+  /// Adopt every running sensor of [restore]: the companions are held next to
+  /// the primary again (`docs/MULTI_SENSOR.md`), then the primary is restored
+  /// and, for a G7, reading starts for all of them ([restoreSensor]).
+  Future<bool> restoreSensors(SensorRestoreSet restore) async {
+    final store = _store;
+    if (store == null) {
+      return false;
+    }
+    for (final companion in restore.companions) {
+      await _restoreG7Identity(store, companion);
+      await store.saveBackendSensorId(
+        companion.resolvedKey,
+        companion.sensorId,
+      );
+      await fleet?.add(
+        SensorSlot(
+          type: SensorType.dexcomG7,
+          key: companion.resolvedKey,
+          pairingCode: companion.pairingCode ?? '',
+        ),
+      );
+    }
+    return restoreSensor(restore.primary);
+  }
+
+  /// Remember the user declined restoring [restore] so it isn't offered again.
   /// Says this sensor is gone: locally, so the card goes at once, and to the
   /// ACCOUNT, so it stays gone.
   ///
@@ -1055,9 +1241,14 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// came back offering itself every time. Best-effort towards the account,
   /// including a thrown call: a phone with no signal must still be able to
   /// dismiss a card.
-  Future<void> dismissRestore(String sensorId) async {
-    await _store?.setRestoreDismissed(sensorId);
-    await _tellTheAccountSensorIsGone(sensorId);
+  ///
+  /// Every sensor the offer would have adopted is said to be gone, not only
+  /// the primary, or the next one would be offered at the next launch.
+  Future<void> dismissRestore(SensorRestoreSet restore) async {
+    await _store?.setRestoreDismissed(restore.primary.sensorId);
+    for (final sensor in restore.all) {
+      await _tellTheAccountSensorIsGone(sensor.sensorId);
+    }
   }
 
   Future<void> _tellTheAccountSensorIsGone(String sensorId) async {
@@ -1246,9 +1437,16 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// analysis history survives switching to a new sensor; only the current-session
   /// chart resets. With the session key cleared, the next connect scans broadly
   /// and pairs whatever new sensor is presented (see G7Connection.connect).
+  ///
+  /// With other sensors held the oldest of them becomes the primary instead,
+  /// and the service keeps running for it (`docs/MULTI_SENSOR.md`).
   Future<void> forgetSensor() async {
+    await _store?.reload();
     final key = _key;
-    await FlutterForegroundTask.stopService();
+    final handOver = companionSensors.isNotEmpty;
+    if (!handOver) {
+      await FlutterForegroundTask.stopService();
+    }
     await _store?.addEvent('sensor_stopped');
     final store = _store;
     if (store != null) {
@@ -1262,15 +1460,16 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     }
     await _store?.clearSensor(key);
     _append('sensor forgotten');
+    if (handOver && await fleet!.promoteNext()) {
+      _showNewPrimary(_store!);
+      await _applySensorChange();
+      return;
+    }
     if (_disposed) {
       return;
     }
     _serviceRunning = false;
-    _latest = null;
-    _latestIsLive = false;
-    _byTime.clear();
-    _info = G7DeviceInfo();
-    _sensorStart = null;
+    _resetSensorView();
     code.text = '';
     notifyListeners();
   }
@@ -1324,6 +1523,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     _demoSensor?.stop();
     WidgetsBinding.instance.removeObserver(this);
     code.dispose();
+    addCode.dispose();
     super.dispose();
   }
 }

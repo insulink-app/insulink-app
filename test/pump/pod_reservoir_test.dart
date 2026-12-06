@@ -9,13 +9,16 @@ void main() {
     /// The pod stops measuring around 50 U and sends a sentinel instead, so a
     /// full pod reports no number at all. The bar has to read that as full, not
     /// as empty.
-    test('above its measuring range the bar is full, with no figure to print', () {
-      final level = read(null);
-      expect(level.fraction, 1);
-      expect(level.isAboveRange, isTrue);
-      expect(level.hasNumber, isFalse);
-      expect(level.isLow, isFalse);
-    });
+    test(
+      'above its measuring range the bar is full, with no figure to print',
+      () {
+        final level = read(null);
+        expect(level.fraction, 1);
+        expect(level.isAboveRange, isTrue);
+        expect(level.hasNumber, isFalse);
+        expect(level.isLow, isFalse);
+      },
+    );
 
     /// The same missing number means the opposite before anything was read, which
     /// is why the model is told whether a status exists at all.
@@ -46,7 +49,10 @@ void main() {
       expect(read(9.95).isLow, isTrue);
       expect(read(10.05).isLow, isFalse);
       expect(read(null).isLow, isFalse);
-      expect(const PodReservoirLevel(hasStatus: false, units: null).isLow, isFalse);
+      expect(
+        const PodReservoirLevel(hasStatus: false, units: null).isLow,
+        isFalse,
+      );
     });
   });
 }

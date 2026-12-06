@@ -20,10 +20,7 @@ void main() {
     await state.add(7.4, at: at(2026, 3));
     await state.add(6.8, at: at(2025, 9));
     await state.add(7.1, at: at(2025, 12));
-    expect(
-      [for (final entry in state.entries) entry.percent],
-      [6.8, 7.1, 7.4],
-    );
+    expect([for (final entry in state.entries) entry.percent], [6.8, 7.1, 7.4]);
     expect(state.latest?.percent, 7.4);
     expect(state.previous?.percent, 7.1);
   });
@@ -49,10 +46,7 @@ void main() {
     final state = Hba1cState([]);
     await state.add(7.4, at: at(2026, 3));
     await state.adopt([
-      Hba1cEntry(
-        atEpochMs: at(2025, 9).millisecondsSinceEpoch,
-        percent: 6.8,
-      ),
+      Hba1cEntry(atEpochMs: at(2025, 9).millisecondsSinceEpoch, percent: 6.8),
     ]);
     expect([for (final entry in state.entries) entry.percent], [6.8, 7.4]);
   });

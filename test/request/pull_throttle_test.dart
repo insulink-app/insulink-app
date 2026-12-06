@@ -38,21 +38,23 @@ void main() {
     expect(runs, 2);
   });
 
-  test('the stamp is taken before the pull, so overlapping opens fire once',
-      () async {
-    const throttle = PullThrottle('e');
-    throttle.reset();
-    var runs = 0;
-    Future<void> slow() async {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      runs++;
-    }
+  test(
+    'the stamp is taken before the pull, so overlapping opens fire once',
+    () async {
+      const throttle = PullThrottle('e');
+      throttle.reset();
+      var runs = 0;
+      Future<void> slow() async {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        runs++;
+      }
 
-    // Two opens racing before the first completes: the second must see the
-    // stamp already set and skip.
-    await Future.wait([throttle.run(slow), throttle.run(slow)]);
-    expect(runs, 1);
-  });
+      // Two opens racing before the first completes: the second must see the
+      // stamp already set and skip.
+      await Future.wait([throttle.run(slow), throttle.run(slow)]);
+      expect(runs, 1);
+    },
+  );
 
   test('keys are independent', () async {
     const first = PullThrottle('f1');

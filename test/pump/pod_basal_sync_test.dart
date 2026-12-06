@@ -45,10 +45,12 @@ void main() {
     /// it runs. Treating that as "already matches" hid the only control that
     /// sends a schedule, while the automation refused to start for want of that
     /// same schedule, with no way out of it.
-    test('a pod with no schedule on file is flagged, not assumed to match',
-        () async {
-      expect(controller.runsDifferentBasalThan(flat(0.8)), isTrue);
-    });
+    test(
+      'a pod with no schedule on file is flagged, not assumed to match',
+      () async {
+        expect(controller.runsDifferentBasalThan(flat(0.8)), isTrue);
+      },
+    );
 
     test('a profile matching what the pod was given is not flagged', () async {
       await store.saveBasalRates(PodController.hourlyRatesOf(flat(0.8)));
@@ -67,9 +69,15 @@ void main() {
       await store.saveBasalRates(rates);
       final edited = PodBasalProgram([
         const PodBasalSegment(
-            startSlot: 0, endSlot: 2, rateHundredthUnitsPerHour: 120),
+          startSlot: 0,
+          endSlot: 2,
+          rateHundredthUnitsPerHour: 120,
+        ),
         const PodBasalSegment(
-            startSlot: 2, endSlot: 48, rateHundredthUnitsPerHour: 80),
+          startSlot: 2,
+          endSlot: 48,
+          rateHundredthUnitsPerHour: 80,
+        ),
       ]);
       expect(controller.runsDifferentBasalThan(edited), isTrue);
     });

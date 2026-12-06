@@ -31,18 +31,20 @@ void main() {
     expect(reloaded, 0);
   });
 
-  test('rewriting a watched key with its own value counts as no change',
-      () async {
-    const storage = FlutterSecureStorage();
-    await storage.write(key: 'a', value: 'v');
-    var reloaded = 0;
-    await const SyncReload().ifChanged(
-      watched,
-      () async => storage.write(key: 'a', value: 'v'),
-      (_) async => reloaded++,
-    );
-    expect(reloaded, 0);
-  });
+  test(
+    'rewriting a watched key with its own value counts as no change',
+    () async {
+      const storage = FlutterSecureStorage();
+      await storage.write(key: 'a', value: 'v');
+      var reloaded = 0;
+      await const SyncReload().ifChanged(
+        watched,
+        () async => storage.write(key: 'a', value: 'v'),
+        (_) async => reloaded++,
+      );
+      expect(reloaded, 0);
+    },
+  );
 
   test('a change to an UNwatched key does not trigger reload', () async {
     const storage = FlutterSecureStorage();
@@ -56,17 +58,19 @@ void main() {
     expect(reloaded, 0);
   });
 
-  test('only the keys that changed are reported, not every watched key',
-      () async {
-    const storage = FlutterSecureStorage();
-    await storage.write(key: 'a', value: 'v');
-    await storage.write(key: 'b', value: 'v');
-    Set<String>? seen;
-    await const SyncReload().ifChanged(
-      watched,
-      () async => storage.write(key: 'b', value: 'w'),
-      (changed) async => seen = changed,
-    );
-    expect(seen, {'b'});
-  });
+  test(
+    'only the keys that changed are reported, not every watched key',
+    () async {
+      const storage = FlutterSecureStorage();
+      await storage.write(key: 'a', value: 'v');
+      await storage.write(key: 'b', value: 'v');
+      Set<String>? seen;
+      await const SyncReload().ifChanged(
+        watched,
+        () async => storage.write(key: 'b', value: 'w'),
+        (changed) async => seen = changed,
+      );
+      expect(seen, {'b'});
+    },
+  );
 }

@@ -45,15 +45,18 @@ void main() {
     expect(account.microBolusTotal(store), closeTo(0.1, 1e-9));
   });
 
-  test('a delivery both sides know is listed once, as the phone has it', () async {
-    await store.recordDelivery(
-      PodDelivery(at: bolusAt, units: 2.5, kind: PodDeliveryKind.bolus),
-    );
+  test(
+    'a delivery both sides know is listed once, as the phone has it',
+    () async {
+      await store.recordDelivery(
+        PodDelivery(at: bolusAt, units: 2.5, kind: PodDeliveryKind.bolus),
+      );
 
-    final boluses = account
-        .mergedDeliveries(store)
-        .where((entry) => entry.kind == PodDeliveryKind.bolus);
+      final boluses = account
+          .mergedDeliveries(store)
+          .where((entry) => entry.kind == PodDeliveryKind.bolus);
 
-    expect(boluses.single.units, 2.5);
-  });
+      expect(boluses.single.units, 2.5);
+    },
+  );
 }

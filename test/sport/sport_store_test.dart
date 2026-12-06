@@ -15,8 +15,9 @@ void main() {
 
   /// A detection lapses after [SportStore.pendingLifetime], so the fixtures sit
   /// an hour ago and the small offsets below only order them against each other.
-  final recently =
-      DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch;
+  final recently = DateTime.now()
+      .subtract(const Duration(hours: 1))
+      .millisecondsSinceEpoch;
 
   CardioTraining training(String id, {bool detected = false}) => CardioTraining(
     id: id,
@@ -56,7 +57,10 @@ void main() {
     expect(await store.loadCaloriesGoal(), 700);
     expect(await store.loadWeightGoalKg(), 74.5);
     expect(await store.loadDetectWatermark(), 1234567);
-    expect(await store.loadStepsBaseline(), (date: '2026-07-09', counter: 4200));
+    expect(await store.loadStepsBaseline(), (
+      date: '2026-07-09',
+      counter: 4200,
+    ));
   });
 
   test('an empty list key loads as empty, not as a crash', () async {
@@ -90,14 +94,17 @@ void main() {
     expect(loaded.first.id, 't5');
   });
 
-  test('confirming a pending training moves it to the confirmed list', () async {
-    await store.savePendingTrainings([training('a'), training('b')]);
+  test(
+    'confirming a pending training moves it to the confirmed list',
+    () async {
+      await store.savePendingTrainings([training('a'), training('b')]);
 
-    await store.confirmPendingTraining('a');
+      await store.confirmPendingTraining('a');
 
-    expect((await store.loadTrainings()).single.id, 'a');
-    expect((await store.loadPendingTrainings()).single.id, 'b');
-  });
+      expect((await store.loadTrainings()).single.id, 'a');
+      expect((await store.loadPendingTrainings()).single.id, 'b');
+    },
+  );
 
   test('confirming an unknown id changes nothing', () async {
     await store.savePendingTrainings([training('a')]);

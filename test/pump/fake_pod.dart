@@ -43,7 +43,10 @@ class FakePodLink implements PodLink {
   }
 
   @override
-  Future<Uint8List?> read(PodCharacteristic characteristic, Duration timeout) async {
+  Future<Uint8List?> read(
+    PodCharacteristic characteristic,
+    Duration timeout,
+  ) async {
     final queue = _inbox[characteristic]!;
     if (queue.isEmpty) {
       return null;
@@ -58,7 +61,8 @@ class FakePodLink implements PodLink {
   }
 
   @override
-  void flush(PodCharacteristic characteristic) => _inbox[characteristic]!.clear();
+  void flush(PodCharacteristic characteristic) =>
+      _inbox[characteristic]!.clear();
 
   /// Has the pod ask to send [message] without having been prompted, the way a
   /// real pod answers a command it already received.
@@ -69,8 +73,7 @@ class FakePodLink implements PodLink {
   }
 
   /// Leaves a control word in the queue, as a real link can after an exchange.
-  void seedControl(Uint8List frame) =>
-      _send(PodCharacteristic.command, frame);
+  void seedControl(Uint8List frame) => _send(PodCharacteristic.command, frame);
 
   void _send(PodCharacteristic characteristic, Uint8List frame) =>
       _inbox[characteristic]!.add(frame);

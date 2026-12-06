@@ -11,8 +11,11 @@ void main() {
     test('the scan UUID is the advertised short id in the base UUID', () {
       expect(podScanServiceUuid, '00004024-0000-1000-8000-00805f9b34fb');
       expect(podScanServiceUuid.substring(4, 8), podAdvertisedServiceId);
-      expect(podScanServiceUuid.endsWith('-0000-1000-8000-00805f9b34fb'), isTrue,
-          reason: 'must sit in the Bluetooth base UUID');
+      expect(
+        podScanServiceUuid.endsWith('-0000-1000-8000-00805f9b34fb'),
+        isTrue,
+        reason: 'must sit in the Bluetooth base UUID',
+      );
     });
 
     test('the GATT service UUID is the vendor one', () {
@@ -25,23 +28,37 @@ void main() {
 
     test('both characteristics share the vendor prefix', () {
       for (final characteristic in PodCharacteristic.values) {
-        expect(characteristic.uuid.startsWith('1a7e24'), isTrue,
-            reason: characteristic.name);
-        expect(characteristic.uuid.endsWith('-e3ed-4464-8b7e-751e03d0dc5f'), isTrue);
+        expect(
+          characteristic.uuid.startsWith('1a7e24'),
+          isTrue,
+          reason: characteristic.name,
+        );
+        expect(
+          characteristic.uuid.endsWith('-e3ed-4464-8b7e-751e03d0dc5f'),
+          isTrue,
+        );
       }
-      expect(PodCharacteristic.command.uuid,
-          '1a7e2441-e3ed-4464-8b7e-751e03d0dc5f');
-      expect(PodCharacteristic.data.uuid, '1a7e2442-e3ed-4464-8b7e-751e03d0dc5f');
+      expect(
+        PodCharacteristic.command.uuid,
+        '1a7e2441-e3ed-4464-8b7e-751e03d0dc5f',
+      );
+      expect(
+        PodCharacteristic.data.uuid,
+        '1a7e2442-e3ed-4464-8b7e-751e03d0dc5f',
+      );
     });
 
-    test('every UUID is lowercase, since comparisons are made on the string', () {
-      for (final uuid in [podServiceUuid, podScanServiceUuid]) {
-        expect(uuid, uuid.toLowerCase());
-      }
-      for (final characteristic in PodCharacteristic.values) {
-        expect(characteristic.uuid, characteristic.uuid.toLowerCase());
-      }
-    });
+    test(
+      'every UUID is lowercase, since comparisons are made on the string',
+      () {
+        for (final uuid in [podServiceUuid, podScanServiceUuid]) {
+          expect(uuid, uuid.toLowerCase());
+        }
+        for (final characteristic in PodCharacteristic.values) {
+          expect(characteristic.uuid, characteristic.uuid.toLowerCase());
+        }
+      },
+    );
   });
 
   group('control words match the wire values', () {

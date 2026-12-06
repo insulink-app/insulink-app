@@ -53,8 +53,7 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async =>
-      backing[key];
+  }) async => backing[key];
 
   @override
   Future<Map<String, String>> readAll({
@@ -64,6 +63,5 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async =>
-      Map<String, String>.of(backing);
+  }) async => Map<String, String>.of(backing);
 }

@@ -7,11 +7,11 @@ import 'package:insulink/src/overview/chart/chart_x_axis.dart';
 /// the one thing a stacked pair must never do.
 void main() {
   ChartXAxis axisOf({double range = 24, double rightEdge = 0.5}) => ChartXAxis(
-        shift: 0.25,
-        rangeHours: range,
-        rightEdgeHours: rightEdge,
-        anchor: DateTime(2026, 5, 4, 9),
-      );
+    shift: 0.25,
+    rangeHours: range,
+    rightEdgeHours: rightEdge,
+    anchor: DateTime(2026, 5, 4, 9),
+  );
 
   test('the window is the range wide, ending at the right edge', () {
     final axis = axisOf();

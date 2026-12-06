@@ -37,8 +37,10 @@ void main() {
       ],
     );
 
-    expect(hex(command.encoded),
-        '024200038c121910494e532e79a410d1050228001275060280f5');
+    expect(
+      hex(command.encoded),
+      '024200038c121910494e532e79a410d1050228001275060280f5',
+    );
   });
 
   test('the low-reservoir alert', () {

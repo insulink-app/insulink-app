@@ -26,7 +26,10 @@ void main() {
     });
 
     test('crc32 matches the IEEE reference value', () {
-      expect(PodCrc32(Uint8List.fromList('123456789'.codeUnits)).value, 0xCBF43926);
+      expect(
+        PodCrc32(Uint8List.fromList('123456789'.codeUnits)).value,
+        0xCBF43926,
+      );
     });
   });
 
@@ -57,18 +60,24 @@ void main() {
 
     test('rejects a frame without the TW magic', () {
       final broken = Uint8List.fromList(captured)..[0] = 0x55;
-      expect(() => MessagePacket.parse(broken), throwsA(isA<PodMessageException>()));
+      expect(
+        () => MessagePacket.parse(broken),
+        throwsA(isA<PodMessageException>()),
+      );
     });
 
     test('rejects a truncated frame rather than reading past its end', () {
-      expect(() => MessagePacket.parse(captured.sublist(0, 20)),
-          throwsA(isA<PodMessageException>()));
+      expect(
+        () => MessagePacket.parse(captured.sublist(0, 20)),
+        throwsA(isA<PodMessageException>()),
+      );
     });
   });
 
   group('BLE fragmentation', () {
-    Uint8List body(int length) =>
-        Uint8List.fromList(List<int>.generate(length, (index) => (index * 7 + 3) & 0xFF));
+    Uint8List body(int length) => Uint8List.fromList(
+      List<int>.generate(length, (index) => (index * 7 + 3) & 0xFF),
+    );
 
     Uint8List roundTrip(Uint8List payload) {
       final fragments = PodFragmenter(payload).fragments;
@@ -83,7 +92,11 @@ void main() {
     test('round-trips every length across the fragment boundaries', () {
       for (var length = 1; length <= 250; length++) {
         final payload = body(length);
-        expect(toHex(roundTrip(payload)), toHex(payload), reason: 'length $length');
+        expect(
+          toHex(roundTrip(payload)),
+          toHex(payload),
+          reason: 'length $length',
+        );
       }
     });
 
@@ -97,8 +110,10 @@ void main() {
       final fragments = PodFragmenter(body(120)).fragments;
       final joiner = PodReassembler(fragments.first);
       joiner.accumulate(fragments[1]);
-      expect(() => joiner.accumulate(fragments[3]),
-          throwsA(isA<PodFragmentException>()));
+      expect(
+        () => joiner.accumulate(fragments[3]),
+        throwsA(isA<PodFragmentException>()),
+      );
     });
 
     test('a corrupted byte is caught by the CRC', () {

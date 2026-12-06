@@ -52,7 +52,7 @@ class SensorTypeSelector extends StatelessWidget {
     IconData icon,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final selected = controller.sensorType == type;
+    final selected = controller.pairingType == type;
     final foreground = selected
         ? scheme.onPrimary
         : scheme.onSurface.withValues(alpha: 0.65);

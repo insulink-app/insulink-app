@@ -50,14 +50,17 @@ void main() {
     }
   });
 
-  test('a gate the user switched off lets the action through unasked', () async {
-    final auth = _RecordingAuth(true);
-    final security = ProfileSecurityState(auth: auth);
-    await security.setGuarded(GuardedAction.bolus, false);
-    expect(await security.confirm(GuardedAction.bolus, 'reason'), isTrue);
-    expect(auth.prompts, 0);
-    expect(backing['guard_bolus'], 'false');
-  });
+  test(
+    'a gate the user switched off lets the action through unasked',
+    () async {
+      final auth = _RecordingAuth(true);
+      final security = ProfileSecurityState(auth: auth);
+      await security.setGuarded(GuardedAction.bolus, false);
+      expect(await security.confirm(GuardedAction.bolus, 'reason'), isTrue);
+      expect(auth.prompts, 0);
+      expect(backing['guard_bolus'], 'false');
+    },
+  );
 
   test('a gate that is on asks before it answers', () async {
     final auth = _RecordingAuth(true);

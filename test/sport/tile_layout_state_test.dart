@@ -24,10 +24,10 @@ void main() {
   });
 
   test('parsing appends tiles a stored older layout does not know', () {
-    final raw = TileLayoutState.encode(const [
-      TodayTile.weight,
-      TodayTile.steps,
-    ], const {TodayTile.steps});
+    final raw = TileLayoutState.encode(
+      const [TodayTile.weight, TodayTile.steps],
+      const {TodayTile.steps},
+    );
 
     final parsed = TileLayoutState.parse(raw, TodayTile.values, {
       TodayTile.respiratoryRate,
@@ -44,23 +44,30 @@ void main() {
       'hidden': ['also_unknown'],
     });
 
-    final parsed = TileLayoutState.parse(raw, TodayTile.values, const <TodayTile>{});
+    final parsed = TileLayoutState.parse(
+      raw,
+      TodayTile.values,
+      const <TodayTile>{},
+    );
 
     expect(parsed.order.first, TodayTile.weight);
     expect(parsed.order.length, TodayTile.values.length);
     expect(parsed.hidden, isEmpty);
   });
 
-  test('a blob with non-list members parses as an empty layout, then refilled', () {
-    final parsed = TileLayoutState.parse(
-      jsonEncode({'order': 'broken'}),
-      TodayTile.values,
-      {TodayTile.respiratoryRate},
-    );
+  test(
+    'a blob with non-list members parses as an empty layout, then refilled',
+    () {
+      final parsed = TileLayoutState.parse(
+        jsonEncode({'order': 'broken'}),
+        TodayTile.values,
+        {TodayTile.respiratoryRate},
+      );
 
-    expect(parsed.order.toSet(), TodayTile.values.toSet());
-    expect(parsed.hidden, {TodayTile.respiratoryRate});
-  });
+      expect(parsed.order.toSet(), TodayTile.values.toSet());
+      expect(parsed.hidden, {TodayTile.respiratoryRate});
+    },
+  );
 
   test('setVisible flips the tile and persists the layout', () async {
     final layout = TodayLayoutState(TodayTile.values.toList(), {
@@ -115,30 +122,39 @@ void main() {
     expect(layout.order.first, TodayTile.steps);
   });
 
-  test('load falls back to the defaults, then reads back what was saved', () async {
-    final fresh = await TodayLayoutState.load();
-    expect(fresh.order, TodayTile.values);
-    expect(fresh.isVisible(TodayTile.hba1c), isFalse);
+  test(
+    'load falls back to the defaults, then reads back what was saved',
+    () async {
+      final fresh = await TodayLayoutState.load();
+      expect(fresh.order, TodayTile.values);
+      expect(fresh.isVisible(TodayTile.hba1c), isFalse);
 
-    await fresh.setVisible(TodayTile.hba1c, true);
+      await fresh.setVisible(TodayTile.hba1c, true);
 
-    final reloaded = await TodayLayoutState.load();
-    expect(reloaded.isVisible(TodayTile.hba1c), isTrue);
-  });
+      final reloaded = await TodayLayoutState.load();
+      expect(reloaded.isVisible(TodayTile.hba1c), isTrue);
+    },
+  );
 
-  test('the raw blob for the settings sync defaults before anything is saved', () async {
-    expect(
-      await TodayLayoutState.loadRaw(),
-      TileLayoutState.encode(TodayTile.values, const {TodayTile.hba1c}),
-    );
+  test(
+    'the raw blob for the settings sync defaults before anything is saved',
+    () async {
+      expect(
+        await TodayLayoutState.loadRaw(),
+        TileLayoutState.encode(TodayTile.values, const {TodayTile.hba1c}),
+      );
 
-    backing[TodayLayoutState.key] = 'stored';
-    expect(await TodayLayoutState.loadRaw(), 'stored');
-  });
+      backing[TodayLayoutState.key] = 'stored';
+      expect(await TodayLayoutState.loadRaw(), 'stored');
+    },
+  );
 
-  test('order is unmodifiable so the grid cannot mutate it behind the state', () {
-    final layout = TodayLayoutState(TodayTile.values.toList(), {});
+  test(
+    'order is unmodifiable so the grid cannot mutate it behind the state',
+    () {
+      final layout = TodayLayoutState(TodayTile.values.toList(), {});
 
-    expect(() => layout.order.add(TodayTile.steps), throwsUnsupportedError);
-  });
+      expect(() => layout.order.add(TodayTile.steps), throwsUnsupportedError);
+    },
+  );
 }

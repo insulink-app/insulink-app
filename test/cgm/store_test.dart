@@ -117,18 +117,21 @@ void main() {
       expect(writes, afterFirst + 1, reason: 'a new point must write once');
     });
 
-    test('the decoded day cache follows an append in the same isolate', () async {
-      final store = await CgmStore.open();
-      await store.archiveAdd(DateTime(2024, 1, 1, 10, 0), 100);
-      // Reads the day once, populating the decode cache.
-      store.archiveRange(DateTime(2024, 1, 1), DateTime(2024, 1, 2));
-      await store.archiveAdd(DateTime(2024, 1, 1, 10, 5), 110);
-      final range = store.archiveRange(
-        DateTime(2024, 1, 1),
-        DateTime(2024, 1, 2),
-      );
-      expect(range.values.toList(), [100, 110]);
-    });
+    test(
+      'the decoded day cache follows an append in the same isolate',
+      () async {
+        final store = await CgmStore.open();
+        await store.archiveAdd(DateTime(2024, 1, 1, 10, 0), 100);
+        // Reads the day once, populating the decode cache.
+        store.archiveRange(DateTime(2024, 1, 1), DateTime(2024, 1, 2));
+        await store.archiveAdd(DateTime(2024, 1, 1, 10, 5), 110);
+        final range = store.archiveRange(
+          DateTime(2024, 1, 1),
+          DateTime(2024, 1, 2),
+        );
+        expect(range.values.toList(), [100, 110]);
+      },
+    );
 
     test('reload picks up an archive written by another isolate', () async {
       final backing = installSecureStorageMock();

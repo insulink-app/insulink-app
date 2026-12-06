@@ -27,10 +27,15 @@ class Libre3Connection implements CgmConnection {
     this.onUpdate,
     this.onConnectionState,
     this.onArchive,
+    this.sensorKey,
   });
 
   final CgmStore store;
   final Libre3Crypto crypto;
+
+  /// The MAC this sensor is stored under, when it is not the primary's
+  /// [CgmStore.resolvedKey] (an additional sensor, `docs/MULTI_SENSOR.md`).
+  final String? sensorKey;
 
   final void Function(String line)? onLog;
   final void Function(CgmReading reading)? onReading;
@@ -71,7 +76,7 @@ class Libre3Connection implements CgmConnection {
   /// several times" report.
   int _generation = 0;
 
-  String get _key => store.resolvedKey ?? '';
+  String get _key => sensorKey ?? store.resolvedKey ?? '';
 
   @override
   bool get isConnected => _transport?.device.isConnected ?? false;
@@ -430,14 +435,11 @@ class Libre3Connection implements CgmConnection {
     if (start == null || _byTime.isEmpty) {
       return;
     }
-    final out = <DateTime, int>{};
     final byMinute = <int, int>{};
     _byTime.forEach((secs, mgdl) {
       final at = start.add(Duration(seconds: secs));
-      out[at] = mgdl;
       byMinute[at.millisecondsSinceEpoch ~/ 60000] = mgdl;
     });
-    store.archiveAddAll(out);
     onArchive?.call(byMinute);
   }
 
