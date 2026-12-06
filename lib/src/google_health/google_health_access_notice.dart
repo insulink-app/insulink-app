@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/notice_banner.dart';
+import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -15,6 +16,13 @@ class GoogleHealthAccessNotice extends StatelessWidget {
   const GoogleHealthAccessNotice({super.key, required this.health});
 
   final GoogleHealthState health;
+
+  /// The withdrawn permission, Health Connect gone, or the background grant.
+  String _textKey() => switch (health.connectFailure) {
+    null => 'google_health.access.background',
+    GoogleHealthImportResult.denied => 'google_health.access.denied',
+    _ => 'google_health.unavailable',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +40,7 @@ class GoogleHealthAccessNotice extends StatelessWidget {
         actionLabelKey: 'google_health.access.allow',
         onAction: health.busy ? null : () => health.connect(),
         child: LocaleText(
-          denied
-              ? 'google_health.access.denied'
-              : 'google_health.access.background',
+          _textKey(),
           style: InkText.label.copyWith(color: context.ink.text),
         ),
       ),

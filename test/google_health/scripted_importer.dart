@@ -19,6 +19,9 @@ class ScriptedImporter implements GoogleHealthImporter {
   }
 
   @override
+  Future<GoogleHealthImport> importRecent() => import();
+
+  @override
   Future<bool> backgroundReadsMissing() async => false;
 
   @override

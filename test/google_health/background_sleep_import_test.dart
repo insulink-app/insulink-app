@@ -73,4 +73,34 @@ void main() {
     ]);
     expect(posted, isEmpty);
   });
+
+  test('a night the app already showed is not reported', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final night = GoogleHealthDay(dateKey: _todayKey(), sleepMinutes: 430);
+    await notice.offer([night], shown: [night]);
+    expect(posted, isEmpty);
+  });
+
+  test(
+    'a night that ended before four in the morning is not reported',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final now = DateTime.now();
+      final end = DateTime(now.year, now.month, now.day, 1);
+      await notice.offer([
+        GoogleHealthDay(
+          dateKey: _todayKey(),
+          sleepMinutes: 180,
+          sleepTimeline: [
+            SleepSegment(
+              stage: SleepStage.light,
+              startMs: end.millisecondsSinceEpoch - 10800000,
+              endMs: end.millisecondsSinceEpoch,
+            ),
+          ],
+        ),
+      ]);
+      expect(posted, isEmpty);
+    },
+  );
 }

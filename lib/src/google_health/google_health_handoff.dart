@@ -54,11 +54,22 @@ class GoogleHealthHandoff {
     );
   }
 
-  Future<void> clearInbox() => _storage.delete(key: _inboxKey);
+  /// Empties the inbox, unless the service added to it since [adopted] was
+  /// read: that addition is then kept for the next adoption instead of lost.
+  Future<void> clearInbox(List<GoogleHealthDay> adopted) async {
+    final stored = await _storage.read(key: _inboxKey);
+    if (stored == jsonEncode([for (final day in adopted) day.toJson()])) {
+      await _storage.delete(key: _inboxKey);
+    }
+  }
 
   /// The archive as the UI will see it once it adopts the inbox.
   Future<List<GoogleHealthDay>> storedArchive() async =>
       GoogleHealthArchiveMerge(await _archiveDays()).withFresh(await inbox());
+
+  /// The archive the UI persisted, without the inbox: what the user has
+  /// already seen in the app.
+  Future<List<GoogleHealthDay>> shownArchive() => _archiveDays();
 
   Future<List<GoogleHealthDay>> _archiveDays() async {
     final raw = await _storage.read(key: archiveKey);

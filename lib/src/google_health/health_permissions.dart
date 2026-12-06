@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/sport/activity/health_importer.dart';
@@ -43,9 +44,13 @@ class HealthPermissions {
   /// while the app is closed. Best-effort like the history grant: without it
   /// the import waits until the app is opened.
   Future<void> _requestBackgroundAccess() async {
-    if (await _health.isHealthDataInBackgroundAvailable() &&
-        !await _health.isHealthDataInBackgroundAuthorized()) {
-      await _health.requestHealthDataInBackgroundAuthorization();
+    try {
+      if (await _health.isHealthDataInBackgroundAvailable() &&
+          !await _health.isHealthDataInBackgroundAuthorized()) {
+        await _health.requestHealthDataInBackgroundAuthorization();
+      }
+    } catch (error) {
+      debugPrint('[gh-permissions] background request failed: $error');
     }
   }
 

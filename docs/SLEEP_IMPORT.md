@@ -12,7 +12,9 @@ replace).
   resume (`main.dart`), on opening the Sport page and every 5 min while it is
   open, and on pull to refresh. Only with the app on screen.
 - **The service** (`BackgroundSleepImport`, from the 30 s watchdog tick): at
-  most every 30 min, with the app closed too. It needs Health Connect's
+  most every 30 min, with the app closed too. It reads only the last three days
+without the pulse (`importRecent`), keeps yesterday and today, and uploads only
+when the archive changed. It needs Health Connect's
   "read in the background" grant (`READ_HEALTH_DATA_IN_BACKGROUND`), which
   `HealthPermissions.request` asks for together with everything else when the
   user connects. Without it the service does not read, and the UI's import on
@@ -27,7 +29,8 @@ The UI holds the archive in memory and persists it on every live pulse sample,
 so anything the service wrote there would be overwritten within a second. The
 service puts what it read into an inbox (`google_health.background_days`,
 `GoogleHealthHandoff`) instead. The UI folds the inbox in at the start of every
-refresh and when it loads, then empties it. The service still uploads at once:
+refresh and when it loads, then empties it, unless the service added to it meanwhile (the next adoption
+takes that). The service still uploads at once:
 it sends the stored archive with the inbox merged on top.
 
 ## Merging per metric
@@ -59,7 +62,9 @@ warning notice when only the background grant is missing. Both carry an
 After a background import, `SleepSummaryNotice` posts "Last night: You slept
 7 h 12 min." once per night: only for a night that ended today, at least 2 h
 long (a nap is not the night), and only once per wake day
-(`sleep_summary_told`). Quiet channel, no sound or vibration. Silent mode
+(`sleep_summary_told`). It stays quiet when the app's own archive already
+holds the night (the user saw it there), and when the night ended before 04:00
+(likely its first half, cut by waking up). Quiet channel, no sound or vibration. Silent mode
 "everything" holds it back without marking it told. A tap opens the sleep page
 (`SleepNotificationTap`, wired in `main.dart` like `DetectedTrainingTap`). The
 switch is `NotificationSetting.sleepSummary` (`sleep_summary_alert`, default

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:insulink/src/google_health/google_health_models.dart';
 import 'package:insulink/src/google_health/google_health_handoff.dart';
 import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/google_health/google_health_sync.dart';
@@ -52,14 +55,21 @@ class BackgroundSleepImport {
         await _handoff.importedWithin(_every)) {
       return;
     }
-    final data = await _importer.import();
+    final data = await _importer.importRecent();
     if (data.result != GoogleHealthImportResult.success) {
       return;
     }
+    final before = _encoded(await _handoff.storedArchive());
     await _handoff.addToInbox(data.days);
     await _handoff.stampImport();
     final archive = await _handoff.storedArchive();
-    await GoogleHealthSync().send(archive);
-    await _notice.offer(archive);
+    if (_encoded(archive) != before) {
+      await GoogleHealthSync().send(archive);
+    }
+    await _notice.offer(archive, shown: await _handoff.shownArchive());
   }
+
+  /// Compares archives by content, so an unchanged one is not uploaded again.
+  String _encoded(List<GoogleHealthDay> archive) =>
+      jsonEncode([for (final day in archive) day.toJson()]);
 }

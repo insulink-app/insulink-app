@@ -392,7 +392,7 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     }
     _archive = GoogleHealthArchiveMerge(_archive).withFresh(inbox);
     await _persist();
-    await _handoff.clearInbox();
+    await _handoff.clearInbox(inbox);
     notifyListeners();
   }
 
