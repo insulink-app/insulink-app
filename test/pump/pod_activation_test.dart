@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/protocol/pod_activation.dart';
 import 'package:insulink/src/pump/protocol/pod_activation_state.dart';
@@ -10,9 +11,9 @@ import 'package:insulink/src/pump/protocol/pod_definitions.dart';
 import 'package:insulink/src/pump/protocol/pod_responses.dart';
 
 Uint8List hex(String text) => Uint8List.fromList([
-      for (var index = 0; index < text.length; index += 2)
-        int.parse(text.substring(index, index + 2), radix: 16),
-    ]);
+  for (var index = 0; index < text.length; index += 2)
+    int.parse(text.substring(index, index + 2), radix: 16),
+]);
 
 /// A pod that answers activation commands the way a filled pod does.
 class ScriptedPod {
@@ -37,10 +38,12 @@ class ScriptedPod {
         return PodSetUniqueIdResponse(_identityBody);
       case PodCommandType.programBolus:
         pendingPulses = (command as PodProgramBolusCommand).amount.pulses;
-        return PodStatusResponse(_statusBody(
-          lifecycle: PodLifecycleStatus.priming,
-          bolusPulsesRemaining: pendingPulses,
-        ));
+        return PodStatusResponse(
+          _statusBody(
+            lifecycle: PodLifecycleStatus.priming,
+            bolusPulsesRemaining: pendingPulses,
+          ),
+        );
       case PodCommandType.programBasal:
         if (refuseBasal) {
           return PodNakResponse(hex('0603070008'));
@@ -49,15 +52,18 @@ class ScriptedPod {
       case PodCommandType.getStatus:
         if (alarmOnNextStatus) {
           return PodStatusResponse(
-              _statusBody(lifecycle: PodLifecycleStatus.alarm));
+            _statusBody(lifecycle: PodLifecycleStatus.alarm),
+          );
         }
         if (pendingPulses > 0) {
           final remaining = pendingPulses;
           pendingPulses = 0;
-          return PodStatusResponse(_statusBody(
-            lifecycle: PodLifecycleStatus.priming,
-            bolusPulsesRemaining: remaining,
-          ));
+          return PodStatusResponse(
+            _statusBody(
+              lifecycle: PodLifecycleStatus.priming,
+              bolusPulsesRemaining: remaining,
+            ),
+          );
         }
         return PodStatusResponse(_statusBody());
       default:
@@ -120,7 +126,11 @@ void main() {
     expirationHours: 80,
   );
   final basal = PodBasalProgram([
-    const PodBasalSegment(startSlot: 0, endSlot: 48, rateHundredthUnitsPerHour: 80),
+    const PodBasalSegment(
+      startSlot: 0,
+      endSlot: 48,
+      rateHundredthUnitsPerHour: 80,
+    ),
   ]);
 
   ({
@@ -129,7 +139,8 @@ void main() {
     List<int> confirmations,
     List<String> reconnects,
     List<PodActivationFacts> recordedFacts,
-  }) build(
+  })
+  build(
     ScriptedPod pod, {
     bool confirmCannula = true,
     PodActivationFacts? knownFacts,
@@ -163,8 +174,9 @@ void main() {
   test('phase one identifies, binds and primes the pod in order', () async {
     final pod = ScriptedPod();
     final harness = build(pod);
-    final facts = await harness.activation
-        .primePod(from: PodActivationStep.notStarted);
+    final facts = await harness.activation.primePod(
+      from: PodActivationStep.notStarted,
+    );
 
     expect(harness.steps, [
       PodActivationStep.gotVersion,
@@ -189,9 +201,7 @@ void main() {
     final harness = build(pod);
     await harness.activation.primePod(from: PodActivationStep.notStarted);
 
-    final prime = pod.commands
-        .whereType<PodProgramBolusCommand>()
-        .single;
+    final prime = pod.commands.whereType<PodProgramBolusCommand>().single;
     expect(prime.amount.pulses, 52);
     expect(prime.amount.units, closeTo(2.6, 1e-9));
     expect(prime.eighthSecondsBetweenPulses, 8);
@@ -200,8 +210,9 @@ void main() {
   test('phase two programs basal, alerts and the cannula bolus', () async {
     final pod = ScriptedPod(cannulaPulses: 10);
     final harness = build(pod);
-    final facts = await harness.activation
-        .primePod(from: PodActivationStep.notStarted);
+    final facts = await harness.activation.primePod(
+      from: PodActivationStep.notStarted,
+    );
     harness.steps.clear();
     pod.commands.clear();
 
@@ -225,7 +236,9 @@ void main() {
   test('a resumed activation does not repeat steps that already ran', () async {
     final pod = ScriptedPod();
     final harness = build(pod, knownFacts: recordedFacts);
-    await harness.activation.primePod(from: PodActivationStep.activationAlertSet);
+    await harness.activation.primePod(
+      from: PodActivationStep.activationAlertSet,
+    );
 
     expect(harness.steps, [
       PodActivationStep.priming,
@@ -233,7 +246,9 @@ void main() {
     ]);
     // No second alert programming, and the prime is not re-sent twice.
     expect(
-      pod.commands.where((command) => command.type == PodCommandType.programAlerts),
+      pod.commands.where(
+        (command) => command.type == PodCommandType.programAlerts,
+      ),
       isEmpty,
     );
   });
@@ -243,20 +258,23 @@ void main() {
     /// answering on the moment it has an id of its own, and assigning that id is
     /// one-shot. Re-sending either on a resume would hang the activation on a pod
     /// that will never answer.
-    test('a resume past the identity asks the pod nothing about itself', () async {
-      final pod = ScriptedPod();
-      final harness = build(pod, knownFacts: recordedFacts);
-      await harness.activation.primePod(from: PodActivationStep.identitySet);
+    test(
+      'a resume past the identity asks the pod nothing about itself',
+      () async {
+        final pod = ScriptedPod();
+        final harness = build(pod, knownFacts: recordedFacts);
+        await harness.activation.primePod(from: PodActivationStep.identitySet);
 
-      expect(
-        pod.commands.map((command) => command.type),
-        isNot(contains(PodCommandType.getVersion)),
-      );
-      expect(
-        pod.commands.map((command) => command.type),
-        isNot(contains(PodCommandType.setUniqueId)),
-      );
-    });
+        expect(
+          pod.commands.map((command) => command.type),
+          isNot(contains(PodCommandType.getVersion)),
+        );
+        expect(
+          pod.commands.map((command) => command.type),
+          isNot(contains(PodCommandType.setUniqueId)),
+        );
+      },
+    );
 
     /// The prime volume then has to come from the record, since the pod can no
     /// longer be asked for it.
@@ -301,29 +319,37 @@ void main() {
       final harness = build(pod);
       await harness.activation.primePod(from: PodActivationStep.gotVersion);
 
-      expect(
-        pod.commands.map((command) => command.type).take(2),
-        [PodCommandType.getVersion, PodCommandType.setUniqueId],
-      );
+      expect(pod.commands.map((command) => command.type).take(2), [
+        PodCommandType.getVersion,
+        PodCommandType.setUniqueId,
+      ]);
     });
 
-    test('what the pod reported is recorded before anything is done with it', () async {
-      final pod = ScriptedPod(primePulses: 52);
-      final harness = build(pod);
-      await harness.activation.primePod(from: PodActivationStep.notStarted);
+    test(
+      'what the pod reported is recorded before anything is done with it',
+      () async {
+        final pod = ScriptedPod(primePulses: 52);
+        final harness = build(pod);
+        await harness.activation.primePod(from: PodActivationStep.notStarted);
 
-      expect(harness.recordedFacts.single.primePulses, 52);
-      expect(harness.recordedFacts.single.expirationHours, 80);
-    });
+        expect(harness.recordedFacts.single.primePulses, 52);
+        expect(harness.recordedFacts.single.expirationHours, 80);
+      },
+    );
 
     test('the record survives a round trip through JSON', () {
       final restored = PodActivationFacts.fromJson(
         jsonDecode(jsonEncode(recordedFacts.toJson())) as Map<String, dynamic>,
       );
       expect(restored.primePulses, recordedFacts.primePulses);
-      expect(restored.cannulaInsertionPulses, recordedFacts.cannulaInsertionPulses);
-      expect(restored.primePumpRateEighthSeconds,
-          recordedFacts.primePumpRateEighthSeconds);
+      expect(
+        restored.cannulaInsertionPulses,
+        recordedFacts.cannulaInsertionPulses,
+      );
+      expect(
+        restored.primePumpRateEighthSeconds,
+        recordedFacts.primePumpRateEighthSeconds,
+      );
       expect(restored.uniqueId, recordedFacts.uniqueId);
       expect(restored.lotNumber, recordedFacts.lotNumber);
       expect(restored.podSequenceNumber, recordedFacts.podSequenceNumber);
@@ -340,21 +366,25 @@ void main() {
     expect(harness.steps, isEmpty);
   });
 
-  test('a refused basal program stops activation instead of continuing', () async {
-    final pod = ScriptedPod()..refuseBasal = true;
-    final harness = build(pod);
-    final facts = await harness.activation
-        .primePod(from: PodActivationStep.notStarted);
+  test(
+    'a refused basal program stops activation instead of continuing',
+    () async {
+      final pod = ScriptedPod()..refuseBasal = true;
+      final harness = build(pod);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
 
-    expect(
-      () => harness.activation.startDelivery(
-        from: PodActivationStep.primed,
-        facts: facts,
-        basalProgram: basal,
-      ),
-      throwsA(isA<PodActivationException>()),
-    );
-  });
+      expect(
+        () => harness.activation.startDelivery(
+          from: PodActivationStep.primed,
+          facts: facts,
+          basalProgram: basal,
+        ),
+        throwsA(isA<PodActivationException>()),
+      );
+    },
+  );
 
   test('a pod that alarms during priming aborts activation', () async {
     final pod = ScriptedPod()..alarmOnNextStatus = true;
@@ -377,8 +407,9 @@ void main() {
   test('command sequence numbers advance and wrap inside four bits', () async {
     final pod = ScriptedPod();
     final harness = build(pod);
-    final facts = await harness.activation
-        .primePod(from: PodActivationStep.notStarted);
+    final facts = await harness.activation.primePod(
+      from: PodActivationStep.notStarted,
+    );
     await harness.activation.startDelivery(
       from: PodActivationStep.primed,
       facts: facts,
@@ -387,7 +418,9 @@ void main() {
     for (final command in pod.commands) {
       expect(command.sequenceNumber, inInclusiveRange(0, 15));
     }
-    final numbers = pod.commands.map((command) => command.sequenceNumber).toList();
+    final numbers = pod.commands
+        .map((command) => command.sequenceNumber)
+        .toList();
     expect(numbers.first, 1);
     expect(numbers.toSet().length, greaterThan(1));
   });
@@ -396,8 +429,9 @@ void main() {
     test('nothing is driven into the body until it is confirmed', () async {
       final pod = ScriptedPod(cannulaPulses: 10);
       final harness = build(pod, confirmCannula: false);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       harness.steps.clear();
       pod.commands.clear();
 
@@ -422,8 +456,9 @@ void main() {
     test('a decline leaves the activation exactly where it was', () async {
       final pod = ScriptedPod();
       final harness = build(pod, confirmCannula: false);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       harness.steps.clear();
 
       await expectLater(
@@ -438,29 +473,34 @@ void main() {
       expect(harness.steps, isEmpty);
     });
 
-    test('a confirmation lets exactly the pod-requested dose through', () async {
-      final pod = ScriptedPod(cannulaPulses: 10);
-      final harness = build(pod);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
-      pod.commands.clear();
+    test(
+      'a confirmation lets exactly the pod-requested dose through',
+      () async {
+        final pod = ScriptedPod(cannulaPulses: 10);
+        final harness = build(pod);
+        final facts = await harness.activation.primePod(
+          from: PodActivationStep.notStarted,
+        );
+        pod.commands.clear();
 
-      await harness.activation.startDelivery(
-        from: PodActivationStep.primed,
-        facts: facts,
-        basalProgram: basal,
-      );
+        await harness.activation.startDelivery(
+          from: PodActivationStep.primed,
+          facts: facts,
+          basalProgram: basal,
+        );
 
-      expect(harness.confirmations, hasLength(1));
-      final cannula = pod.commands.whereType<PodProgramBolusCommand>().single;
-      expect(cannula.amount.pulses, 10);
-    });
+        expect(harness.confirmations, hasLength(1));
+        final cannula = pod.commands.whereType<PodProgramBolusCommand>().single;
+        expect(cannula.amount.pulses, 10);
+      },
+    );
 
     test('the confirmation is asked once, not once per command', () async {
       final pod = ScriptedPod();
       final harness = build(pod);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       await harness.activation.startDelivery(
         from: PodActivationStep.primed,
         facts: facts,
@@ -474,8 +514,9 @@ void main() {
     test('a resume past the insertion does not ask', () async {
       final pod = ScriptedPod();
       final harness = build(pod, confirmCannula: false);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       pod.commands.clear();
 
       await harness.activation.startDelivery(
@@ -511,8 +552,9 @@ void main() {
     test('the cannula insertion reconnects before it verifies', () async {
       final pod = ScriptedPod();
       final harness = build(pod);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       harness.reconnects.clear();
 
       await harness.activation.startDelivery(
@@ -536,8 +578,9 @@ void main() {
     test('a declined cannula confirmation reconnects nothing', () async {
       final pod = ScriptedPod();
       final harness = build(pod, confirmCannula: false);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       harness.reconnects.clear();
 
       await expectLater(
@@ -559,8 +602,9 @@ void main() {
     test('it advances across the whole activation', () async {
       final pod = ScriptedPod();
       final harness = build(pod);
-      final facts = await harness.activation
-          .primePod(from: PodActivationStep.notStarted);
+      final facts = await harness.activation.primePod(
+        from: PodActivationStep.notStarted,
+      );
       final afterPriming = harness.activation.commandSequence;
       expect(afterPriming, greaterThan(0));
 
@@ -572,25 +616,31 @@ void main() {
       expect(harness.activation.commandSequence, isNot(afterPriming));
     });
 
-    test('a resumed activation continues from where the last one stopped', () async {
-      final pod = ScriptedPod();
-      final steps = <PodActivationStep>[];
-      final resumed = PodActivation(
-        sendCommand: pod.send,
-        podUniqueId: 4241,
-        onStep: (step) async => steps.add(step),
-        confirmCannulaInsertion: () async => true,
-        reopenLink: () async {},
-        onFacts: (_) async {},
-        knownFacts: recordedFacts,
-        startFromSequence: 9,
-        now: () => DateTime(2026, 3, 1, 9, 30),
-        wait: (_) async {},
-      );
-      await resumed.primePod(from: PodActivationStep.identitySet);
-      expect(pod.commands.first.sequenceNumber, 10,
-          reason: 'it must not restart at one');
-    });
+    test(
+      'a resumed activation continues from where the last one stopped',
+      () async {
+        final pod = ScriptedPod();
+        final steps = <PodActivationStep>[];
+        final resumed = PodActivation(
+          sendCommand: pod.send,
+          podUniqueId: 4241,
+          onStep: (step) async => steps.add(step),
+          confirmCannulaInsertion: () async => true,
+          reopenLink: () async {},
+          onFacts: (_) async {},
+          knownFacts: recordedFacts,
+          startFromSequence: 9,
+          now: () => DateTime(2026, 3, 1, 9, 30),
+          wait: (_) async {},
+        );
+        await resumed.primePod(from: PodActivationStep.identitySet);
+        expect(
+          pod.commands.first.sequenceNumber,
+          10,
+          reason: 'it must not restart at one',
+        );
+      },
+    );
 
     test('the counter stays inside the four bits the wire gives it', () async {
       final pod = ScriptedPod();

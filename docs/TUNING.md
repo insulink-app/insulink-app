@@ -78,8 +78,9 @@ insulin do not account for is basal that was missing:
 suggested = currentRate + medianUnexplained / correctionFactorAt(hour)
 ```
 
-The correction factor is read per hour, so a user on a daily profile
-(`CorrectionProfile`) gets night hours judged by their night factor.
+Both factors are read per hour from their time-of-day schedules
+(`docs/FACTOR_SCHEDULE.md`), so a user with a stronger night factor gets night
+hours judged by it.
 
 ## What holds the proposal down
 

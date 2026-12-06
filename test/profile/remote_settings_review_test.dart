@@ -32,19 +32,29 @@ void main() {
   test('a dosing change is held, not written', () async {
     await ProfileSettings().adopt({'bolus_correction_factor': '20'});
     expect(storage.containsKey('bolus_correction_factor'), isFalse);
-    expect(await const RemoteSettingsReview().pending(),
-        {'bolus_correction_factor': '20'});
-    expect(await const RemoteSettingsReview().groups(),
-        [RemoteSettingsGroup.dosing]);
+    expect(await const RemoteSettingsReview().pending(), {
+      'bolus_correction_factor': '20',
+    });
+    expect(await const RemoteSettingsReview().groups(), [
+      RemoteSettingsGroup.dosing,
+    ]);
   });
 
-  test('muting the alarms and dropping a fingerprint gate are held too', () async {
-    await ProfileSettings().adopt({'silent_mode': 'true', 'guard_bolus': 'false'});
-    expect(storage.containsKey('silent_mode'), isFalse);
-    expect(storage.containsKey('guard_bolus'), isFalse);
-    expect(await const RemoteSettingsReview().groups(),
-        [RemoteSettingsGroup.alarms, RemoteSettingsGroup.locks]);
-  });
+  test(
+    'muting the alarms and dropping a fingerprint gate are held too',
+    () async {
+      await ProfileSettings().adopt({
+        'silent_mode': 'true',
+        'guard_bolus': 'false',
+      });
+      expect(storage.containsKey('silent_mode'), isFalse);
+      expect(storage.containsKey('guard_bolus'), isFalse);
+      expect(await const RemoteSettingsReview().groups(), [
+        RemoteSettingsGroup.alarms,
+        RemoteSettingsGroup.locks,
+      ]);
+    },
+  );
 
   test('a reviewed value equal to the one in use is not held', () async {
     await ProfileSettings().adopt({
@@ -54,7 +64,10 @@ void main() {
   });
 
   test('everything else is adopted directly', () async {
-    await ProfileSettings().adopt({'sport.steps_goal': '12000', 'language': 'de'});
+    await ProfileSettings().adopt({
+      'sport.steps_goal': '12000',
+      'language': 'de',
+    });
     expect(storage['sport.steps_goal'], '12000');
     expect(storage['language'], 'de');
   });
@@ -74,7 +87,7 @@ void main() {
     storage[LoopLimits.keyMaxRate] = '30';
     final bolus = await ProfileBolusState.load();
     final limits = await LoopLimits.load();
-    expect(bolus.correctionFactor, ProfileBolusState.minCorrection);
+    expect(bolus.correctionSchedule.average, ProfileBolusState.minCorrection);
     expect(bolus.maxBolus, ProfileBolusState.maxMaxBolus);
     expect(limits.maxIobUnits, 15);
     expect(limits.maxUnitsPerHour, 10);

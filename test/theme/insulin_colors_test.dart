@@ -20,8 +20,11 @@ void main() {
   /// throws. Both lists have to move together.
   test('both themes define the insulin colours', () {
     for (final entry in themes.entries) {
-      expect(entry.value.extension<InsulinColors>(), isNotNull,
-          reason: '${entry.key} is missing InsulinColors');
+      expect(
+        entry.value.extension<InsulinColors>(),
+        isNotNull,
+        reason: '${entry.key} is missing InsulinColors',
+      );
     }
   });
 
@@ -32,8 +35,11 @@ void main() {
       for (final entry in themes.entries) {
         final colors = entry.value.extension<InsulinColors>()!;
 
-        expect(_contrast(colors.basal, colors.bolus), greaterThan(1.6),
-            reason: '${entry.key}: basal and bolus are too close');
+        expect(
+          _contrast(colors.basal, colors.bolus),
+          greaterThan(1.6),
+          reason: '${entry.key}: basal and bolus are too close',
+        );
       }
     });
 
@@ -42,10 +48,16 @@ void main() {
         final colors = entry.value.extension<InsulinColors>()!;
         final surface = entry.value.colorScheme.surface;
 
-        expect(_contrast(colors.basal, surface), greaterThan(2.0),
-            reason: '${entry.key}: basal disappears into the surface');
-        expect(_contrast(colors.bolus, surface), greaterThan(2.0),
-            reason: '${entry.key}: bolus disappears into the surface');
+        expect(
+          _contrast(colors.basal, surface),
+          greaterThan(2.0),
+          reason: '${entry.key}: basal disappears into the surface',
+        );
+        expect(
+          _contrast(colors.bolus, surface),
+          greaterThan(2.0),
+          reason: '${entry.key}: bolus disappears into the surface',
+        );
       }
     });
   });
@@ -56,16 +68,18 @@ void main() {
     for (final entry in themes.entries) {
       final insulin = entry.value.extension<InsulinColors>()!;
       final glucose = entry.value.extension<GlucoseColors>()!;
-      final glucoseTones = {
-        glucose.low,
-        glucose.inRange,
-        glucose.high,
-      };
+      final glucoseTones = {glucose.low, glucose.inRange, glucose.high};
 
-      expect(glucoseTones.contains(insulin.basal), isFalse,
-          reason: '${entry.key}: basal is a glucose colour');
-      expect(glucoseTones.contains(insulin.bolus), isFalse,
-          reason: '${entry.key}: bolus is a glucose colour');
+      expect(
+        glucoseTones.contains(insulin.basal),
+        isFalse,
+        reason: '${entry.key}: basal is a glucose colour',
+      );
+      expect(
+        glucoseTones.contains(insulin.bolus),
+        isFalse,
+        reason: '${entry.key}: bolus is a glucose colour',
+      );
     }
   });
 }

@@ -34,34 +34,44 @@ void main() {
     expect(state.active.total, closeTo(24 * 0.85, 0.001));
   });
 
-  test('a legacy blob with the wrong length falls back to a fresh profile', () async {
-    backing['basal_profile'] = '1.0,2.0,3.0';
+  test(
+    'a legacy blob with the wrong length falls back to a fresh profile',
+    () async {
+      backing['basal_profile'] = '1.0,2.0,3.0';
 
-    final state = await ProfileBasalState.load();
+      final state = await ProfileBasalState.load();
 
-    expect(state.active.rates, List.filled(24, 1.0));
-  });
+      expect(state.active.rates, List.filled(24, 1.0));
+    },
+  );
 
-  test('adding, selecting and deleting profiles keeps the active index valid', () async {
-    final state = await ProfileBasalState.load();
+  test(
+    'adding, selecting and deleting profiles keeps the active index valid',
+    () async {
+      final state = await ProfileBasalState.load();
 
-    expect(state.addProfile('Night'), 1);
-    expect(state.activeIndex, 1);
-    expect(state.active.name, 'Night');
+      expect(state.addProfile('Night'), 1);
+      expect(state.activeIndex, 1);
+      expect(state.active.name, 'Night');
 
-    state.selectActive(0);
-    expect(state.activeIndex, 0);
+      state.selectActive(0);
+      expect(state.activeIndex, 0);
 
-    state.selectActive(5);
-    expect(state.activeIndex, 0, reason: 'out-of-range selection is ignored');
+      state.selectActive(5);
+      expect(state.activeIndex, 0, reason: 'out-of-range selection is ignored');
 
-    state.deleteProfile(0);
-    expect(state.profiles.length, 1);
-    expect(state.activeIndex, 0);
+      state.deleteProfile(0);
+      expect(state.profiles.length, 1);
+      expect(state.activeIndex, 0);
 
-    state.deleteProfile(0);
-    expect(state.profiles.length, 1, reason: 'the last profile is never deleted');
-  });
+      state.deleteProfile(0);
+      expect(
+        state.profiles.length,
+        1,
+        reason: 'the last profile is never deleted',
+      );
+    },
+  );
 
   test('an edit is persisted and read back on the next load', () async {
     final state = await ProfileBasalState.load();
@@ -76,14 +86,17 @@ void main() {
     expect(reloaded.profiles.first.rates[3], 1.35);
   });
 
-  test('a stored blob with no profiles falls back instead of crashing', () async {
-    backing['basal_profiles'] = jsonEncode({'active': 3, 'profiles': []});
+  test(
+    'a stored blob with no profiles falls back instead of crashing',
+    () async {
+      backing['basal_profiles'] = jsonEncode({'active': 3, 'profiles': []});
 
-    final state = await ProfileBasalState.load();
+      final state = await ProfileBasalState.load();
 
-    expect(state.profiles.length, 1);
-    expect(state.activeIndex, 0);
-  });
+      expect(state.profiles.length, 1);
+      expect(state.activeIndex, 0);
+    },
+  );
 
   test('an out-of-range stored active index is clamped', () async {
     backing['basal_profiles'] = jsonEncode({
@@ -101,7 +114,10 @@ void main() {
     final state = await ProfileBasalState.load();
     state.addProfile('Sport');
 
-    expect(jsonDecode(await ProfileBasalState.loadRaw())['profiles'], hasLength(2));
+    expect(
+      jsonDecode(await ProfileBasalState.loadRaw())['profiles'],
+      hasLength(2),
+    );
   });
 
   test('the profile list is unmodifiable from the outside', () async {

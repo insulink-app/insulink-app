@@ -20,12 +20,13 @@ SplayTreeMap<int, int> archiveEndingAt(
   int points = 5,
   int stepMinutes = 5,
 }) {
-  final newestMinute = now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
+  final newestMinute =
+      now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
   final archive = SplayTreeMap<int, int>();
   for (var step = 0; step < points; step++) {
     final minutesBack = step * stepMinutes;
-    archive[newestMinute - minutesBack] =
-        (mgdl - trendPerMinute * minutesBack).round();
+    archive[newestMinute - minutesBack] = (mgdl - trendPerMinute * minutesBack)
+        .round();
   }
   return archive;
 }
@@ -64,6 +65,6 @@ LoopLimits limitsWith({
 /// Decodes a captured pod frame. The pump tests each carry their own copy of
 /// this; the loop tests share this one.
 Uint8List hex(String text) => Uint8List.fromList([
-      for (var index = 0; index < text.length; index += 2)
-        int.parse(text.substring(index, index + 2), radix: 16),
-    ]);
+  for (var index = 0; index < text.length; index += 2)
+    int.parse(text.substring(index, index + 2), radix: 16),
+]);

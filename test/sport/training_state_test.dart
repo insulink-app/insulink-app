@@ -11,23 +11,25 @@ void main() {
 
   setUp(installSecureStorageMock);
 
-  WorkoutSnapshot snapshot(String routineId, {List<RoutineItem> items = const []}) =>
-      WorkoutSnapshot(
-        routineId: routineId,
-        routineName: 'Push',
-        items: items,
-        startedAtMs: 1000,
-        exerciseIndex: 0,
-        setIndex: 1,
-        phase: WorkoutPhase.exercising,
-        setStartedAtMs: 1000,
-        restEndsAtMs: null,
-        restStartedAtMs: null,
-        pausedTotalMs: 0,
-        currentReps: 10,
-        currentWeight: 40,
-        sets: const [],
-      );
+  WorkoutSnapshot snapshot(
+    String routineId, {
+    List<RoutineItem> items = const [],
+  }) => WorkoutSnapshot(
+    routineId: routineId,
+    routineName: 'Push',
+    items: items,
+    startedAtMs: 1000,
+    exerciseIndex: 0,
+    setIndex: 1,
+    phase: WorkoutPhase.exercising,
+    setStartedAtMs: 1000,
+    restEndsAtMs: null,
+    restStartedAtMs: null,
+    pausedTotalMs: 0,
+    currentReps: 10,
+    currentWeight: 40,
+    sets: const [],
+  );
 
   SetLog setLog(String exerciseId, {int reps = 10, int at = 0}) =>
       SetLog(exerciseId: exerciseId, reps: reps, atEpochMs: at);
@@ -57,18 +59,21 @@ void main() {
       expect(state.exercises.single.name, 'Incline');
     });
 
-    test('duplicating copies name plus suffix and kind, with a fresh id', () async {
-      final state = await TrainingState.load();
-      final source = await state.addExercise('Bench', ExerciseKind.weighted);
+    test(
+      'duplicating copies name plus suffix and kind, with a fresh id',
+      () async {
+        final state = await TrainingState.load();
+        final source = await state.addExercise('Bench', ExerciseKind.weighted);
 
-      await state.duplicateExercise(source.id, ' (Kopie)');
-      await state.duplicateExercise('gone', ' (Kopie)');
+        await state.duplicateExercise(source.id, ' (Kopie)');
+        await state.duplicateExercise('gone', ' (Kopie)');
 
-      expect(state.exercises.length, 2);
-      expect(state.exercises.last.name, 'Bench (Kopie)');
-      expect(state.exercises.last.kind, ExerciseKind.weighted);
-      expect(state.exercises.last.id, isNot(source.id));
-    });
+        expect(state.exercises.length, 2);
+        expect(state.exercises.last.name, 'Bench (Kopie)');
+        expect(state.exercises.last.kind, ExerciseKind.weighted);
+        expect(state.exercises.last.id, isNot(source.id));
+      },
+    );
 
     test('reorder and remove persist through a reload', () async {
       final state = await TrainingState.load();
@@ -216,45 +221,71 @@ void main() {
       expect(state.sessions.single.sets, hasLength(1));
     });
 
-    test('the previous session is the newest earlier one of the same routine', () async {
-      final state = await TrainingState.load();
-      const older = WorkoutSession(id: 'a', routineId: 'r1', startedAtMs: 100, sets: []);
-      const newer = WorkoutSession(id: 'b', routineId: 'r1', startedAtMs: 300, sets: []);
-      const other = WorkoutSession(id: 'c', routineId: 'r2', startedAtMs: 200, sets: []);
-      const current = WorkoutSession(id: 'd', routineId: 'r1', startedAtMs: 400, sets: []);
-
-      await state.addSession(newer);
-      await state.addSession(older);
-      await state.addSession(other);
-      await state.addSession(current);
-
-      expect(state.previousSessionOf(current)!.id, 'b');
-      expect(state.previousSessionOf(older), isNull);
-    });
-
-    test('lastSetFor reads only the newest run, whatever the list order', () async {
-      final state = await TrainingState.load();
-      await state.addSession(
-        WorkoutSession(
-          id: 'b',
-          routineId: 'r1',
-          startedAtMs: 200,
-          sets: [setLog('bench', reps: 10)],
-        ),
-      );
-      await state.addSession(
-        WorkoutSession(
+    test(
+      'the previous session is the newest earlier one of the same routine',
+      () async {
+        final state = await TrainingState.load();
+        const older = WorkoutSession(
           id: 'a',
           routineId: 'r1',
           startedAtMs: 100,
-          sets: [setLog('bench', reps: 8), setLog('bench', reps: 7)],
-        ),
-      );
+          sets: [],
+        );
+        const newer = WorkoutSession(
+          id: 'b',
+          routineId: 'r1',
+          startedAtMs: 300,
+          sets: [],
+        );
+        const other = WorkoutSession(
+          id: 'c',
+          routineId: 'r2',
+          startedAtMs: 200,
+          sets: [],
+        );
+        const current = WorkoutSession(
+          id: 'd',
+          routineId: 'r1',
+          startedAtMs: 400,
+          sets: [],
+        );
 
-      expect(state.lastSetFor('r1', 'bench', 0)!.reps, 10);
-      expect(state.lastSetFor('r1', 'bench', 1), isNull);
-      expect(state.lastSetFor('r1', 'squat', 0), isNull);
-    });
+        await state.addSession(newer);
+        await state.addSession(older);
+        await state.addSession(other);
+        await state.addSession(current);
+
+        expect(state.previousSessionOf(current)!.id, 'b');
+        expect(state.previousSessionOf(older), isNull);
+      },
+    );
+
+    test(
+      'lastSetFor reads only the newest run, whatever the list order',
+      () async {
+        final state = await TrainingState.load();
+        await state.addSession(
+          WorkoutSession(
+            id: 'b',
+            routineId: 'r1',
+            startedAtMs: 200,
+            sets: [setLog('bench', reps: 10)],
+          ),
+        );
+        await state.addSession(
+          WorkoutSession(
+            id: 'a',
+            routineId: 'r1',
+            startedAtMs: 100,
+            sets: [setLog('bench', reps: 8), setLog('bench', reps: 7)],
+          ),
+        );
+
+        expect(state.lastSetFor('r1', 'bench', 0)!.reps, 10);
+        expect(state.lastSetFor('r1', 'bench', 1), isNull);
+        expect(state.lastSetFor('r1', 'squat', 0), isNull);
+      },
+    );
   });
 
   group('the active workout', () {
@@ -315,17 +346,20 @@ void main() {
       expect(state.routineForSnapshot(snapshot('gone')), isNull);
     });
 
-    test('the driving flag and the ended-elsewhere ack are plain toggles', () async {
-      final state = await TrainingState.load();
+    test(
+      'the driving flag and the ended-elsewhere ack are plain toggles',
+      () async {
+        final state = await TrainingState.load();
 
-      expect(state.drivingActiveWorkout, isFalse);
-      state.driveActiveWorkout(true);
-      expect(state.drivingActiveWorkout, isTrue);
+        expect(state.drivingActiveWorkout, isFalse);
+        state.driveActiveWorkout(true);
+        expect(state.drivingActiveWorkout, isTrue);
 
-      expect(state.endedElsewhere, isFalse);
-      state.acknowledgeEndedElsewhere();
-      expect(state.endedElsewhere, isFalse);
-    });
+        expect(state.endedElsewhere, isFalse);
+        state.acknowledgeEndedElsewhere();
+        expect(state.endedElsewhere, isFalse);
+      },
+    );
 
     test('stopping a watcher that was never started is safe', () async {
       final state = await TrainingState.load();
@@ -345,9 +379,8 @@ void main() {
       throwsUnsupportedError,
     );
     expect(
-      () => state.routines.add(
-        const SportRoutine(id: 'x', name: 'x', items: []),
-      ),
+      () =>
+          state.routines.add(const SportRoutine(id: 'x', name: 'x', items: [])),
       throwsUnsupportedError,
     );
     expect(

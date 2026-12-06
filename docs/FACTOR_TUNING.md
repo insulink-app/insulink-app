@@ -190,8 +190,10 @@ the proposed one in the same words the setting itself uses, with an **Adopt**
 button. Nothing changes until that is tapped, and an adopted row disappears
 because the setting now IS that number.
 
-Unlike the basal suggestion, there is no new profile to write: these are three
-single numbers, so the row itself is the whole proposal.
+Unlike the basal suggestion, there is no new profile to write: the row itself is
+the whole proposal. The two factors are time-of-day schedules
+(`docs/FACTOR_SCHEDULE.md`); the proposal is about their daily average, and
+adopting it scales the schedule to that average rather than flattening it.
 
 ## Tests
 

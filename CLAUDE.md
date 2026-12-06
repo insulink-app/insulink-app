@@ -722,6 +722,9 @@ the widget cannot drift away from the app on what is in range.
   error that refuses it when the bolus only ever follows the carbohydrates), the
   two refusals that keep a wrong factor from claiming insulin is weak, and why
   each row is adopted by hand.
+- `docs/FACTOR_SCHEDULE.md` — the correction and carb factor as **time-of-day
+  schedules**: who reads which hour, the two settings keys and how a single
+  legacy value migrates, and why adopting a suggestion scales the schedule.
 - `docs/CONNECTIONS.md` — the reception page behind the overview clock: why the
   data each device leaves behind IS the connection log, why the pod needed its
   own contact log, and what a gap does and does not claim.

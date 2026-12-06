@@ -25,11 +25,13 @@ void main() {
     });
 
     test('an entry survives a round trip through storage', () async {
-      await store.recordDelivery(PodDelivery(
-        at: DateTime(2026, 3, 1, 8, 30),
-        units: 2.6,
-        kind: PodDeliveryKind.prime,
-      ));
+      await store.recordDelivery(
+        PodDelivery(
+          at: DateTime(2026, 3, 1, 8, 30),
+          units: 2.6,
+          kind: PodDeliveryKind.prime,
+        ),
+      );
 
       final restored = store.deliveryLog.single;
       expect(restored.units, 2.6);
@@ -42,12 +44,18 @@ void main() {
     test('the oldest entries are dropped past the cap', () async {
       for (var index = 0; index < PodDeliveryLog.maxEntries + 5; index++) {
         await store.recordDelivery(
-          bolus(index.toDouble(), DateTime(2026, 3, 1).add(Duration(minutes: index))),
+          bolus(
+            index.toDouble(),
+            DateTime(2026, 3, 1).add(Duration(minutes: index)),
+          ),
         );
       }
 
       expect(store.deliveryLog, hasLength(PodDeliveryLog.maxEntries));
-      expect(store.deliveryLog.first.units, (PodDeliveryLog.maxEntries + 4).toDouble());
+      expect(
+        store.deliveryLog.first.units,
+        (PodDeliveryLog.maxEntries + 4).toDouble(),
+      );
     });
 
     test('an empty log reads as empty, not as a failure', () {
@@ -59,13 +67,19 @@ void main() {
     /// owed.
     test('only boluses count towards the recent-insulin total', () async {
       final now = DateTime(2026, 3, 1, 12);
-      await store.recordDelivery(bolus(3.0, now.subtract(const Duration(minutes: 10))));
-      await store.recordDelivery(PodDelivery(
-        at: now.subtract(const Duration(minutes: 20)),
-        units: 2.6,
-        kind: PodDeliveryKind.prime,
-      ));
-      await store.recordDelivery(bolus(5.0, now.subtract(const Duration(hours: 3))));
+      await store.recordDelivery(
+        bolus(3.0, now.subtract(const Duration(minutes: 10))),
+      );
+      await store.recordDelivery(
+        PodDelivery(
+          at: now.subtract(const Duration(minutes: 20)),
+          units: 2.6,
+          kind: PodDeliveryKind.prime,
+        ),
+      );
+      await store.recordDelivery(
+        bolus(5.0, now.subtract(const Duration(hours: 3))),
+      );
 
       expect(
         store.bolusUnitsWithin(const Duration(hours: 1), now: now),
@@ -108,11 +122,13 @@ void main() {
     });
 
     test('a running bolus is remembered and cleared again', () async {
-      await store.startRunningBolus(PodRunningBolus(
-        startedAt: DateTime(2026, 3, 1, 12),
-        pulses: 80,
-        eighthSecondsBetweenPulses: 16,
-      ));
+      await store.startRunningBolus(
+        PodRunningBolus(
+          startedAt: DateTime(2026, 3, 1, 12),
+          pulses: 80,
+          eighthSecondsBetweenPulses: 16,
+        ),
+      );
       expect(store.runningBolus?.pulses, 80);
 
       await store.clearRunningBolus();
@@ -120,11 +136,13 @@ void main() {
     });
 
     test('forgetting a pod drops a bolus it was mid-way through', () async {
-      await store.startRunningBolus(PodRunningBolus(
-        startedAt: DateTime(2026, 3, 1, 12),
-        pulses: 80,
-        eighthSecondsBetweenPulses: 16,
-      ));
+      await store.startRunningBolus(
+        PodRunningBolus(
+          startedAt: DateTime(2026, 3, 1, 12),
+          pulses: 80,
+          eighthSecondsBetweenPulses: 16,
+        ),
+      );
       await store.forgetPod();
       expect(store.runningBolus, isNull);
     });
@@ -135,32 +153,38 @@ void main() {
     /// leaves a trace. Without it the app restarts with no idea that a dose may
     /// be running, which is the one thing it must never be unaware of.
     test('the pending request survives being read back', () async {
-      await store.startPendingBolus(PodRunningBolus(
-        startedAt: DateTime(2026, 3, 1, 12),
-        pulses: 80,
-        eighthSecondsBetweenPulses: 16,
-      ));
+      await store.startPendingBolus(
+        PodRunningBolus(
+          startedAt: DateTime(2026, 3, 1, 12),
+          pulses: 80,
+          eighthSecondsBetweenPulses: 16,
+        ),
+      );
 
       expect(store.pendingBolus?.programmedUnits, closeTo(4.0, 1e-9));
     });
 
     test('it is cleared once the pod has answered', () async {
-      await store.startPendingBolus(PodRunningBolus(
-        startedAt: DateTime(2026, 3, 1, 12),
-        pulses: 80,
-        eighthSecondsBetweenPulses: 16,
-      ));
+      await store.startPendingBolus(
+        PodRunningBolus(
+          startedAt: DateTime(2026, 3, 1, 12),
+          pulses: 80,
+          eighthSecondsBetweenPulses: 16,
+        ),
+      );
       await store.clearPendingBolus();
 
       expect(store.pendingBolus, isNull);
     });
 
     test('forgetting a pod drops a request it never answered', () async {
-      await store.startPendingBolus(PodRunningBolus(
-        startedAt: DateTime(2026, 3, 1, 12),
-        pulses: 80,
-        eighthSecondsBetweenPulses: 16,
-      ));
+      await store.startPendingBolus(
+        PodRunningBolus(
+          startedAt: DateTime(2026, 3, 1, 12),
+          pulses: 80,
+          eighthSecondsBetweenPulses: 16,
+        ),
+      );
       await store.forgetPod();
 
       expect(store.pendingBolus, isNull);

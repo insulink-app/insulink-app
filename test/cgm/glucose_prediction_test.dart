@@ -41,22 +41,27 @@ void main() {
     );
   });
 
-  test('the cache survives a save/load and is cleared by saving null', () async {
-    installSecureStorageMock();
-    final cache = PredictionCache();
+  test(
+    'the cache survives a save/load and is cleared by saving null',
+    () async {
+      installSecureStorageMock();
+      final cache = PredictionCache();
 
-    expect(await cache.load(), isNull);
+      expect(await cache.load(), isNull);
 
-    await cache.save(
-      GlucosePrediction(base, const [PredictionPoint(15, 90, lo: 75, hi: 110)]),
-    );
-    final loaded = (await cache.load())!;
+      await cache.save(
+        GlucosePrediction(base, const [
+          PredictionPoint(15, 90, lo: 75, hi: 110),
+        ]),
+      );
+      final loaded = (await cache.load())!;
 
-    expect(loaded.base, base);
-    expect(loaded.points.single.mgdl, 90);
-    expect(loaded.points.single.lo, 75);
+      expect(loaded.base, base);
+      expect(loaded.points.single.mgdl, 90);
+      expect(loaded.points.single.lo, 75);
 
-    await cache.save(null);
-    expect(await cache.load(), isNull);
-  });
+      await cache.save(null);
+      expect(await cache.load(), isNull);
+    },
+  );
 }

@@ -32,10 +32,7 @@ void main() {
         SegmentedToggle<int>(
           selected: 24,
           onChanged: (value) => picked = value,
-          options: const [
-            (value: 24, label: '24 h'),
-            (value: 6, label: '6 h'),
-          ],
+          options: const [(value: 24, label: '24 h'), (value: 6, label: '6 h')],
         ),
       ),
     );

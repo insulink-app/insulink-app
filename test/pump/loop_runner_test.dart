@@ -45,16 +45,16 @@ Uint8List statusBody({
 /// A session that records every command instead of putting it on a radio.
 class ScriptedSession extends PodSession {
   ScriptedSession({required this.statusFor, this.nakOn})
-      : super(
-          messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
-          addresses: PodAddressPair(podUniqueId: 0x1091),
-          keys: PodSessionKeys(
-            confidentialityKey: Uint8List(16),
-            nonce: SessionNonce(prefix: Uint8List(8), sequence: 0),
-            messageSequence: 0,
-            eapSequence: 2,
-          ),
-        );
+    : super(
+        messageIo: PodMessageIo(FakePodLink(onMessage: (_) async => null)),
+        addresses: PodAddressPair(podUniqueId: 0x1091),
+        keys: PodSessionKeys(
+          confidentialityKey: Uint8List(16),
+          nonce: SessionNonce(prefix: Uint8List(8), sequence: 0),
+          messageSequence: 0,
+          eapSequence: 2,
+        ),
+      );
 
   final Uint8List Function() statusFor;
 
@@ -166,7 +166,6 @@ void main() {
   }
 
   group('the switch decides whether anything reaches the pod', () {
-
     /// OFF is not idle. The question anyone asks about an automation they have
     /// not switched on is what it WOULD have done, and it can be answered for
     /// free from the status the background watch already read.
@@ -286,11 +285,13 @@ void main() {
     /// so an automated log would describe insulin that was never given.
     test('the passed window is billed before the new rate is stored', () async {
       await store.saveLoopMode(PodLoopMode.engaged);
-      await store.saveTemporaryBasal(PodTemporaryBasal(
-        unitsPerHour: 3.0,
-        start: clock.subtract(const Duration(minutes: 15)),
-        end: clock.add(const Duration(minutes: 15)),
-      ));
+      await store.saveTemporaryBasal(
+        PodTemporaryBasal(
+          unitsPerHour: 3.0,
+          start: clock.subtract(const Duration(minutes: 15)),
+          end: clock.add(const Duration(minutes: 15)),
+        ),
+      );
 
       await runnerWith().tick();
 
@@ -348,13 +349,15 @@ void main() {
   group('a clock that moved backwards is not decided on', () {
     setUp(() async {
       await store.saveLoopMode(PodLoopMode.engaged);
-      await store.recordLoopCycle(PodLoopCycle(
-        at: clock.add(const Duration(hours: 2)),
-        unitsPerHour: 3.0,
-        scheduledUnitsPerHour: 1.0,
-        reason: LoopReason.correcting,
-        delivered: true,
-      ));
+      await store.recordLoopCycle(
+        PodLoopCycle(
+          at: clock.add(const Duration(hours: 2)),
+          unitsPerHour: 3.0,
+          scheduledUnitsPerHour: 1.0,
+          reason: LoopReason.correcting,
+          delivered: true,
+        ),
+      );
     });
 
     test('nothing is programmed', () async {
@@ -386,7 +389,10 @@ void main() {
 
       await runnerWith().tick();
 
-      expect(session.commandsOfType<PodProgramTempBasalCommand>(), hasLength(1));
+      expect(
+        session.commandsOfType<PodProgramTempBasalCommand>(),
+        hasLength(1),
+      );
     });
   });
 
@@ -423,27 +429,31 @@ void main() {
       expect(store.temporaryBasal, isNull);
     });
 
-    test('a refused suspension leaves no claim that delivery stopped', () async {
-      await store.saveLoopMode(PodLoopMode.engaged);
-      final userRate = PodTemporaryBasal(
-        unitsPerHour: 2.0,
-        start: clock.subtract(const Duration(minutes: 5)),
-        end: clock.add(const Duration(minutes: 25)),
-        automated: true,
-      );
-      await store.saveTemporaryBasal(userRate);
-      session = ScriptedSession(
-        statusFor: () => statusBody(delivery: PodDeliveryStatus.tempBasalActive),
-        nakOn: (command) => command is PodProgramTempBasalCommand,
-      );
-      connection = ScriptedConnection(store: store, session: session);
+    test(
+      'a refused suspension leaves no claim that delivery stopped',
+      () async {
+        await store.saveLoopMode(PodLoopMode.engaged);
+        final userRate = PodTemporaryBasal(
+          unitsPerHour: 2.0,
+          start: clock.subtract(const Duration(minutes: 5)),
+          end: clock.add(const Duration(minutes: 25)),
+          automated: true,
+        );
+        await store.saveTemporaryBasal(userRate);
+        session = ScriptedSession(
+          statusFor: () =>
+              statusBody(delivery: PodDeliveryStatus.tempBasalActive),
+          nakOn: (command) => command is PodProgramTempBasalCommand,
+        );
+        connection = ScriptedConnection(store: store, session: session);
 
-      await runnerWith(glucose: glucoseAt(clock, mgdl: 70)).tick();
+        await runnerWith(glucose: glucoseAt(clock, mgdl: 70)).tick();
 
-      expect(store.loopCycles.single.reason, LoopReason.suspendedLow);
-      expect(store.loopCycles.single.delivered, isFalse);
-      expect(store.temporaryBasal!.covers(clock), isFalse);
-    });
+        expect(store.loopCycles.single.reason, LoopReason.suspendedLow);
+        expect(store.loopCycles.single.delivered, isFalse);
+        expect(store.temporaryBasal!.covers(clock), isFalse);
+      },
+    );
   });
 
   /// A bolus whose outcome nobody could confirm may be in the body. The loop
@@ -451,11 +461,13 @@ void main() {
   /// that dose would add on top of it.
   test('a bolus of unknown outcome holds the rate down', () async {
     await store.saveLoopMode(PodLoopMode.engaged);
-    await store.recordUnconfirmedBolus(PodDelivery(
-      at: clock.subtract(const Duration(minutes: 5)),
-      units: 6.0,
-      kind: PodDeliveryKind.bolus,
-    ));
+    await store.recordUnconfirmedBolus(
+      PodDelivery(
+        at: clock.subtract(const Duration(minutes: 5)),
+        units: 6.0,
+        kind: PodDeliveryKind.bolus,
+      ),
+    );
 
     await runnerWith(glucose: glucoseAt(clock, mgdl: 220)).tick();
 
@@ -471,11 +483,13 @@ void main() {
     test('a user rate is left running', () async {
       await store.saveLoopMode(PodLoopMode.engaged);
       delivery = PodDeliveryStatus.tempBasalActive;
-      await store.saveTemporaryBasal(PodTemporaryBasal(
-        unitsPerHour: 0,
-        start: clock.subtract(const Duration(minutes: 10)),
-        end: clock.add(const Duration(minutes: 50)),
-      ));
+      await store.saveTemporaryBasal(
+        PodTemporaryBasal(
+          unitsPerHour: 0,
+          start: clock.subtract(const Duration(minutes: 10)),
+          end: clock.add(const Duration(minutes: 50)),
+        ),
+      );
 
       await runnerWith().tick();
 
@@ -489,11 +503,13 @@ void main() {
     test('a suspension still overrides a user rate', () async {
       await store.saveLoopMode(PodLoopMode.engaged);
       delivery = PodDeliveryStatus.tempBasalActive;
-      await store.saveTemporaryBasal(PodTemporaryBasal(
-        unitsPerHour: 3.0,
-        start: clock.subtract(const Duration(minutes: 10)),
-        end: clock.add(const Duration(minutes: 50)),
-      ));
+      await store.saveTemporaryBasal(
+        PodTemporaryBasal(
+          unitsPerHour: 3.0,
+          start: clock.subtract(const Duration(minutes: 10)),
+          end: clock.add(const Duration(minutes: 50)),
+        ),
+      );
 
       await runnerWith(glucose: glucoseAt(clock, mgdl: 70)).tick();
 
@@ -508,16 +524,21 @@ void main() {
     test('the automation replaces its own rate', () async {
       await store.saveLoopMode(PodLoopMode.engaged);
       delivery = PodDeliveryStatus.tempBasalActive;
-      await store.saveTemporaryBasal(PodTemporaryBasal(
-        unitsPerHour: 1.5,
-        start: clock.subtract(const Duration(minutes: 5)),
-        end: clock.add(const Duration(minutes: 25)),
-        automated: true,
-      ));
+      await store.saveTemporaryBasal(
+        PodTemporaryBasal(
+          unitsPerHour: 1.5,
+          start: clock.subtract(const Duration(minutes: 5)),
+          end: clock.add(const Duration(minutes: 25)),
+          automated: true,
+        ),
+      );
 
       await runnerWith().tick();
 
-      expect(session.commandsOfType<PodProgramTempBasalCommand>(), hasLength(1));
+      expect(
+        session.commandsOfType<PodProgramTempBasalCommand>(),
+        hasLength(1),
+      );
       expect(store.temporaryBasal!.automated, isTrue);
     });
   });
@@ -609,16 +630,19 @@ void main() {
 
     /// Between two pods there is nothing to program, and a user who had the
     /// automation on wants it back on the next pod without switching it again.
-    test('a pod that is gone leaves the automation waiting for the next', () async {
-      await store.saveLoopMode(PodLoopMode.engaged);
-      await store.forgetPod();
+    test(
+      'a pod that is gone leaves the automation waiting for the next',
+      () async {
+        await store.saveLoopMode(PodLoopMode.engaged);
+        await store.forgetPod();
 
-      await runnerWith().tick();
+        await runnerWith().tick();
 
-      expect(store.loopMode, PodLoopMode.engaged);
-      expect(store.loopStop, isNull);
-      expect(session.commandsOfType<PodProgramTempBasalCommand>(), isEmpty);
-    });
+        expect(store.loopMode, PodLoopMode.engaged);
+        expect(store.loopStop, isNull);
+        expect(session.commandsOfType<PodProgramTempBasalCommand>(), isEmpty);
+      },
+    );
   });
 
   /// The mode is toggled in the UI isolate and the store's cache is per isolate.
@@ -667,7 +691,9 @@ void main() {
     /// Every cycle's rate multiplied by the five minutes it ran before the next
     /// one replaced it.
     double integralOfProgrammedRates() {
-      final cycles = store.loopCycles.where((entry) => entry.delivered).toList();
+      final cycles = store.loopCycles
+          .where((entry) => entry.delivered)
+          .toList();
       final minutes = PodLoopRunner.cycleInterval.inMinutes;
       return cycles.fold<double>(
         0,
@@ -675,8 +701,10 @@ void main() {
       );
     }
 
-    double bookedUnits() => store.pendingBasalDeliveries
-        .fold<double>(0, (sum, entry) => sum + (entry['units'] as num).toDouble());
+    double bookedUnits() => store.pendingBasalDeliveries.fold<double>(
+      0,
+      (sum, entry) => sum + (entry['units'] as num).toDouble(),
+    );
 
     test('the ledger books the integral of the rates that ran', () async {
       await runAnHour();
@@ -684,7 +712,8 @@ void main() {
       // One cycle's window is still open at the end, so the ledger is behind the
       // integral by exactly that last stretch and never ahead of it.
       final integral = integralOfProgrammedRates();
-      final lastStretch = store.loopCycles.first.unitsPerHour *
+      final lastStretch =
+          store.loopCycles.first.unitsPerHour *
           PodLoopRunner.cycleInterval.inMinutes /
           60;
 
@@ -693,20 +722,22 @@ void main() {
 
     /// The shape the fear takes: if each cycle were billed for the half hour it
     /// programmed, an hour would book six times the insulin that ran.
-    test('it is nowhere near the fuse-length reading of the same cycles',
-        () async {
-      await runAnHour();
+    test(
+      'it is nowhere near the fuse-length reading of the same cycles',
+      () async {
+        await runAnHour();
 
-      final asIfEachRanItsFuse = store.loopCycles
-          .where((entry) => entry.delivered)
-          .fold<double>(
-            0,
-            (sum, entry) =>
-                sum + entry.unitsPerHour * LoopLimits.fuse.inMinutes / 60,
-          );
+        final asIfEachRanItsFuse = store.loopCycles
+            .where((entry) => entry.delivered)
+            .fold<double>(
+              0,
+              (sum, entry) =>
+                  sum + entry.unitsPerHour * LoopLimits.fuse.inMinutes / 60,
+            );
 
-      expect(bookedUnits(), lessThan(asIfEachRanItsFuse / 4));
-    });
+        expect(bookedUnits(), lessThan(asIfEachRanItsFuse / 4));
+      },
+    );
 
     test('an hour of cycles books about an hour of insulin', () async {
       await runAnHour();
@@ -714,8 +745,10 @@ void main() {
       // An hour of delivery cannot exceed an hour at the rate ceiling, however
       // many times the rate was renewed inside it.
       expect(bookedUnits(), greaterThan(0.5));
-      expect(bookedUnits(),
-          lessThanOrEqualTo(LoopLimits.defaultMaxUnitsPerHour + 1e-6));
+      expect(
+        bookedUnits(),
+        lessThanOrEqualTo(LoopLimits.defaultMaxUnitsPerHour + 1e-6),
+      );
     });
 
     test('only one temporary rate is ever stored', () async {
@@ -731,8 +764,9 @@ void main() {
     test('every programmed rate is preceded by a cancel', () async {
       await runAnHour();
 
-      final programs =
-          session.commandsOfType<PodProgramTempBasalCommand>().length;
+      final programs = session
+          .commandsOfType<PodProgramTempBasalCommand>()
+          .length;
       final cancels = session.commandsOfType<PodStopDeliveryCommand>().length;
 
       expect(programs, greaterThan(1));
@@ -765,7 +799,10 @@ void main() {
         retry: const PodRetry(attempts: 3, firstDelay: Duration.zero),
       ).tick();
 
-      expect(session.commandsOfType<PodProgramTempBasalCommand>(), hasLength(1));
+      expect(
+        session.commandsOfType<PodProgramTempBasalCommand>(),
+        hasLength(1),
+      );
       expect(store.loopCycles.single.delivered, isTrue);
     });
   });

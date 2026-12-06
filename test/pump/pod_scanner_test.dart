@@ -28,18 +28,20 @@ class ScriptedScanner extends PodScanner {
   }) async {
     filters.add(filtered);
     stopTargets.add(stopAt);
-    final round = scans < rounds.length ? rounds[scans] : const <DiscoveredPod>[];
+    final round = scans < rounds.length
+        ? rounds[scans]
+        : const <DiscoveredPod>[];
     scans++;
     return round;
   }
 }
 
 DiscoveredPod podAt(String address, {int podId = 4241}) => DiscoveredPod(
-      device: BluetoothDevice.fromId(address),
-      podId: podId,
-      lotNumber: 135,
-      podSequenceNumber: 7,
-    );
+  device: BluetoothDevice.fromId(address),
+  podId: podId,
+  lotNumber: 135,
+  podSequenceNumber: 7,
+);
 
 void main() {
   group('choosing among the pods a scan found', () {
@@ -75,19 +77,24 @@ void main() {
       );
     });
 
-    test('a pairing scan, which has no address to prefer, still refuses two', () async {
-      final scanner = ScriptedScanner([
-        [
-          podAt('AA:AA:AA:AA:AA:AA', podId: DiscoveredPod.unactivatedPodId),
-          podAt('BB:BB:BB:BB:BB:BB', podId: DiscoveredPod.unactivatedPodId),
-        ],
-      ]);
+    test(
+      'a pairing scan, which has no address to prefer, still refuses two',
+      () async {
+        final scanner = ScriptedScanner([
+          [
+            podAt('AA:AA:AA:AA:AA:AA', podId: DiscoveredPod.unactivatedPodId),
+            podAt('BB:BB:BB:BB:BB:BB', podId: DiscoveredPod.unactivatedPodId),
+          ],
+        ]);
 
-      await expectLater(
-        () => scanner.scanForSingle(wantedPodId: DiscoveredPod.unactivatedPodId),
-        throwsA(isA<PodLinkException>()),
-      );
-    });
+        await expectLater(
+          () => scanner.scanForSingle(
+            wantedPodId: DiscoveredPod.unactivatedPodId,
+          ),
+          throwsA(isA<PodLinkException>()),
+        );
+      },
+    );
   });
 
   group('an empty scan is tried twice', () {
@@ -144,7 +151,10 @@ void main() {
     /// for a user who just asked to stop, or stopping costs another half minute
     /// of staring at a spinner.
     test('does not start the second attempt', () async {
-      final scanner = ScriptedScanner([[], [podAt('AA:AA:AA:AA:AA:AA')]]);
+      final scanner = ScriptedScanner([
+        [],
+        [podAt('AA:AA:AA:AA:AA:AA')],
+      ]);
 
       await expectLater(
         () => scanner.scanForSingle(wantedPodId: 4241, isCancelled: () => true),
@@ -168,7 +178,10 @@ void main() {
 
     /// Not stopping leaves the retry exactly as it was.
     test('an uncancelled search still retries', () async {
-      final scanner = ScriptedScanner([[], [podAt('AA:AA:AA:AA:AA:AA')]]);
+      final scanner = ScriptedScanner([
+        [],
+        [podAt('AA:AA:AA:AA:AA:AA')],
+      ]);
 
       final pod = await scanner.scanForSingle(
         wantedPodId: 4241,

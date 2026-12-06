@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 
@@ -35,13 +36,16 @@ void main() {
     expect(store.activatedAt, DateTime(2026, 3, 1, 9, 30));
   });
 
-  test('the EAP sequence is reserved before use and never handed out twice', () async {
-    expect(store.nextEapSequence, 1);
-    expect(await store.reserveEapSequence(), 1);
-    expect(store.nextEapSequence, 2);
-    expect(await store.reserveEapSequence(), 2);
-    expect(await store.reserveEapSequence(), 3);
-  });
+  test(
+    'the EAP sequence is reserved before use and never handed out twice',
+    () async {
+      expect(store.nextEapSequence, 1);
+      expect(await store.reserveEapSequence(), 1);
+      expect(store.nextEapSequence, 2);
+      expect(await store.reserveEapSequence(), 2);
+      expect(await store.reserveEapSequence(), 3);
+    },
+  );
 
   test('a resynchronised EAP sequence replaces the stored one', () async {
     await store.reserveEapSequence();

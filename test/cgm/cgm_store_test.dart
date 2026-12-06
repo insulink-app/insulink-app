@@ -45,21 +45,27 @@ void main() {
     expect(store.sessionKey('OTHER'), isNull);
   });
 
-  test('a truncated stored session key is rejected instead of half-decoded', () async {
-    await store.saveSessionKeyHex('DX1234', 'aabb');
+  test(
+    'a truncated stored session key is rejected instead of half-decoded',
+    () async {
+      await store.saveSessionKeyHex('DX1234', 'aabb');
 
-    expect(store.sessionKey('DX1234'), isNull);
-  });
+      expect(store.sessionKey('DX1234'), isNull);
+    },
+  );
 
-  test('clearing the session key leaves the rest of the pairing alone', () async {
-    await store.saveIdentity(serial: 'DX1234', pairingCode: '1234');
-    await store.saveSessionKeyHex('DX1234', '00' * 16);
+  test(
+    'clearing the session key leaves the rest of the pairing alone',
+    () async {
+      await store.saveIdentity(serial: 'DX1234', pairingCode: '1234');
+      await store.saveSessionKeyHex('DX1234', '00' * 16);
 
-    await store.clearSessionKey('DX1234');
+      await store.clearSessionKey('DX1234');
 
-    expect(store.sessionKey('DX1234'), isNull);
-    expect(store.serial, 'DX1234');
-  });
+      expect(store.sessionKey('DX1234'), isNull);
+      expect(store.serial, 'DX1234');
+    },
+  );
 
   test('the Libre secrets are keyed per resolved sensor', () async {
     final pin = Uint8List.fromList([1, 2, 3, 4]);
@@ -91,22 +97,25 @@ void main() {
     expect(store.restoreDismissedId, 'uuid-1');
   });
 
-  test('clearSensor forgets the pairing but keeps the chosen sensor type', () async {
-    await store.saveSensorType(SensorType.abbottLibre3);
-    await store.saveIdentity(serial: 'S1', pairingCode: '1234');
-    await store.saveResolvedKey('S1');
-    await store.saveSessionKeyHex('S1', '00' * 16);
-    await store.saveLibreMac('S1', 'AA:BB:CC:DD:EE:FF');
+  test(
+    'clearSensor forgets the pairing but keeps the chosen sensor type',
+    () async {
+      await store.saveSensorType(SensorType.abbottLibre3);
+      await store.saveIdentity(serial: 'S1', pairingCode: '1234');
+      await store.saveResolvedKey('S1');
+      await store.saveSessionKeyHex('S1', '00' * 16);
+      await store.saveLibreMac('S1', 'AA:BB:CC:DD:EE:FF');
 
-    await store.clearSensor('S1');
+      await store.clearSensor('S1');
 
-    expect(store.serial, isNull);
-    expect(store.pairingCode, isNull);
-    expect(store.resolvedKey, isNull);
-    expect(store.sessionKey('S1'), isNull);
-    expect(store.libreMac('S1'), isNull);
-    expect(store.sensorType, SensorType.abbottLibre3);
-  });
+      expect(store.serial, isNull);
+      expect(store.pairingCode, isNull);
+      expect(store.resolvedKey, isNull);
+      expect(store.sessionKey('S1'), isNull);
+      expect(store.libreMac('S1'), isNull);
+      expect(store.sensorType, SensorType.abbottLibre3);
+    },
+  );
 
   test('reload picks up a write made by the other isolate', () async {
     backing['g7.serial'] = 'FROM-SERVICE';

@@ -30,8 +30,7 @@ void main() {
     double? reservoirUnits,
   }) {
     final applied = limits ?? limitsWith();
-    final glucose =
-        glucoseAt(now, mgdl: mgdl, trendPerMinute: trendPerMinute);
+    final glucose = glucoseAt(now, mgdl: mgdl, trendPerMinute: trendPerMinute);
     final wanted = LoopAlgorithm(applied).wantedUnitsPerHour(
       glucose: glucose,
       iobUnits: iobUnits,
@@ -61,12 +60,15 @@ void main() {
     /// The value is fine right now; the trend is not. Waiting for the number to
     /// arrive before stopping means stopping too late, because insulin already
     /// given keeps working.
-    test('a fall heading under the threshold suspends before it gets there', () {
-      final decision = decide(mgdl: 130, trendPerMinute: -2.0);
+    test(
+      'a fall heading under the threshold suspends before it gets there',
+      () {
+        final decision = decide(mgdl: 130, trendPerMinute: -2.0);
 
-      expect(decision.unitsPerHour, 0);
-      expect(decision.reason, LoopReason.suspendedFalling);
-    });
+        expect(decision.unitsPerHour, 0);
+        expect(decision.reason, LoopReason.suspendedFalling);
+      },
+    );
 
     test('a fall that levels out above the threshold does not suspend', () {
       final decision = decide(mgdl: 200, trendPerMinute: -1.0);
@@ -143,8 +145,12 @@ void main() {
     /// Insulin already working has first claim on that room. Once it exceeds
     /// what fits, the automation may not add to it at all.
     test('insulin already working uses that room up', () {
-      final decision =
-          decide(mgdl: 150, trendPerMinute: 2.0, iobUnits: 2.0, schedule: 1.0);
+      final decision = decide(
+        mgdl: 150,
+        trendPerMinute: 2.0,
+        iobUnits: 2.0,
+        schedule: 1.0,
+      );
 
       expect(decision.unitsPerHour, lessThanOrEqualTo(1.0));
     });
@@ -248,8 +254,11 @@ void main() {
       for (var mgdl = 90; mgdl <= 400; mgdl += 7) {
         final rate = decide(mgdl: mgdl, schedule: 0.85).unitsPerHour;
 
-        expect((rate * 20 - (rate * 20).round()).abs(), lessThan(1e-9),
-            reason: '$rate U/h is off the 0.05 grid');
+        expect(
+          (rate * 20 - (rate * 20).round()).abs(),
+          lessThan(1e-9),
+          reason: '$rate U/h is off the 0.05 grid',
+        );
       }
     });
 

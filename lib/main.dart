@@ -9,6 +9,7 @@ import 'package:insulink/src/analysis/weekly/weekly_stats_tap.dart';
 import 'package:insulink/src/cgm/service/notification_body_tap.dart';
 import 'package:insulink/src/google_health/band/band_battery_state.dart';
 import 'package:flutter/material.dart';
+import 'package:insulink/src/injection/meal_bolus_nudge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -504,6 +505,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
       if (mounted) {
         context.read<SportActivityState>().flushToday();
       }
+      const MealBolusNudge().send();
     }
   }
 

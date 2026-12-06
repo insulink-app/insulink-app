@@ -35,6 +35,8 @@ class RemoteSettingsReview {
     for (final key in const [
       'bolus_correction_factor',
       'bolus_carb_factor',
+      'bolus_correction_schedule',
+      'bolus_carb_schedule',
       'bolus_max',
       'bolus_insulin_duration_h',
       'basal_profiles',

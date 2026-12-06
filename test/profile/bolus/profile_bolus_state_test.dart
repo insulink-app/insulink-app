@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 
 import '../../support/secure_storage_mock.dart';
@@ -9,8 +10,8 @@ ProfileBolusState bolusState({
   int maxBolus = ProfileBolusState.defMaxBolus,
   int insulinDurationH = ProfileBolusState.defInsulinDuration,
 }) => ProfileBolusState(
-  correctionFactor: correction,
-  carbFactor: carb,
+  correctionSchedule: FactorSchedule.flat(correction),
+  carbSchedule: FactorSchedule.flat(carb),
   maxBolus: maxBolus,
   insulinDurationH: insulinDurationH,
 );
@@ -200,18 +201,18 @@ void main() {
 
     test('correction factor clamps to [min, max]', () async {
       final state = bolusState();
-      await state.setCorrectionFactor(5);
-      expect(state.correctionFactor, ProfileBolusState.minCorrection);
-      await state.setCorrectionFactor(999);
-      expect(state.correctionFactor, ProfileBolusState.maxCorrection);
+      await state.setCorrectionSchedule(FactorSchedule.flat(5));
+      expect(state.correctionSchedule.highest, ProfileBolusState.minCorrection);
+      await state.setCorrectionSchedule(FactorSchedule.flat(999));
+      expect(state.correctionSchedule.lowest, ProfileBolusState.maxCorrection);
     });
 
     test('carb factor clamps to [min, max]', () async {
       final state = bolusState();
-      await state.setCarbFactor(1);
-      expect(state.carbFactor, ProfileBolusState.minCarb);
-      await state.setCarbFactor(999);
-      expect(state.carbFactor, ProfileBolusState.maxCarb);
+      await state.setCarbSchedule(FactorSchedule.flat(1));
+      expect(state.carbSchedule.highest, ProfileBolusState.minCarb);
+      await state.setCarbSchedule(FactorSchedule.flat(999));
+      expect(state.carbSchedule.lowest, ProfileBolusState.maxCarb);
     });
 
     test('max bolus clamps to [min, max]', () async {

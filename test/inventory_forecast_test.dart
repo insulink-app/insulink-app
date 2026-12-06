@@ -6,13 +6,27 @@ void main() {
   int inDays(int days) => now.add(Duration(days: days)).millisecondsSinceEpoch;
 
   test('run-out date sits at stock / rate', () {
-    const item = InventoryItem(id: 'a', name: 's', stock: 10, baseStock: 10, daysPerUnit: 1, anchorMs: 0);
+    const item = InventoryItem(
+      id: 'a',
+      name: 's',
+      stock: 10,
+      baseStock: 10,
+      daysPerUnit: 1,
+      anchorMs: 0,
+    );
     final out = item.runOutDate(now)!;
     expect(out.difference(now).inDays, 10);
   });
 
   test('no consumption never runs out', () {
-    const item = InventoryItem(id: 'a', name: 's', stock: 5, baseStock: 5, daysPerUnit: 0, anchorMs: 0);
+    const item = InventoryItem(
+      id: 'a',
+      name: 's',
+      stock: 5,
+      baseStock: 5,
+      daysPerUnit: 0,
+      anchorMs: 0,
+    );
     expect(item.runOutDate(now), isNull);
     expect(item.status(now), StockStatus.ok);
   });
@@ -46,7 +60,14 @@ void main() {
   });
 
   test('running low without a delivery warns', () {
-    const item = InventoryItem(id: 'a', name: 's', stock: 3, baseStock: 10, daysPerUnit: 1, anchorMs: 0);
+    const item = InventoryItem(
+      id: 'a',
+      name: 's',
+      stock: 3,
+      baseStock: 10,
+      daysPerUnit: 1,
+      anchorMs: 0,
+    );
     expect(item.status(now), StockStatus.low);
   });
 

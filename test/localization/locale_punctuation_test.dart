@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// A dash standing on its own as punctuation: an em dash, an en dash, or a
@@ -36,12 +37,14 @@ void main() {
       test('$language.json', () {
         final offenders = <String>[
           for (final entry in _localeFile(language).entries)
-            if (_looseDash.hasMatch(entry.value)) '${entry.key}: ${entry.value}',
+            if (_looseDash.hasMatch(entry.value))
+              '${entry.key}: ${entry.value}',
         ];
         expect(
           offenders,
           isEmpty,
-          reason: 'Rewrite with a comma, a colon or a full stop instead:\n'
+          reason:
+              'Rewrite with a comma, a colon or a full stop instead:\n'
               '${offenders.join('\n')}',
         );
       });

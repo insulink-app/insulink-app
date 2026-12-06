@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/injection/insulin_on_board.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
@@ -243,8 +244,8 @@ void main() {
   /// the above matters.
   group('the suggestion shrinks by what is on board', () {
     final profile = ProfileBolusState(
-      correctionFactor: 35,
-      carbFactor: 15,
+      correctionSchedule: FactorSchedule.flat(35),
+      carbSchedule: FactorSchedule.flat(15),
       maxBolus: 10,
       insulinDurationH: 3,
     );
@@ -283,7 +284,7 @@ void main() {
             iobUnits: 2.0,
           );
 
-      expect(overdose * profile.correctionFactor, closeTo(70, 1e-6));
+      expect(overdose * profile.correctionSchedule.average, closeTo(70, 1e-6));
     });
   });
 }

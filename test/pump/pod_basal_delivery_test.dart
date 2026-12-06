@@ -7,18 +7,16 @@ PodBasalDelivery flat(double rate) =>
 void main() {
   group('a flat schedule delivers its rate over time', () {
     test('one hour at 1 U/h is one unit', () {
-      final units = flat(1.0).unitsBetween(
-        DateTime(2026, 3, 1, 10, 0),
-        DateTime(2026, 3, 1, 11, 0),
-      );
+      final units = flat(
+        1.0,
+      ).unitsBetween(DateTime(2026, 3, 1, 10, 0), DateTime(2026, 3, 1, 11, 0));
       expect(units, closeTo(1.0, 1e-9));
     });
 
     test('fifteen minutes at 0.8 U/h is a quarter of that rate', () {
-      final units = flat(0.8).unitsBetween(
-        DateTime(2026, 3, 1, 10, 0),
-        DateTime(2026, 3, 1, 10, 15),
-      );
+      final units = flat(
+        0.8,
+      ).unitsBetween(DateTime(2026, 3, 1, 10, 0), DateTime(2026, 3, 1, 10, 15));
       expect(units, closeTo(0.2, 1e-9));
     });
 
@@ -76,10 +74,9 @@ void main() {
     });
 
     test('several days sum without drifting', () {
-      final units = flat(1.0).unitsBetween(
-        DateTime(2026, 3, 1),
-        DateTime(2026, 3, 4),
-      );
+      final units = flat(
+        1.0,
+      ).unitsBetween(DateTime(2026, 3, 1), DateTime(2026, 3, 4));
       expect(units, closeTo(72.0, 1e-9));
     });
   });
@@ -129,11 +126,17 @@ void main() {
         for (var hour = 2; hour < 24; hour++) 1.0,
       ]);
       expect(
-        schedule.unitsBetween(DateTime(2026, 3, 1, 0, 0), DateTime(2026, 3, 1, 2, 0)),
+        schedule.unitsBetween(
+          DateTime(2026, 3, 1, 0, 0),
+          DateTime(2026, 3, 1, 2, 0),
+        ),
         0,
       );
       expect(
-        schedule.unitsBetween(DateTime(2026, 3, 1, 2, 0), DateTime(2026, 3, 1, 3, 0)),
+        schedule.unitsBetween(
+          DateTime(2026, 3, 1, 2, 0),
+          DateTime(2026, 3, 1, 3, 0),
+        ),
         closeTo(1.0, 1e-9),
       );
     });
@@ -167,22 +170,28 @@ void main() {
         );
 
     test('a raised rate is billed at the raised rate', () {
-      final units = withTemp(2.0, length: const Duration(hours: 1))
-          .unitsBetween(noon, noon.add(const Duration(hours: 1)));
+      final units = withTemp(
+        2.0,
+        length: const Duration(hours: 1),
+      ).unitsBetween(noon, noon.add(const Duration(hours: 1)));
       expect(units, closeTo(2.0, 1e-9));
     });
 
     /// The case a temp basal exists for: booking the schedule here would tell the
     /// model about insulin the pod deliberately did not deliver.
     test('a zero rate books nothing, not the schedule', () {
-      final units = withTemp(0, length: const Duration(hours: 1))
-          .unitsBetween(noon, noon.add(const Duration(hours: 1)));
+      final units = withTemp(
+        0,
+        length: const Duration(hours: 1),
+      ).unitsBetween(noon, noon.add(const Duration(hours: 1)));
       expect(units, 0);
     });
 
     test('the schedule resumes the moment the stretch ends', () {
-      final units = withTemp(0, length: const Duration(hours: 1))
-          .unitsBetween(noon, noon.add(const Duration(hours: 2)));
+      final units = withTemp(
+        0,
+        length: const Duration(hours: 1),
+      ).unitsBetween(noon, noon.add(const Duration(hours: 2)));
       expect(units, closeTo(1.0, 1e-9), reason: 'only the second hour counts');
     });
 
@@ -196,20 +205,27 @@ void main() {
         ),
       );
       // 30 min scheduled, 60 min at zero, 30 min scheduled again.
-      final units = delivery.unitsBetween(noon, noon.add(const Duration(hours: 2)));
+      final units = delivery.unitsBetween(
+        noon,
+        noon.add(const Duration(hours: 2)),
+      );
       expect(units, closeTo(0.5 + 0.0 + 0.5, 1e-9));
     });
 
     test('a window entirely before the stretch is unaffected', () {
-      final units = withTemp(0, length: const Duration(hours: 1))
-          .unitsBetween(noon.subtract(const Duration(hours: 1)), noon);
+      final units = withTemp(
+        0,
+        length: const Duration(hours: 1),
+      ).unitsBetween(noon.subtract(const Duration(hours: 1)), noon);
       expect(units, closeTo(1.0, 1e-9));
     });
 
     test('a window entirely after the stretch is unaffected', () {
       final start = noon.add(const Duration(hours: 3));
-      final units = withTemp(0, length: const Duration(hours: 1))
-          .unitsBetween(start, start.add(const Duration(hours: 1)));
+      final units = withTemp(
+        0,
+        length: const Duration(hours: 1),
+      ).unitsBetween(start, start.add(const Duration(hours: 1)));
       expect(units, closeTo(1.0, 1e-9));
     });
 
@@ -219,9 +235,15 @@ void main() {
         start: noon,
         end: noon.add(const Duration(hours: 2)),
       ).endedAt(noon.add(const Duration(hours: 1)));
-      final units = PodBasalDelivery(schedule, temporary: temp)
-          .unitsBetween(noon, noon.add(const Duration(hours: 2)));
-      expect(units, closeTo(1.0, 1e-9), reason: 'the second hour is scheduled again');
+      final units = PodBasalDelivery(
+        schedule,
+        temporary: temp,
+      ).unitsBetween(noon, noon.add(const Duration(hours: 2)));
+      expect(
+        units,
+        closeTo(1.0, 1e-9),
+        reason: 'the second hour is scheduled again',
+      );
     });
 
     test('it survives being stored and read back', () {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// Numbered locale keys (`..._step_1`, `_step_2`, …) are read until the first
@@ -21,23 +22,24 @@ void main() {
 
   for (final language in const ['de', 'en']) {
     test('$language: the attach steps are an unbroken run from one', () {
-      final keys = section(language)
-          .keys
-          .where((key) => key.startsWith('attach_step_'))
-          .map((key) => int.parse(key.substring('attach_step_'.length)))
-          .toList()
-        ..sort();
+      final keys =
+          section(language).keys
+              .where((key) => key.startsWith('attach_step_'))
+              .map((key) => int.parse(key.substring('attach_step_'.length)))
+              .toList()
+            ..sort();
 
       expect(keys, isNotEmpty);
-      expect(keys, [for (var number = 1; number <= keys.length; number++) number]);
+      expect(keys, [
+        for (var number = 1; number <= keys.length; number++) number,
+      ]);
     });
   }
 
   test('both locales carry the same number of steps', () {
-    int count(String language) => section(language)
-        .keys
-        .where((key) => key.startsWith('attach_step_'))
-        .length;
+    int count(String language) => section(
+      language,
+    ).keys.where((key) => key.startsWith('attach_step_')).length;
     expect(count('de'), count('en'));
   });
 }

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -58,13 +57,13 @@ void main() {
   /// retry has its own test below; mixing the two would make every cadence
   /// assertion here a multiple of the retry count.
   PodMonitor buildMonitor({PodRetry? retry}) => PodMonitor(
-        store: store,
-        alarms: alarms,
-        onLog: log.add,
-        connection: connection,
-        retry: retry ?? const PodRetry(attempts: 1),
-        now: () => clock,
-      );
+    store: store,
+    alarms: alarms,
+    onLog: log.add,
+    connection: connection,
+    retry: retry ?? const PodRetry(attempts: 1),
+    now: () => clock,
+  );
 
   /// A pod that finished activating. The watch only ever looks at a RUNNING pod,
   /// so every case here starts from one.
@@ -139,7 +138,8 @@ void main() {
       expect(
         connection.scanAllowed,
         isFalse,
-        reason: 'a scan here would compete with the CGM and wedge the OS scanner',
+        reason:
+            'a scan here would compete with the CGM and wedge the OS scanner',
       );
     });
 
@@ -239,5 +239,4 @@ void main() {
       expect(connection.attempts, greaterThan(0));
     });
   });
-
 }

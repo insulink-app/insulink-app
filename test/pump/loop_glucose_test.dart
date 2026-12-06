@@ -61,8 +61,11 @@ void main() {
           now: now,
         );
 
-        expect(glucose.problem, LoopGlucoseProblem.implausibleValue,
-            reason: '$mgdl should be refused');
+        expect(
+          glucose.problem,
+          LoopGlucoseProblem.implausibleValue,
+          reason: '$mgdl should be refused',
+        );
       }
     });
 
@@ -100,8 +103,10 @@ void main() {
     });
 
     test('a rising sensor reads as a positive trend', () {
-      expect(glucoseAt(now, mgdl: 140, trendPerMinute: 1.0).trendPerMinute,
-          closeTo(1.0, 1e-9));
+      expect(
+        glucoseAt(now, mgdl: 140, trendPerMinute: 1.0).trendPerMinute,
+        closeTo(1.0, 1e-9),
+      );
     });
 
     /// One bad point must not set the trend. Reading the same data from its two
@@ -116,7 +121,8 @@ void main() {
 
       final glucose = LoopGlucose.from(archive, now: now);
 
-      final acrossEndpoints = (archive[archive.lastKey()!]! - archive[oldest]!) / 20;
+      final acrossEndpoints =
+          (archive[archive.lastKey()!]! - archive[oldest]!) / 20;
       expect(acrossEndpoints, closeTo(-3.0, 1e-9));
       expect(glucose.trendPerMinute, closeTo(-1.0, 1e-9));
     });
