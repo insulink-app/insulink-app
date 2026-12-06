@@ -420,6 +420,24 @@ class _InjectionPageState extends State<InjectionPage> {
   @override
   Widget build(BuildContext context) {
     final usesPump = _delivery.usesPump;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) => _forgetPhotoMeal(didPop),
+      child: _scaffold(usesPump),
+    );
+  }
+
+  /// Leaving the calculator without a bolus is a decision, not a forgotten
+  /// dose, so the photographed meal stops waiting and no reminder follows. The
+  /// service clears a warning already up once the record is gone.
+  void _forgetPhotoMeal(bool didPop) {
+    if (!didPop || _photoTakenAt == null) {
+      return;
+    }
+    _photoTakenAt = null;
+    unawaited(const PendingMealBolusStore().clear());
+  }
+
+  Widget _scaffold(bool usesPump) {
     return Scaffold(
       appBar: AppBar(
         surfaceTintColor: Colors.transparent,
