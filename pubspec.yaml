@@ -60,7 +60,7 @@ dependencies:
   pedometer: ^4.2.0
   flutter_activity_recognition: ^4.0.0
   health: ^14.0.0
-  geolocator: ^14.1.2
+  geolocator: ^14.2.0
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   wakelock_plus: ^1.8.0
