@@ -14,9 +14,11 @@ summary and advisory suggestions (the server side lives in `insulink-api`).
 
 ## Consent
 
-Off until the user switches it on, on this phone (`AiConsent`,
-`ai_suggestions_consent`, deliberately not synced). The page says above the
-switch what leaves the phone and to whom. Without it the button is disabled.
+One consent for every AI feature (the settings review and the data chat), on
+this phone (`AiConsent`, `ai_suggestions_consent`, deliberately not synced).
+Until accepted, `AiConsentPrompt` says what leaves the phone and to whom, with
+a single Accept button in place of the feature's own button. Once accepted it
+is not shown again: no switch to flip on every visit.
 
 ## Request
 

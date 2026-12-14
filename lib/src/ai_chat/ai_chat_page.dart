@@ -14,7 +14,7 @@ import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 /// A chat with the model about all of the user's values
 /// (`docs/AI_DATA_CHAT.md`). Every question goes with the conversation so far
 /// and a fresh data summary through the user's server to Anthropic, only after
-/// the user agreed to that on this phone ([AiConsent.chat]). The conversation
+/// the user agreed to that on this phone ([AiConsent]). The conversation
 /// lives as long as this page and is stored nowhere.
 class AiChatPage extends StatefulWidget {
   const AiChatPage({super.key, this.client = const HttpAiChatClient()});
@@ -34,16 +34,16 @@ class _AiChatPageState extends State<AiChatPage> {
   @override
   void initState() {
     super.initState();
-    const AiConsent.chat().load().then((granted) {
+    const AiConsent().load().then((granted) {
       if (mounted) {
         setState(() => _consent = granted);
       }
     });
   }
 
-  void _setConsent(bool granted) {
-    setState(() => _consent = granted);
-    const AiConsent.chat().save(granted);
+  void _accept() {
+    setState(() => _consent = true);
+    const AiConsent().accept();
   }
 
   /// Adds the question, asks with the whole conversation and adds the answer,
@@ -98,7 +98,7 @@ class _AiChatPageState extends State<AiChatPage> {
     final items = <Widget>[
       AiChatIntro(
         consent: _consent,
-        onConsentChanged: _running == null ? _setConsent : null,
+        onAccepted: _accept,
       ),
       const SizedBox(height: 12),
       for (final message in _messages) AiChatBubble(message: message),

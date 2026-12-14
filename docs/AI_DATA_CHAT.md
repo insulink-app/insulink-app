@@ -1,16 +1,14 @@
 # AI data chat
 
 A chat page (`lib/src/ai_chat/`) where the user asks the model free questions
-about all of their values. Opened from the sparkle button beside the analysis
-title. The server side is `POST /v1/ai/chat` (insulink-api
+about all of their values. Opened from the small sparkle button in the bottom right corner of every main tab (`AiChatFab`). The server side is `POST /v1/ai/chat` (insulink-api
 `docs/AI_DATA_CHAT.md`); the model runs on the api's claude-runner, like the
 settings review (`docs/AI_SUGGESTIONS.md`).
 
 ## What is sent
 
-Only after the user turned on the chat's own consent switch
-(`AiConsent.chat()`, secure storage key `ai_chat_consent`, separate from the
-settings review because the chat sends far more). With every question:
+Only after the user accepted the one AI consent (`AiConsent`, see
+`docs/AI_SUGGESTIONS.md`, "Consent"). With every question:
 
 - `messages`: the whole conversation so far, ending in the new question. It
   lives in the page's state only and is gone when the page closes.

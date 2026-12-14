@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
 import 'package:insulink/src/base/ink_panel.dart';
-import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
-import 'package:insulink/src/profile/profile_toggle_row.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_consent_prompt.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_progress.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_request.dart';
@@ -49,9 +48,9 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     });
   }
 
-  void _setConsent(bool granted) {
-    setState(() => _consent = granted);
-    const AiConsent().save(granted);
+  void _accept() {
+    setState(() => _consent = true);
+    const AiConsent().accept();
   }
 
   Map<String, Object> _body() => AiSuggestionRequest(
@@ -99,28 +98,13 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     );
   }
 
-  /// What is sent, the consent and the button, in the page's one panel.
+  /// Until accepted what is sent where and the accept button, then the ask
+  /// button, in the page's one panel.
   Widget _controls() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LocaleText(
-          'profile.suggestions.ai.privacy',
-          style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        ProfileToggleRow(
-          labelKey: 'profile.suggestions.ai.consent',
-          value: _consent,
-          onChanged: _running == null ? _setConsent : null,
-        ),
-        const SizedBox(height: 8),
-        _action(),
-      ],
-    );
+    if (!_consent) {
+      return AiConsentPrompt(onAccepted: _accept);
+    }
+    return _action();
   }
 
   Widget _action() {
@@ -130,7 +114,7 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     return SecondaryActionButton(
       labelKey: 'profile.suggestions.ai.ask',
       icon: PhosphorIconsBold.sparkle,
-      onPressed: _consent ? _ask : null,
+      onPressed: _ask,
     );
   }
 }

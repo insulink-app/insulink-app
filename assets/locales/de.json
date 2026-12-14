@@ -1731,8 +1731,6 @@
       "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
       "ai": {
         "_": "KI fragen",
-        "privacy": "Sendet deine 24-Stunden-Einstellungen, Glukosestatistiken pro Tageszeit und die Vorschläge oben über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet.",
-        "consent": "Ich bin einverstanden, diese Daten an Anthropic zu senden",
         "ask": "KI nach Vorschlägen fragen",
         "cancel": "Abbrechen",
         "progress": "Das Modell wird gefragt, bisher # s. Das kann bis zu zwei Minuten dauern.",
@@ -2117,13 +2115,15 @@
     "hint": "Frag etwas zu deinen Werten",
     "send": "Senden",
     "disclaimer": "Antworten stammen von einem KI-Modell und können falsch sein. Insulink ist kein Medizinprodukt: Triff keine Dosis- oder Therapieentscheidung aufgrund einer Antwort, besprich sie mit deinem Diabetesteam.",
-    "privacy": "Jede Frage sendet den Gesprächsverlauf und eine Zusammenfassung deiner Werte (Glukose, Insulin, Mahlzeiten, Aktivität, Training, Schlaf, Gewicht, HbA1c und Einstellungen) über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet. Das Gespräch wird nicht gespeichert.",
-    "consent": "Ich bin einverstanden, diese Daten an Anthropic zu senden",
     "error": {
       "timeout": "Keine Antwort rechtzeitig. Prüfe die Verbindung und versuche es später erneut.",
       "limit": "Die KI-Antworten für heute sind aufgebraucht (30 pro Tag). Versuche es morgen erneut.",
       "unavailable": "Der Server konnte gerade keine Antwort vom Modell bekommen.",
       "invalid": "Der Server hat die Anfrage als ungültig oder zu groß abgelehnt."
     }
+  },
+  "ai_consent": {
+    "privacy": "Die KI-Funktionen (Einstellungsvorschläge und KI-Chat) senden deine Einstellungen und eine Zusammenfassung deiner Werte (Glukose, Insulin, Mahlzeiten, Aktivität, Training, Schlaf, Gewicht und HbA1c), beim Chat auch den Gesprächsverlauf, über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet.",
+    "accept": "Akzeptieren"
   }
 }
