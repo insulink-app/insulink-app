@@ -10,6 +10,7 @@ import 'package:insulink/src/analysis/patterns/patterns_view.dart';
 import 'package:insulink/src/analysis/range_selector.dart';
 import 'package:insulink/src/analysis/ranges/time_in_range_view.dart';
 import 'package:insulink/src/analysis/weekly/weekly_stats_button.dart';
+import 'package:insulink/src/ai_chat/ai_chat_button.dart';
 import 'package:insulink/src/base/pill_scroll_row.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -49,7 +50,7 @@ class AnalysisBodyContent extends StatelessWidget {
     _AnalysisTab('analysis.tab.forecast', ForecastAccuracyView()),
   ];
 
-  /// The page title with the weekly review beside it, the analyses as a
+  /// The page title with the AI chat and the weekly review beside it, the analyses as a
   /// scrolling row of pills, the window picker, and the selected analysis. The
   /// pills drive the same tab controller the views swipe with.
   @override
@@ -74,6 +75,8 @@ class AnalysisBodyContent extends StatelessWidget {
                     style: InkText.bigValue.copyWith(fontSize: 30),
                   ),
                 ),
+                const AiChatButton(),
+                const SizedBox(width: 8),
                 const WeeklyStatsButton(),
               ],
             ),

@@ -2110,5 +2110,20 @@
       "fat": "Fat",
       "kcal": "Energy"
     }
+  },
+  "ai_chat": {
+    "title": "Ask AI",
+    "open": "Ask AI about your values",
+    "hint": "Ask about your values",
+    "send": "Send",
+    "disclaimer": "Answers come from an AI model and can be wrong. Insulink is not a medical device: never base a dose or a therapy decision on an answer, discuss it with your diabetes team.",
+    "privacy": "Each question sends the conversation and a summary of your values (glucose, insulin, meals, activity, workouts, sleep, weight, HbA1c and settings) through your Insulink server to Anthropic's Claude model. No names, photos or meal descriptions are sent. The conversation is not saved.",
+    "consent": "I agree to send this data to Anthropic",
+    "error": {
+      "timeout": "No answer in time. Check the connection and try again later.",
+      "limit": "You have used today's AI chat answers (30 per day). Try again tomorrow.",
+      "unavailable": "The server could not get an answer from the model right now.",
+      "invalid": "The server refused the request as invalid or too large."
+    }
   }
 }
