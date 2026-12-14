@@ -1732,8 +1732,6 @@
       "ai": {
         "_": "Ask AI",
         "ask": "Ask AI for suggestions",
-        "cancel": "Cancel",
-        "progress": "Asking the model, # s so far. This can take up to two minutes.",
         "open_editor": "Open editor",
         "disclaimer": "AI suggestions can be wrong. Nothing was changed. Check every change yourself and discuss it with your diabetes team.",
         "error": {
@@ -2125,5 +2123,10 @@
   "ai_consent": {
     "privacy": "The AI features (settings suggestions and AI chat) send your settings and a summary of your values (glucose, insulin, meals, activity, training, sleep, weight and HbA1c), and for the chat the conversation too, through your Insulink server to Anthropic's Claude model. Names, photos and meal descriptions are not sent.",
     "accept": "Accept"
+  },
+  "ai_thinking": {
+    "working": "Looking at your values",
+    "slow": "Taking a little longer. Up to two minutes is normal.",
+    "cancel": "Cancel"
   }
 }

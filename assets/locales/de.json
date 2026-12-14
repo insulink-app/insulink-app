@@ -1732,8 +1732,6 @@
       "ai": {
         "_": "KI fragen",
         "ask": "KI nach Vorschlägen fragen",
-        "cancel": "Abbrechen",
-        "progress": "Das Modell wird gefragt, bisher # s. Das kann bis zu zwei Minuten dauern.",
         "open_editor": "Editor öffnen",
         "disclaimer": "KI-Vorschläge können falsch sein. Es wurde nichts geändert. Prüfe jede Änderung selbst und besprich sie mit deinem Diabetesteam.",
         "error": {
@@ -2125,5 +2123,10 @@
   "ai_consent": {
     "privacy": "Die KI-Funktionen (Einstellungsvorschläge und KI-Chat) senden deine Einstellungen und eine Zusammenfassung deiner Werte (Glukose, Insulin, Mahlzeiten, Aktivität, Training, Schlaf, Gewicht und HbA1c), beim Chat auch den Gesprächsverlauf, über deinen Insulink-Server an das Claude-Modell von Anthropic. Namen, Fotos und Mahlzeitenbeschreibungen werden nicht gesendet.",
     "accept": "Akzeptieren"
+  },
+  "ai_thinking": {
+    "working": "Schaut sich deine Werte an",
+    "slow": "Braucht etwas länger. Bis zu zwei Minuten sind normal.",
+    "cancel": "Abbrechen"
   }
 }

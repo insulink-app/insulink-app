@@ -53,8 +53,14 @@ with a note when that cut it. `target` and `other` keep only their reason.
 ## Waiting and failing
 
 The model runs up to two minutes; the client waits 150 s
-(`HttpAiSuggestionClient.timeout`). A progress bar counts the seconds and the
-run can be cancelled (the request's abort trigger). No reply is "timeout"; the
+(`HttpAiSuggestionClient.timeout`). While it runs `AiThinking` shows a sparkle
+turning a quarter per cycle (a four-pointed star lands on itself, so the loop
+has no seam) and a status line with a band of the accent running across it;
+after 20 s the line says a longer wait is normal. The run can be cancelled (the
+request's abort trigger). The result fades and lifts in (`AiAppear`); in the
+chat a fresh answer is written out word by word in at most 1.4 s
+(`AiRevealText`). All of it stands still under the system's "remove
+animations". No reply is "timeout"; the
 api's codes map to `invalid` (1700, bad or over 256 KB), `unavailable` (1701)
 and `limit` (1702, five per user per 24 h), each with its own message.
 

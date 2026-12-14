@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/ai_chat/ai_chat_client.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_reveal_text.dart';
 
 /// One turn as a speech bubble: the user's questions on the right in the
 /// accent colour, the model's answers on the left, selectable for copying.
+/// The newest answer is written out word by word ([reveal]).
 class AiChatBubble extends StatelessWidget {
-  const AiChatBubble({super.key, required this.message});
+  const AiChatBubble({super.key, required this.message, this.reveal = false});
 
   final AiChatMessage message;
+  final bool reveal;
 
   @override
   Widget build(BuildContext context) {
@@ -27,17 +30,22 @@ class AiChatBubble extends StatelessWidget {
                 : scheme.surfaceContainerHigh,
             borderRadius: _corners(fromUser),
           ),
-          child: SelectableText(
-            message.text,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: fromUser ? scheme.onPrimaryContainer : scheme.onSurface,
-            ),
-          ),
+          child: _text(scheme, fromUser),
         ),
       ),
     );
+  }
+
+  Widget _text(ColorScheme scheme, bool fromUser) {
+    final style = TextStyle(
+      fontSize: 14,
+      height: 1.4,
+      color: fromUser ? scheme.onPrimaryContainer : scheme.onSurface,
+    );
+    if (reveal) {
+      return AiRevealText(text: message.text, style: style);
+    }
+    return SelectableText(message.text, style: style);
   }
 
   /// Rounded all round except the corner that points at the speaker.

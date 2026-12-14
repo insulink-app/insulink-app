@@ -8,7 +8,7 @@ import 'package:insulink/src/ai_chat/ai_chat_intro.dart';
 import 'package:insulink/src/ai_chat/ai_chat_request.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
-import 'package:insulink/src/profile/tuning/ai/ai_progress.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_thinking.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 
 /// A chat with the model about all of the user's values
@@ -101,7 +101,11 @@ class _AiChatPageState extends State<AiChatPage> {
         onAccepted: _accept,
       ),
       const SizedBox(height: 12),
-      for (final message in _messages) AiChatBubble(message: message),
+      for (final (index, message) in _messages.indexed)
+        AiChatBubble(
+          message: message,
+          reveal: !message.fromUser && index == _messages.length - 1,
+        ),
       ?_status(),
     ];
     return ListView(
@@ -115,7 +119,7 @@ class _AiChatPageState extends State<AiChatPage> {
     if (_running != null) {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: AiProgress(onCancel: _cancel),
+        child: AiThinking(onCancel: _cancel),
       );
     }
     if (_failure case final failure?) {

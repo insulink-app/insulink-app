@@ -7,12 +7,13 @@ import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_appear.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent_prompt.dart';
-import 'package:insulink/src/profile/tuning/ai/ai_progress.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_request.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_result.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_thinking.dart';
 import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
@@ -93,7 +94,8 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkPanel(child: _controls()),
-        if (_outcome case final outcome?) AiSuggestionResult(outcome: outcome),
+        if (_outcome case final outcome?)
+          AiAppear(child: AiSuggestionResult(outcome: outcome)),
       ],
     );
   }
@@ -109,7 +111,7 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
 
   Widget _action() {
     if (_running != null) {
-      return AiProgress(onCancel: _cancel);
+      return AiThinking(onCancel: _cancel);
     }
     return SecondaryActionButton(
       labelKey: 'profile.suggestions.ai.ask',
