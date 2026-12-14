@@ -166,6 +166,29 @@ class MealEntry {
     photoId: photoId,
   );
 
+  /// The same food as a portion of [newCarbs]: amount, protein, fat and energy
+  /// scale by the ratio to this entry's carbs, since a different carb estimate
+  /// means a different portion. Only the carbs change when this entry has none
+  /// to take a ratio from.
+  MealEntry withCarbsScaled(double newCarbs) {
+    if (carbs <= 0) {
+      return withNutrients(carbs: newCarbs);
+    }
+    final ratio = newCarbs / carbs;
+    return MealEntry(
+      barcode: barcode,
+      name: name,
+      unit: unit,
+      amount: amount * ratio,
+      carbs: newCarbs,
+      protein: protein * ratio,
+      fat: fat == null ? null : fat! * ratio,
+      kcal: kcal == null ? null : kcal! * ratio,
+      servingSize: servingSize,
+      photoId: photoId,
+    );
+  }
+
   factory MealEntry.fromJson(Map<String, dynamic> json) => MealEntry(
     barcode: json['barcode'] as String? ?? '',
     name: json['name'] as String,

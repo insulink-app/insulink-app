@@ -115,4 +115,31 @@ void main() {
     expect(restored.entries, isEmpty);
     expect(restored.protein, 0);
   });
+
+  test('corrected carbs scale the portion by the same ratio', () {
+    const portion = MealEntry(
+      name: 'Bread',
+      unit: 'g',
+      amount: 100,
+      carbs: 40,
+      protein: 8,
+      fat: 2,
+      kcal: 200,
+    );
+    final larger = portion.withCarbsScaled(60);
+    expect(larger.carbs, 60);
+    expect(larger.amount, 150);
+    expect(larger.protein, 12);
+    expect(larger.fat, 3);
+    expect(larger.kcal, 300);
+    expect(entry().withCarbsScaled(90).fat, isNull);
+  });
+
+  test('carbs without a ratio to scale from change alone', () {
+    final noCarbs = entry(protein: 5).withNutrients(carbs: 0);
+    final corrected = noCarbs.withCarbsScaled(20);
+    expect(corrected.carbs, 20);
+    expect(corrected.protein, 5);
+    expect(corrected.amount, 100);
+  });
 }
