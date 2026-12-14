@@ -324,9 +324,9 @@
         "title": "Your weekly review",
         "body": "Time in range # %, average ##, lows ###.",
         "before": "Week before: # %.",
-        "suggestions": "The last 30 days suggest changes to your settings. Tap to see them."
+        "suggestions": "Your stored data suggests changes to your settings. Tap to see them."
       },
-      "suggestions_hint": "Basal profile and bolus factors, checked against the last 30 days."
+      "suggestions_hint": "Basal profile and bolus factors, checked against all stored data."
     }
   },
   "sensor": {
@@ -1577,14 +1577,14 @@
     },
     "tuning": {
       "_": "Basal suggestion",
-      "description": "Reads the stored glucose of the last 30 days. What food and bolus insulin did in an hour is calculated out, so ordinary days count too, not only quiet nights.",
-      "not_enough": "Not enough usable hours in the last 30 days. Wait until more glucose has been recorded and try again.",
+      "description": "Reads all of the stored glucose. What food and bolus insulin did in an hour is calculated out, so ordinary days count too, not only quiet nights.",
+      "not_enough": "Not enough usable hours in the stored glucose. Wait until more glucose has been recorded and try again.",
       "generate": "Calculate a suggestion",
       "no_change": "Nothing to change, no new profile created. Your profile fits these hours.",
       "profile_name": "Suggestion # days, #",
       "factors": {
         "_": "Factor suggestion",
-        "description": "Reads the doses you logged in the last 30 days against the stored glucose. Other insulin, other food and the automation are calculated out of each window rather than ruling it out.",
+        "description": "Reads every dose you logged against the stored glucose. Other insulin, other food and the automation are calculated out of each window rather than ruling it out.",
         "apply": "Adopt",
         "samples": "from # doses",
         "no_change": "Nothing to change. Your factors fit these doses.",
@@ -1727,7 +1727,7 @@
     },
     "suggestions": {
       "_": "Settings suggestions",
-      "description": "An AI reads the last 30 days of glucose, meals, doses and your settings and points out what you could adjust. Nothing changes until you adopt something yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
+      "description": "An AI reads all stored glucose, meals, doses and your settings and points out what you could adjust. Nothing changes until you adopt something yourself. Insulink is not a medical device: discuss changes with your diabetes team.",
       "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
       "ai": {
         "_": "Ask AI",

@@ -1,46 +1,74 @@
 import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 
-/// Every glucose reading and meal of the review window, compact enough for the
-/// request: glucose on a five-minute grid from [TuningSources.from] (null where
-/// no reading fell), each meal with its minute offset, carbohydrates and bolus.
-/// Times are minutes since the window's start in local time, so the model can
-/// tell the hour of day without a time zone. No meal names leave the phone.
+/// Every glucose reading and meal of the stored history, compact enough for
+/// the request. The last [detailWindow] goes out on a five-minute grid from
+/// `detail_start_local`, anything older as hourly means from `start_local`,
+/// because ninety days on the fine grid would triple the body for detail the
+/// model only needs where it describes the person now. A slot without a reading
+/// is null. Each meal carries its minute offset from `start_local`,
+/// carbohydrates and bolus. Times are local, so the model can tell the hour of
+/// day without a time zone. No meal names leave the phone.
 class AiRawData {
   const AiRawData(this.sources);
 
   final TuningSources sources;
 
   static const stepMinutes = 5;
+  static const detailWindow = Duration(days: 30);
 
-  int get _startMinute =>
-      sources.from.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
-
-  Map<String, Object> toJson() => {
-    'start_local': sources.from.toIso8601String(),
-    'glucose_step_min': stepMinutes,
-    'glucose_mgdl': _glucose(),
-    'meals': _meals(),
-  };
-
-  List<int?> _glucose() {
-    final slots = List<int?>.filled(
-      sources.now.difference(sources.from).inMinutes ~/ stepMinutes + 1,
-      null,
-    );
-    final end = _startMinute + slots.length * stepMinutes;
-    for (final entry in sources.archive.entries) {
-      if (entry.key >= _startMinute && entry.key < end) {
-        slots[(entry.key - _startMinute) ~/ stepMinutes] = entry.value;
-      }
-    }
-    return slots;
+  DateTime get _detailFrom {
+    final cut = sources.now.subtract(detailWindow);
+    return cut.isAfter(sources.from) ? cut : sources.from;
   }
 
-  List<Map<String, Object>> _meals() => [
+  Map<String, Object> toJson() {
+    final from = sources.from;
+    final detailFrom = _detailFrom;
+    return {
+      'start_local': from.toIso8601String(),
+      'hourly_mgdl': _means(
+        _minuteOf(from),
+        _minuteOf(detailFrom),
+        Duration.minutesPerHour,
+      ),
+      'detail_start_local': detailFrom.toIso8601String(),
+      'glucose_step_min': stepMinutes,
+      'glucose_mgdl': _means(
+        _minuteOf(detailFrom),
+        _minuteOf(sources.now) + 1,
+        stepMinutes,
+      ),
+      'meals': _meals(from),
+    };
+  }
+
+  int _minuteOf(DateTime moment) =>
+      moment.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
+
+  /// The rounded mean of the readings in each [step]-minute slot from epoch
+  /// minute [startMinute] up to [endMinute] (exclusive), null for a slot
+  /// without one.
+  List<int?> _means(int startMinute, int endMinute, int step) {
+    final count = (endMinute - startMinute + step - 1) ~/ step;
+    final sums = List<int>.filled(count, 0);
+    final readings = List<int>.filled(count, 0);
+    for (final entry in sources.archive.entries) {
+      if (entry.key >= startMinute && entry.key < endMinute) {
+        sums[(entry.key - startMinute) ~/ step] += entry.value;
+        readings[(entry.key - startMinute) ~/ step]++;
+      }
+    }
+    return [
+      for (var slot = 0; slot < count; slot++)
+        readings[slot] == 0 ? null : (sums[slot] / readings[slot]).round(),
+    ];
+  }
+
+  List<Map<String, Object>> _meals(DateTime from) => [
     for (final meal in sources.meals)
-      if (!meal.time.isBefore(sources.from))
+      if (!meal.time.isBefore(from))
         {
-          'minute': meal.time.difference(sources.from).inMinutes,
+          'minute': meal.time.difference(from).inMinutes,
           'carbs_g': meal.carbs,
           'bolus_u': meal.bolus,
         },

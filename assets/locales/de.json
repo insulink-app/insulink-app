@@ -324,9 +324,9 @@
         "title": "Dein Wochenrückblick",
         "body": "Zeit im Zielbereich # %, Durchschnitt ##, Unterzuckerungen ###.",
         "before": "Vorwoche: # %.",
-        "suggestions": "Die letzten 30 Tage legen Änderungen an deinen Einstellungen nahe. Zum Ansehen tippen."
+        "suggestions": "Deine gespeicherten Daten legen Änderungen an deinen Einstellungen nahe. Zum Ansehen tippen."
       },
-      "suggestions_hint": "Basalprofil und Bolusfaktoren, geprüft an den letzten 30 Tagen."
+      "suggestions_hint": "Basalprofil und Bolusfaktoren, geprüft an allen gespeicherten Daten."
     }
   },
   "sensor": {
@@ -1577,14 +1577,14 @@
     },
     "tuning": {
       "_": "Basal-Vorschlag",
-      "description": "Wertet die gespeicherte Glukose der letzten 30 Tage aus. Was Essen und Bolusinsulin in einer Stunde bewirkt haben, wird herausgerechnet, deshalb zählen auch normale Tage und nicht nur ruhige Nächte.",
-      "not_enough": "Nicht genug auswertbare Stunden in den letzten 30 Tagen. Warte, bis mehr Glukose aufgezeichnet ist, und versuch es dann nochmal.",
+      "description": "Wertet die gesamte gespeicherte Glukose aus. Was Essen und Bolusinsulin in einer Stunde bewirkt haben, wird herausgerechnet, deshalb zählen auch normale Tage und nicht nur ruhige Nächte.",
+      "not_enough": "Nicht genug auswertbare Stunden in der gespeicherten Glukose. Warte, bis mehr Glukose aufgezeichnet ist, und versuch es dann nochmal.",
       "generate": "Vorschlag berechnen",
       "no_change": "Nichts zu ändern, kein neues Profil angelegt. Dein Profil passt zu diesen Stunden.",
       "profile_name": "Vorschlag # Tage, #",
       "factors": {
         "_": "Faktor-Vorschlag",
-        "description": "Wertet deine erfassten Dosen der letzten 30 Tage gegen die gespeicherte Glukose aus. Anderes Insulin, anderes Essen und die Automatik werden aus jedem Fenster herausgerechnet, statt es auszuschließen.",
+        "description": "Wertet alle erfassten Dosen gegen die gespeicherte Glukose aus. Anderes Insulin, anderes Essen und die Automatik werden aus jedem Fenster herausgerechnet, statt es auszuschließen.",
         "apply": "Übernehmen",
         "samples": "aus # Dosen",
         "no_change": "Nichts zu ändern. Deine Faktoren passen zu diesen Dosen.",
@@ -1727,7 +1727,7 @@
     },
     "suggestions": {
       "_": "Einstellungsvorschläge",
-      "description": "Eine KI liest Glukose, Mahlzeiten, Dosen und deine Einstellungen der letzten 30 Tage und gibt Hinweise, was du anpassen könntest. Nichts ändert sich, bis du selbst etwas übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
+      "description": "Eine KI liest alle gespeicherten Glukosewerte, Mahlzeiten, Dosen und deine Einstellungen und gibt Hinweise, was du anpassen könntest. Nichts ändert sich, bis du selbst etwas übernimmst. Insulink ist kein Medizinprodukt: Besprich Änderungen mit deinem Diabetesteam.",
       "advisory": "Nur Vorschläge. Nichts ändert sich, bis du sie übernimmst, und Insulink ist kein Medizinprodukt.",
       "ai": {
         "_": "KI fragen",

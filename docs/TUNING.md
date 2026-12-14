@@ -127,18 +127,21 @@ software moving someone's overnight insulin on its own, and the whole point of
 the analysis is to hand a person something they can judge, in a form they can
 then edit and compare against what they were running.
 
-## Generated on demand, always over 30 days
+## Generated on demand, always over all stored history
 
 The person asking has a reason to ask, and a proposal that appears on a schedule
 by itself is one nobody reads. So it is a button. A weekly check only says THAT
 there is something to look at (`docs/SETTINGS_SUGGESTIONS.md`); the profile is
 still made by the button.
 
-The period is fixed at `TuningControls.windowDays`. There used to be a picker for
-7, 30 or 90 days, and it was removed: it is a decision the user has no basis for
-making, and the answer was the same one every time. A month is long enough to
-average out a bad week and short enough to still describe the person you are
-now.
+There is no period to pick. There used to be a picker for 7, 30 or 90 days, and
+it was removed: it is a decision the user has no basis for making. Then the period
+was fixed at 30 days, and that was widened too: every suggestion now reads all the
+history the glucose archive holds (`TuningSources.from` is the first stored
+reading, at most `CgmStore.archiveRetention`, 90 days, back). More hours and dose
+windows steady the fit, and a basal profile changed since then still only counts
+the hours it ran (`BasalCheck.changedRecently`). The new profile is named with the
+days of history it read.
 
 The button just **makes a profile**. It lists nothing: the new entry appearing in
 the picker directly above it is the answer, and repeating its contents underneath

@@ -2,9 +2,9 @@ import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
+import 'package:insulink/src/cgm/cgm_store.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
-import 'package:insulink/src/profile/tuning/tuning_controls.dart';
 import 'package:insulink/src/profile/tuning/tuning_glucose.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
 import 'package:insulink/src/pump/pod_store.dart';
@@ -25,10 +25,12 @@ class TuningSources {
     required this.now,
   });
 
-  /// From the providers above [context], over the last
-  /// [TuningControls.windowDays].
+  /// From the providers above [context], over everything the archive keeps
+  /// ([CgmStore.archiveRetention]).
   factory TuningSources.of(BuildContext context) => TuningSources(
-    archive: context.read<CgmController>().archiveSince(window),
+    archive: context.read<CgmController>().archiveSince(
+      CgmStore.archiveRetention,
+    ),
     meals: context.read<MealState>().meals,
     automationExcessAt: context
         .read<PodController>()
@@ -36,8 +38,6 @@ class TuningSources {
         .automationExcessInHour,
     now: DateTime.now(),
   );
-
-  static const window = Duration(days: TuningControls.windowDays);
 
   /// Glucose keyed by epoch minute.
   final SplayTreeMap<int, int> archive;
@@ -50,7 +50,19 @@ class TuningSources {
   final double Function(DateTime hour) automationExcessAt;
   final DateTime now;
 
-  DateTime get from => now.subtract(window);
+  /// The first stored reading: all the history there is, without padding a
+  /// short one with empty days. [now] when nothing is stored.
+  DateTime get from {
+    if (archive.isEmpty) {
+      return now;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(
+      archive.firstKey()! * Duration.millisecondsPerMinute,
+    );
+  }
+
+  /// Whole days between [from] and [now], for naming what was read.
+  int get days => now.difference(from).inDays;
 
   /// Through [TuningGlucose], NOT a direct lookup: the archive is keyed by the
   /// minute a reading happened, and asking for an exact hour boundary or dose

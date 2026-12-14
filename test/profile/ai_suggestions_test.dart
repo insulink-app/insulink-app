@@ -7,6 +7,7 @@ import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_raw_data.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_check.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_reply.dart';
@@ -69,6 +70,28 @@ void main() {
     final meals = raw['meals']! as List;
     expect(meals.length, 1);
     expect((meals.first as Map)['carbs_g'], 50);
+  });
+
+  test('history older than the detail window goes out as hourly means', () {
+    final first = DateTime(2026, 3, 1);
+    final archive = SplayTreeMap<int, int>();
+    for (var step = 0; step < 40 * 24 * 12; step++) {
+      final at = first.add(Duration(minutes: step * 5));
+      archive[at.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute] =
+          120;
+    }
+    final raw = AiRawData(
+      TuningSources(
+        archive: archive,
+        meals: const [],
+        automationExcessAt: (_) => 0,
+        now: first.add(const Duration(days: 40)),
+      ),
+    ).toJson();
+    final hourly = raw['hourly_mgdl']! as List;
+    expect(hourly.length, 10 * 24);
+    expect(hourly.every((mean) => mean == 120), isTrue);
+    expect((raw['glucose_mgdl']! as List).length, 30 * 24 * 12 + 1);
   });
 
   test(

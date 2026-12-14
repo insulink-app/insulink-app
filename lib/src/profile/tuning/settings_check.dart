@@ -22,7 +22,10 @@ class SettingsCheck {
     final pod = await PodStore.open();
     return SettingsCheck(
       sources: TuningSources(
-        archive: store.archiveRange(now.subtract(TuningSources.window), now),
+        archive: store.archiveRange(
+          now.subtract(CgmStore.archiveRetention),
+          now,
+        ),
         meals: await const MealStore().loadMeals(),
         automationExcessAt: pod.automationExcessInHour,
         now: now,

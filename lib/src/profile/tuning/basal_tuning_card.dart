@@ -70,8 +70,9 @@ class _BasalTuningCardState extends State<BasalTuningCard> {
   /// Runs the analysis and, when it found anything, saves it as a new profile.
   void _generate() {
     final basal = context.read<ProfileBasalState>();
+    final sources = TuningSources.of(context);
     final check = BasalCheck(
-      sources: TuningSources.of(context),
+      sources: sources,
       bolus: context.read<ProfileBolusState>(),
       basal: basal,
     );
@@ -82,7 +83,7 @@ class _BasalTuningCardState extends State<BasalTuningCard> {
       '${changes.length} changed, schedule running since ${basal.runningSince}',
     );
     if (changes.isNotEmpty) {
-      _save(basal, changes);
+      _save(basal, changes, sources.days);
     }
     setState(() {
       _nothingKey = changes.isNotEmpty
@@ -97,17 +98,18 @@ class _BasalTuningCardState extends State<BasalTuningCard> {
 
   /// Writes the proposal as a profile of its own, INACTIVE.
   ///
-  /// Named with the window it came from and the day it was made, because a list
-  /// of profiles called "Suggestion" three times over is useless.
-  void _save(ProfileBasalState basal, List<HourSuggestion> changes) {
+  /// Named with the [days] of history it came from and the day it was made,
+  /// because a list of profiles called "Suggestion" three times over is useless.
+  void _save(ProfileBasalState basal, List<HourSuggestion> changes, int days) {
     final rates = List<double>.of(basal.active.rates);
     for (final hour in changes) {
       rates[hour.hour] = hour.suggested;
     }
     final now = DateTime.now();
-    final name = Locales.string(context, 'profile.tuning.profile_name')
-        .replaceFirst('#', '${TuningControls.windowDays}')
-        .replaceFirst('#', '${now.day}.${now.month}.');
+    final name = Locales.string(
+      context,
+      'profile.tuning.profile_name',
+    ).replaceFirst('#', '$days').replaceFirst('#', '${now.day}.${now.month}.');
     basal.addInactiveProfile(
       BasalProfile(
         name: name,

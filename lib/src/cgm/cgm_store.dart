@@ -511,6 +511,10 @@ class CgmStore {
   // by serial and NOT removed by [clearSensor], so the chart/analysis retain a
   // continuous record across every sensor the user has worn.
 
+  /// How long the archive keeps a reading, and so the most history any
+  /// reader of it can get.
+  static const archiveRetention = Duration(days: 90);
+
   static const _kHistPrefix = 'g7.hist.';
   static const _minsPerDay = 1440;
 
