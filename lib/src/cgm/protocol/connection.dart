@@ -467,7 +467,7 @@ class G7Connection implements CgmConnection {
       _log('connected — streaming');
       // Bound the permanent archive's size (kept across sensors). Cheap and
       // usually a no-op; off the critical reconnect path so it can't delay it.
-      store.archivePrune(const Duration(days: 90));
+      store.archivePrune(CgmStore.archiveRetention);
     } catch (e) {
       _log('ERROR: $e');
     } finally {

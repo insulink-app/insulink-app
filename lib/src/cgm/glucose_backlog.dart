@@ -14,7 +14,6 @@ class GlucoseBacklog {
   static const _storage = FlutterSecureStorage();
   static const _markKey = 'glucose_sync.uploaded_through';
   static const _chunkSize = 500;
-  static const _retention = Duration(days: 90);
 
   /// How often a drain may start. The live queue covers the minutes as they
   /// arrive; this only has to catch what it lost.
@@ -65,7 +64,7 @@ class GlucoseBacklog {
   Future<Map<int, int>> _nextChunk(CgmStore store) async {
     final now = DateTime.now();
     final mark = int.tryParse(await _storage.read(key: _markKey) ?? '');
-    final floor = now.subtract(_retention);
+    final floor = now.subtract(CgmStore.archiveRetention);
     final from = mark == null
         ? floor
         : DateTime.fromMillisecondsSinceEpoch((mark + 1) * 60000);

@@ -28,8 +28,10 @@ switch what leaves the phone and to whom. Without it the button is disabled.
 | `settings` | `basal`, `carb_ratio`, `correction_factor` (24 hourly values each), `target` (`low`, `high`), `insulin_duration_h` |
 | `stats` | per block (`night` 0 to 6, `morning` 6 to 11, `midday` 11 to 17, `evening` 17 to 24): `mean_mgdl`, `tir`/`tbr`/`tar` (percent, 70 to 180), `lows` (episodes), `post_meal_rise_mgdl` (peak within 2 h), `corrections` (`count`, `mean_drop_per_unit_mgdl`), `samples` |
 | `deterministic` | the basal suggestion per hour and the factor suggestions per block (`setting`, `block`, `current`, `suggested`, `samples`, `measured`) |
+| `raw` | every reading and meal of the stored history (`AiRawData`): `glucose_mgdl` on a 5 minute grid from `detail_start_local` for the last 30 days, `hourly_mgdl` (hourly means) from `start_local` for anything older, and `meals` (`minute` since `start_local`, `carbs_g`, `bolus_u`). A slot without a reading is null. The coarse older part keeps 90 days at about 45 KB instead of 130 KB, well under the api's 256 KB |
 
-Statistics over the same 30 days as the suggestions (`TuningSources`). No meal
+Statistics over the same history as the suggestions: all of it the archive
+holds (`TuningSources`). No meal
 names, photos or identities.
 
 ## Reply

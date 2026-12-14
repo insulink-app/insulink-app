@@ -8,10 +8,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// Generated on demand rather than on a schedule: the person asking has a reason
 /// to ask, and a proposal that appears by itself is one nobody reads.
 ///
-/// The period is fixed at [windowDays] and there is no picker. Three lengths to
-/// choose from is a decision the user has no basis for making, and the answer
-/// was the same one every time: a month is long enough to average out a bad week
-/// and short enough to still describe the person you are now.
+/// There is no period picker: every suggestion reads all the history the
+/// archive holds ([TuningSources]). A length to choose is a decision the user
+/// has no basis for making, and more dose windows and hours only steady the fit.
 class TuningControls extends StatelessWidget {
   const TuningControls({
     super.key,
@@ -19,9 +18,6 @@ class TuningControls extends StatelessWidget {
     required this.descriptionKey,
     required this.onGenerate,
   });
-
-  /// The period every suggestion is computed over.
-  static const int windowDays = 30;
 
   /// What the suggestion is called, the title of its explanation sheet.
   final String titleKey;
