@@ -2,3 +2,13 @@
 # coverage denominator (see CLAUDE.md: "lib/src/rust/ is generated").
 ignore:
   - "lib/src/rust/**"
+
+# Coverage of a pull request is a signal, not a gate: the patch status is
+# reported but never fails, because the lines most PRs touch beyond the logic
+# (main.dart wiring, Health Connect and BLE plugin calls) cannot be reached by a
+# unit test. Required checks stay "Analyze + test" and "Rust core (KATs)".
+coverage:
+  status:
+    patch:
+      default:
+        informational: true
