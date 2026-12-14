@@ -40,6 +40,19 @@ void main() {
     expect(importer.reads, 1);
   });
 
+  test('a failed sleep read stamps no throttle', () async {
+    final importer = ScriptedImporter(
+      reply: const GoogleHealthImport(
+        GoogleHealthImportResult.success,
+        sleepReadFailed: true,
+      ),
+    );
+    final state = GoogleHealthState(true, [], null, null, importer: importer);
+    expect(await state.refreshIfConnected(), isTrue);
+    expect(await state.refreshIfConnected(), isTrue);
+    expect(importer.reads, 2);
+  });
+
   test('a failed import does not leave the state busy', () async {
     final importer = ScriptedImporter(failure: StateError('channel down'));
     final state = GoogleHealthState(true, [], null, null, importer: importer);
