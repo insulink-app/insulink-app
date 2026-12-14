@@ -108,52 +108,21 @@ walks the basal further in the same direction, forever.
 rates change (a switch, an edit, adopting a suggestion), and NOT when the list
 around them changes, so a suggestion landing beside the others as an inactive
 profile leaves the clock alone. The analysis starts its window there, and right
-after a change there is nothing to say yet, which the card states
-(`profile.tuning.since_change`) rather than repeating itself.
+after a change there is nothing to say yet.
 
 The cost is that a person who edits their basal weekly never accumulates enough
 hours. That is the correct answer rather than a limitation: nobody can measure a
 schedule that is never left running.
 
-## It is never applied
+## No card of its own
 
-The result is written as **its own basal profile**, sitting beside the others and
-INACTIVE (`ProfileBasalState.addInactiveProfile`). Picking it is a separate,
-deliberate act in the basal section, exactly like switching between a weekday and
-a weekend profile.
-
-That is not an oversight to be tidied up later. A few quiet nights do not justify
-software moving someone's overnight insulin on its own, and the whole point of
-the analysis is to hand a person something they can judge, in a form they can
-then edit and compare against what they were running.
-
-## Generated on demand, always over all stored history
-
-The person asking has a reason to ask, and a proposal that appears on a schedule
-by itself is one nobody reads. So it is a button. A weekly check only says THAT
-there is something to look at (`docs/SETTINGS_SUGGESTIONS.md`); the profile is
-still made by the button.
-
-There is no period to pick. There used to be a picker for 7, 30 or 90 days, and
-it was removed: it is a decision the user has no basis for making. Then the period
-was fixed at 30 days, and that was widened too: every suggestion now reads all the
-history the glucose archive holds (`TuningSources.from` is the first stored
-reading, at most `CgmStore.archiveRetention`, 90 days, back). More hours and dose
-windows steady the fit, and a basal profile changed since then still only counts
-the hours it ran (`BasalCheck.changedRecently`). The new profile is named with the
-days of history it read.
-
-The button just **makes a profile**. It lists nothing: the new entry appearing in
-the picker directly above it is the answer, and repeating its contents underneath
-would say the same thing twice, in a place where it cannot be edited or compared
-with anything.
-
-The only thing it does say is when NOTHING was made, either because there was too
-little usable data or because the profile already fits. A button that silently does
-nothing looks broken.
-
-The profile is named with its period and the date it was made, because a list of
-three profiles all called "Suggestion" is useless.
+The suggestion used to sit under Basal profile behind a "calculate" button that
+wrote an inactive profile. That card was removed: on its own the linear model and
+the 20 % cap made proposals that looked weak next to the AI review. The analysis
+itself stays. It is what the AI review is handed as `deterministic`
+(`docs/AI_SUGGESTIONS.md`), and what the weekly check runs to decide whether there
+is anything to look at (`docs/SETTINGS_SUGGESTIONS.md`). Both read all stored
+history (`TuningSources.from`, at most `CgmStore.archiveRetention` back).
 
 ## Reading the archive
 

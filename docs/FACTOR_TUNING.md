@@ -2,10 +2,10 @@
 
 A proposal for the three bolus settings, computed from the doses already logged:
 the **correction factor**, the **carbohydrate factor** and the **insulin
-duration**. `lib/src/profile/tuning/`, shown under Bolus, beside the settings it
-is about.
+duration**. `lib/src/profile/tuning/`. It has no card of its own any more: it
+feeds the AI review and the weekly check (`docs/TUNING.md`, "No card of its own").
 
-It shares `TuningControls`, `TuningModel` and the whole safety idea with the
+It shares `TuningModel` and the whole safety idea with the
 basal suggestion (`docs/TUNING.md`); read that first. The difference is only the
 unit of evidence: an hour there, the window after a logged dose here.
 
@@ -133,7 +133,7 @@ tell the two apart":
 | standard error of `perUnit` | at most a quarter of `perUnit` itself |
 | the result must be positive | insulin lowers glucose |
 
-A suggestion that came out of the fit is **marked as inferred** in the card
+A suggestion that came out of the fit is **marked as inferred** (`measured: false` in the AI request)
 (`samples_inferred`, "aus # Mahlzeiten erschlossen"), because a number read off a
 correction dose and one solved across a month of meals are not equally strong
 evidence, and the person tapping "adopt" is the one who should weigh that. When
@@ -191,17 +191,11 @@ reading. The basal suggestion is the one where a proposal changes what the next
 measurement is compared against, which is why it keeps both its cap and its
 `runningSince` gate (`docs/TUNING.md`).
 
-## It is never applied
+## Schedules
 
-Each proposal appears as a row under the settings, showing the value in use and
-the proposed one in the same words the setting itself uses, with an **Adopt**
-button. Nothing changes until that is tapped, and an adopted row disappears
-because the setting now IS that number.
-
-Unlike the basal suggestion, there is no new profile to write: the row itself is
-the whole proposal. The two factors are time-of-day schedules
-(`docs/FACTOR_SCHEDULE.md`); the proposal is about their daily average, and
-adopting it scales the schedule to that average rather than flattening it.
+The two factors are time-of-day schedules (`docs/FACTOR_SCHEDULE.md`); a
+proposal is about their daily average, and adopting one (from the AI review)
+scales the schedule to that average rather than flattening it.
 
 ## Tests
 

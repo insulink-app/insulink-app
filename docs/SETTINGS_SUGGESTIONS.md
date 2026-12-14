@@ -11,9 +11,8 @@ weekly note that tells a person there is something to look at.
 ## The page
 
 Profile, "Settings suggestions" (`SettingsSuggestionsSection`) holds only the
-AI review. The computed factor and basal suggestions, each behind its own
-"calculate" button, live on the Bolus and Basal pages, where the settings they
-change are.
+AI review. The computed factor and basal suggestions have no card of their own:
+they are the AI review's input and the weekly check's trigger.
 
 ## Per stretch of the day
 
