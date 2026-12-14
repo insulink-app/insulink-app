@@ -37,20 +37,53 @@ class AiSuggestionRequest {
     'duration': 'insulin_duration',
   };
 
-  Map<String, Object> toJson() => {
-    'locale': locale,
-    'settings': _settings(),
-    'stats': {
-      for (final period in DayBlock.values)
-        period.name: BlockStats(
-          period: period,
-          sources: sources,
-          doses: _doses(),
-        ).toJson(),
-    },
-    'deterministic': _deterministic(),
-    'raw': AiRawData(sources).toJson(),
-  };
+  /// Heavy over a long history: run it on a background isolate through
+  /// [detached], or the frame that should start the waiting animation stalls.
+  Map<String, Object> toJson() {
+    final doses = _doses();
+    return {
+      'locale': locale,
+      'settings': _settings(),
+      'stats': {
+        for (final period in DayBlock.values)
+          period.name: BlockStats(
+            period: period,
+            sources: sources,
+            doses: doses,
+          ).toJson(),
+      },
+      'deterministic': _deterministic(),
+      'raw': AiRawData(sources).toJson(),
+    };
+  }
+
+  /// A copy without listeners or platform plumbing, so [toJson] can run in
+  /// `Isolate.run`: the providers' states hold widget listeners, which cannot
+  /// leave this isolate.
+  AiSuggestionRequest detached() => AiSuggestionRequest(
+    sources: sources.detached(),
+    bolus: ProfileBolusState(
+      correctionSchedule: bolus.correctionSchedule,
+      carbSchedule: bolus.carbSchedule,
+      maxBolus: bolus.maxBolus,
+      insulinDurationH: bolus.insulinDurationH,
+    ),
+    basal: ProfileBasalState(
+      basal.profiles,
+      basal.activeIndex,
+      basal.runningSince,
+    ),
+    glucose: ProfileGlucoseState(
+      unit: glucose.unit,
+      targetLow: glucose.targetLow,
+      targetHigh: glucose.targetHigh,
+      urgentLow: glucose.urgentLow,
+      low: glucose.low,
+      high: glucose.high,
+      urgentHigh: glucose.urgentHigh,
+    ),
+    locale: locale,
+  );
 
   Map<String, Object> _settings() => {
     'basal': basal.active.rates,

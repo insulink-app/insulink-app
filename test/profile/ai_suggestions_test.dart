@@ -1,4 +1,6 @@
 import 'dart:collection';
+import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
@@ -45,7 +47,7 @@ void main() {
     );
   }
 
-  Future<Map<String, Object>> body() async {
+  Future<AiSuggestionRequest> request() async {
     installSecureStorageMock();
     return AiSuggestionRequest(
       sources: sources(),
@@ -58,8 +60,16 @@ void main() {
       basal: ProfileBasalState([BasalProfile.initial('Standard')], 0),
       glucose: await ProfileGlucoseState.load(),
       locale: 'en',
-    ).toJson();
+    );
   }
+
+  Future<Map<String, Object>> body() async => (await request()).toJson();
+
+  test('the detached request builds the same body on an isolate', () async {
+    final original = await request();
+    final onIsolate = await Isolate.run(original.detached().toJson);
+    expect(jsonEncode(onIsolate), jsonEncode(original.toJson()));
+  });
 
   test('the body carries every reading and meal of the window', () async {
     final raw = (await body())['raw']! as Map;

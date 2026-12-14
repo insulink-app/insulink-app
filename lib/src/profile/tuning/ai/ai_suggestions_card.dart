@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
@@ -10,6 +11,7 @@ import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_appear.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent_prompt.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_profile_scan.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_request.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_result.dart';
@@ -54,13 +56,21 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     const AiConsent().accept();
   }
 
-  Map<String, Object> _body() => AiSuggestionRequest(
+  AiSuggestionRequest _request() => AiSuggestionRequest(
     sources: TuningSources.of(context),
     bolus: context.read<ProfileBolusState>(),
     basal: context.read<ProfileBasalState>(),
     glucose: context.read<ProfileGlucoseState>(),
     locale: Locales.lang,
-  ).toJson();
+  );
+
+  /// The request body, built on a background isolate once the waiting
+  /// animation has drawn its first frame: built here it held the frame back,
+  /// so the button seemed to hang with no animation.
+  Future<Map<String, Object>> _body() async {
+    await WidgetsBinding.instance.endOfFrame;
+    return Isolate.run(_request().detached().toJson);
+  }
 
   /// Asks once; a second tap while running is impossible, the button is gone.
   Future<void> _ask() async {
@@ -69,9 +79,13 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
       _running = running;
       _outcome = null;
     });
+    final body = await _body();
+    if (!mounted || running.isCompleted) {
+      return;
+    }
     final outcome = await widget.client.ask(
       context,
-      _body(),
+      body,
       abortTrigger: running.future,
     );
     if (!mounted || running.isCompleted) {
@@ -111,7 +125,14 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
 
   Widget _action() {
     if (_running != null) {
-      return AiThinking(onCancel: _cancel);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AiProfileScan(rates: context.watch<ProfileBasalState>().active.rates),
+          const SizedBox(height: 12),
+          AiThinking(onCancel: _cancel),
+        ],
+      );
     }
     return SecondaryActionButton(
       labelKey: 'profile.suggestions.ai.ask',

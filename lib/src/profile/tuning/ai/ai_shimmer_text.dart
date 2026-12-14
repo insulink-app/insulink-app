@@ -21,9 +21,8 @@ class AiShimmerText extends StatelessWidget {
       child: line,
       builder: (context, child) => ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (bounds) => _band(ink.muted, ink.accent).createShader(
-          bounds,
-        ),
+        shaderCallback: (bounds) =>
+            _band(ink.muted, ink.accent).createShader(bounds),
         child: child,
       ),
     );

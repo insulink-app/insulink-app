@@ -50,10 +50,7 @@ class _AiRevealTextState extends State<AiRevealText>
       animation: _progress,
       builder: (context, _) {
         final shown = (_words.length * _progress.value).ceil();
-        return SelectableText(
-          _words.take(shown).join(),
-          style: widget.style,
-        );
+        return SelectableText(_words.take(shown).join(), style: widget.style);
       },
     );
   }

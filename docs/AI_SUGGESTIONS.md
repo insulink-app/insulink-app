@@ -53,7 +53,13 @@ with a note when that cut it. `target` and `other` keep only their reason.
 ## Waiting and failing
 
 The model runs up to two minutes; the client waits 150 s
-(`HttpAiSuggestionClient.timeout`). While it runs `AiThinking` shows a sparkle
+(`HttpAiSuggestionClient.timeout`). The body is built on a background isolate
+(`AiSuggestionRequest.detached`, `Isolate.run`) after the waiting animation has
+drawn its first frame: over 90 days of readings, building it on the UI thread
+held that frame back and the button seemed to hang. While it runs the review
+shows the basal profile in use as faint bars with a reading head passing over
+the hours (`AiProfileScan`, the same bars the answer's preview draws), and
+below it `AiThinking`: a sparkle
 turning a quarter per cycle (a four-pointed star lands on itself, so the loop
 has no seam) and a status line with a band of the accent running across it;
 after 20 s the line says a longer wait is normal. The run can be cancelled (the
