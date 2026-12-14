@@ -47,8 +47,9 @@ class _AiProfileScanState extends State<AiProfileScan>
         painter: _ProfileScanPainter(
           rates: widget.rates,
           sweep: _sweep,
-          faint: Theme.of(context).colorScheme.onSurface
-              .withValues(alpha: 0.12),
+          faint: Theme.of(
+            context,
+          ).colorScheme.onSurface.withValues(alpha: 0.12),
           accent: context.ink.accent,
           scanning: !MediaQuery.disableAnimationsOf(context),
         ),

@@ -11,10 +11,9 @@ import 'package:insulink/src/profile/tuning/day_block.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
-/// One AI suggestion: what it is about, the change as a large before and
-/// after, the model's reason in small print, and the actions. Hourly profiles
-/// are adopted whole from their preview (`AiProfilePreview`), the insulin
-/// duration right here; every setting with an editor can also be opened.
+/// One AI suggestion that can be taken over: what it is about, the change as a
+/// large before and after under the stretch of the day it is about, the model's reason in small print, and its own
+/// adopt button. Notes without a number are [AiHintRow]s instead.
 class AiSuggestionTile extends StatefulWidget {
   const AiSuggestionTile({super.key, required this.checked});
 
@@ -67,30 +66,20 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
     );
   }
 
+  /// The stretch of the day it is about; the setting's name is the panel's
+  /// header ([AiSettingHeader]).
   Widget _title(ColorScheme scheme) {
     final block = _suggestion.block;
-    return Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        LocaleText(
-          'profile.suggestions.ai.setting.${_known(_suggestion.setting)}',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-        ),
-        if (block != null && _isPeriod(block))
-          LocaleText(
-            'profile.tuning.period.$block',
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-      ],
+    return LocaleText(
+      block != null && _isPeriod(block)
+          ? 'profile.tuning.period.$block'
+          : 'profile.suggestions.ai.whole_day',
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
     );
   }
 
   Widget _actions(BuildContext context) {
     final editor = AiSuggestionEditor(_suggestion.setting);
-    final adoptable =
-        !AiSuggestionAdopter.hourly.contains(_suggestion.setting) &&
-        _adopter(context).canAdopt(widget.checked);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
@@ -102,7 +91,7 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
               onPressed: () => editor.open(context),
               child: const LocaleText('profile.suggestions.ai.open_editor'),
             ),
-          if (adoptable) _adoptButton(),
+          _adoptButton(),
         ],
       ),
     );
@@ -129,10 +118,4 @@ class _AiSuggestionTileState extends State<AiSuggestionTile> {
 
   bool _isPeriod(String block) =>
       DayBlock.values.any((period) => period.name == block);
-
-  String _known(String setting) =>
-      AiSuggestionEditor.editable.contains(setting) ||
-          AiSuggestionAdopter.adoptable.contains(setting)
-      ? setting
-      : 'other';
 }

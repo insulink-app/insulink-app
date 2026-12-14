@@ -1754,7 +1754,9 @@
         },
         "adopt": "Übernehmen",
         "adopted": "Übernommen",
-        "adopt_profile": "Profil übernehmen"
+        "proposals": "Vorschläge",
+        "hints": "Hinweise",
+        "whole_day": "Ganzer Tag"
       }
     },
     "weekly_summary": {

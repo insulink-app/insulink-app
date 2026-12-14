@@ -1754,7 +1754,9 @@
         },
         "adopt": "Adopt",
         "adopted": "Adopted",
-        "adopt_profile": "Adopt profile"
+        "proposals": "Suggestions",
+        "hints": "Notes",
+        "whole_day": "Whole day"
       }
     },
     "weekly_summary": {

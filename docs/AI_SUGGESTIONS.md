@@ -7,10 +7,15 @@ summary and advisory suggestions (the server side lives in `insulink-api`).
 
 > Not a medical device. The answer is shown as advisory cards and nothing is
 > applied without a tap. A carb ratio or correction factor card whose number
-> passed `AiSuggestionCheck` carries an "Adopt" button
+> passed `AiSuggestionCheck` carries its own "Adopt" button
 > (`AiSuggestionAdopter`): it scales that stretch of the day to the proposal,
-> exactly like adopting a computed suggestion. Basal and target only open
-> their editor on the values in use.
+> exactly like adopting a computed suggestion. The answer is split in two:
+> "Suggestions" are the ones with a number to take over, one panel per
+> setting: its name, for basal, carb ratio and correction factor a 24 hour
+> chart of all of them (`AiSettingHeader`), then each suggestion under its
+> stretch of the day with its own button; "Notes" are everything else (the
+> target, unknown stretches, general remarks) as quiet lines with a lightbulb
+> and no panel (`AiHintRow`), opening the editor where there is one.
 
 ## Consent
 
@@ -58,7 +63,7 @@ The model runs up to two minutes; the client waits 150 s
 drawn its first frame: over 90 days of readings, building it on the UI thread
 held that frame back and the button seemed to hang. While it runs the review
 shows the basal profile in use as faint bars with a reading head passing over
-the hours (`AiProfileScan`, the same bars the answer's preview draws), and
+the hours (`AiProfileScan`, the same bars the answer's chart draws), and
 below it `AiThinking`: a sparkle
 turning a quarter per cycle (a four-pointed star lands on itself, so the loop
 has no seam) and a status line with a band of the accent running across it;
