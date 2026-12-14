@@ -25,8 +25,6 @@ import 'package:insulink/src/profile/prediction/profile_prediction_toggle.dart';
 import 'package:insulink/src/profile/security/profile_security_selection.dart';
 import 'package:insulink/src/profile/silent/profile_silent_selection.dart';
 import 'package:insulink/src/profile/theme/profile_theme_selection.dart';
-import 'package:insulink/src/profile/tuning/basal_tuning_card.dart';
-import 'package:insulink/src/profile/tuning/factor_tuning_card.dart';
 import 'package:insulink/src/profile/tuning/settings_suggestions_section.dart';
 import 'package:insulink/src/pump/loop/loop_micro_bolus_section.dart';
 import 'package:insulink/src/pump/loop/loop_settings.dart';
@@ -91,8 +89,6 @@ class ProfileTopicCatalog {
       searchKey: 'profile.search.bolus',
       children: () => const [
         ProfileBolusSelection(),
-        SizedBox(height: 20),
-        FactorTuningCard(),
       ],
     ),
     (
@@ -101,8 +97,6 @@ class ProfileTopicCatalog {
       searchKey: 'profile.search.basal',
       children: () => const [
         ProfileBasalSelection(),
-        SizedBox(height: 20),
-        BasalTuningCard(),
       ],
     ),
     (

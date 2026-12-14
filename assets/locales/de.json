@@ -1576,26 +1576,6 @@
       "description": "Ton bei manuellem temporärem Basal"
     },
     "tuning": {
-      "_": "Basal-Vorschlag",
-      "description": "Wertet die gesamte gespeicherte Glukose aus. Was Essen und Bolusinsulin in einer Stunde bewirkt haben, wird herausgerechnet, deshalb zählen auch normale Tage und nicht nur ruhige Nächte.",
-      "not_enough": "Nicht genug auswertbare Stunden in der gespeicherten Glukose. Warte, bis mehr Glukose aufgezeichnet ist, und versuch es dann nochmal.",
-      "generate": "Vorschlag berechnen",
-      "no_change": "Nichts zu ändern, kein neues Profil angelegt. Dein Profil passt zu diesen Stunden.",
-      "profile_name": "Vorschlag # Tage, #",
-      "factors": {
-        "_": "Faktor-Vorschlag",
-        "description": "Wertet alle erfassten Dosen gegen die gespeicherte Glukose aus. Anderes Insulin, anderes Essen und die Automatik werden aus jedem Fenster herausgerechnet, statt es auszuschließen.",
-        "apply": "Übernehmen",
-        "samples": "aus # Dosen",
-        "no_change": "Nichts zu ändern. Deine Faktoren passen zu diesen Dosen.",
-        "missing": {
-          "correction": "Korrekturfaktor: dafür braucht es entweder Korrekturen ohne Essen, oder Mahlzeiten, bei denen der Bolus nicht immer exakt den Kohlenhydraten folgt. Wenn jede Dosis genau Gramm durch Faktor ist, lassen sich Essen und Insulin nicht auseinanderhalten.",
-          "carb": "Mahlzeitenfaktor: dafür braucht es mindestens fünf erfasste Mahlzeiten mit Bolus, jeweils mit aufgezeichneter Glukose über die Stunden danach.",
-          "duration": "Insulindauer: dafür braucht es nach einer Dosis eine ruhige Strecke, ohne weiteres Essen, bis die Glukose aufhört zu fallen."
-        },
-        "samples_inferred": "aus # Mahlzeiten erschlossen, nicht direkt gemessen"
-      },
-      "since_change": "Dein Basalprofil wurde kürzlich geändert. Der Vorschlag rechnet nur mit Stunden, in denen das laufende Profil auch lief, er braucht also erst ein paar Tage damit.",
       "period": {
         "night": "Nacht, 00:00 bis 06:00",
         "morning": "Morgen, 06:00 bis 11:00",
