@@ -142,6 +142,13 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
   /// (the step stream must not restart) and would otherwise never see it.
   final SportActivityState _activityState = SportActivityState();
 
+  /// The one weight/body state of the app's lifetime, re-read in place by
+  /// [_reloadedSport] instead of rebuilt per generation. A fresh instance per
+  /// reload dropped a weight saved while that reload read the store: the new
+  /// instance had loaded before the save, the old one that held the weight was
+  /// thrown away, and the list and current weight caught up only on a restart.
+  SportState? _sport;
+
   /// Reaches the app's [Navigator] from OUTSIDE it: [_AppLifecycle] sits above
   /// the Navigator (it wraps the [MaterialApp]'s child), so it cannot look one
   /// up, and a notification tap has to be able to push a page.
@@ -190,6 +197,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _activityState.dispose();
+    _sport?.dispose();
     super.dispose();
   }
 
@@ -274,7 +282,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
         ChangeNotifierProvider(create: (_) => prefs.battery),
         ChangeNotifierProvider(create: (_) => prefs.prediction),
         ChangeNotifierProvider(create: (_) => prefs.activityMode),
-        ChangeNotifierProvider(create: (_) => prefs.sport),
+        ChangeNotifierProvider.value(value: prefs.sport),
         ChangeNotifierProvider(create: (_) => prefs.training),
         ChangeNotifierProvider(create: (_) => prefs.cardio),
         ChangeNotifierProvider(create: (_) => prefs.health..init()),
@@ -367,6 +375,18 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
     };
   }
 
+  /// Loads [_sport] once, then reloads it in place: [SportState.reload] keeps a
+  /// weight added or edited while the store is read, and the provider keeps
+  /// the instance every page already listens to.
+  Future<SportState> _reloadedSport() async {
+    final existing = _sport;
+    if (existing == null) {
+      return _sport = await SportState.load();
+    }
+    await existing.reload();
+    return existing;
+  }
+
   /// The silent state needs both its mode and its window, and the raw read
   /// resolves a lapsed mute for us — so it can't use the one-value loader.
   Future<ProfileSilentState> _silentState() async {
@@ -395,7 +415,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
       battery: await ProfileBatteryState.load(),
       prediction: await ProfilePredictionState.load(),
       activityMode: await ActivityModeSwitchState.load(),
-      sport: await SportState.load(),
+      sport: await _reloadedSport(),
       training: await TrainingState.load(),
       cardio: await CardioTrainingState.load(),
       health: await GoogleHealthState.load(),
