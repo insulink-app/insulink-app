@@ -1,19 +1,21 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/action_buttons.dart';
 import 'package:insulink/src/base/ink_panel.dart';
-import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
-import 'package:insulink/src/profile/profile_toggle_row.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_appear.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
-import 'package:insulink/src/profile/tuning/ai/ai_progress.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_consent_prompt.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_profile_scan.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_request.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_result.dart';
+import 'package:insulink/src/profile/tuning/ai/ai_thinking.dart';
 import 'package:insulink/src/profile/tuning/tuning_sources.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
@@ -49,18 +51,26 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
     });
   }
 
-  void _setConsent(bool granted) {
-    setState(() => _consent = granted);
-    const AiConsent().save(granted);
+  void _accept() {
+    setState(() => _consent = true);
+    const AiConsent().accept();
   }
 
-  Map<String, Object> _body() => AiSuggestionRequest(
+  AiSuggestionRequest _request() => AiSuggestionRequest(
     sources: TuningSources.of(context),
     bolus: context.read<ProfileBolusState>(),
     basal: context.read<ProfileBasalState>(),
     glucose: context.read<ProfileGlucoseState>(),
     locale: Locales.lang,
-  ).toJson();
+  );
+
+  /// The request body, built on a background isolate once the waiting
+  /// animation has drawn its first frame: built here it held the frame back,
+  /// so the button seemed to hang with no animation.
+  Future<Map<String, Object>> _body() async {
+    await WidgetsBinding.instance.endOfFrame;
+    return Isolate.run(_request().detached().toJson);
+  }
 
   /// Asks once; a second tap while running is impossible, the button is gone.
   Future<void> _ask() async {
@@ -69,9 +79,13 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
       _running = running;
       _outcome = null;
     });
+    final body = await _body();
+    if (!mounted || running.isCompleted) {
+      return;
+    }
     final outcome = await widget.client.ask(
       context,
-      _body(),
+      body,
       abortTrigger: running.future,
     );
     if (!mounted || running.isCompleted) {
@@ -94,43 +108,36 @@ class _AiSuggestionsCardState extends State<AiSuggestionsCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkPanel(child: _controls()),
-        if (_outcome case final outcome?) AiSuggestionResult(outcome: outcome),
+        if (_outcome case final outcome?)
+          AiAppear(child: AiSuggestionResult(outcome: outcome)),
       ],
     );
   }
 
-  /// What is sent, the consent and the button, in the page's one panel.
+  /// Until accepted what is sent where and the accept button, then the ask
+  /// button, in the page's one panel.
   Widget _controls() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LocaleText(
-          'profile.suggestions.ai.privacy',
-          style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        ProfileToggleRow(
-          labelKey: 'profile.suggestions.ai.consent',
-          value: _consent,
-          onChanged: _running == null ? _setConsent : null,
-        ),
-        const SizedBox(height: 8),
-        _action(),
-      ],
-    );
+    if (!_consent) {
+      return AiConsentPrompt(onAccepted: _accept);
+    }
+    return _action();
   }
 
   Widget _action() {
     if (_running != null) {
-      return AiProgress(onCancel: _cancel);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AiProfileScan(rates: context.watch<ProfileBasalState>().active.rates),
+          const SizedBox(height: 12),
+          AiThinking(onCancel: _cancel),
+        ],
+      );
     }
     return SecondaryActionButton(
       labelKey: 'profile.suggestions.ai.ask',
       icon: PhosphorIconsBold.sparkle,
-      onPressed: _consent ? _ask : null,
+      onPressed: _ask,
     );
   }
 }

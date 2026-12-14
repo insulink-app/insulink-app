@@ -1711,11 +1711,7 @@
       "advisory": "Suggestions only. Nothing changes until you adopt it, and Insulink is not a medical device.",
       "ai": {
         "_": "Ask AI",
-        "privacy": "Sends your 24 hour settings, glucose statistics per time of day and the suggestions above through your Insulink server to Anthropic's Claude model. No names, photos or meal descriptions are sent.",
-        "consent": "I agree to send this data to Anthropic",
         "ask": "Ask AI for suggestions",
-        "cancel": "Cancel",
-        "progress": "Asking the model, # s so far. This can take up to two minutes.",
         "open_editor": "Open editor",
         "disclaimer": "AI suggestions can be wrong. Nothing was changed. Check every change yourself and discuss it with your diabetes team.",
         "error": {
@@ -1738,7 +1734,9 @@
         },
         "adopt": "Adopt",
         "adopted": "Adopted",
-        "adopt_profile": "Adopt profile"
+        "proposals": "Suggestions",
+        "hints": "Notes",
+        "whole_day": "Whole day"
       }
     },
     "weekly_summary": {
@@ -2090,5 +2088,27 @@
       "fat": "Fat",
       "kcal": "Energy"
     }
+  },
+  "ai_chat": {
+    "title": "Ask AI",
+    "open": "Ask AI about your values",
+    "hint": "Ask about your values",
+    "send": "Send",
+    "disclaimer": "Answers come from an AI model and can be wrong. Insulink is not a medical device: never base a dose or a therapy decision on an answer, discuss it with your diabetes team.",
+    "error": {
+      "timeout": "No answer in time. Check the connection and try again later.",
+      "limit": "You have used today's AI chat answers (30 per day). Try again tomorrow.",
+      "unavailable": "The server could not get an answer from the model right now.",
+      "invalid": "The server refused the request as invalid or too large."
+    }
+  },
+  "ai_consent": {
+    "privacy": "The AI features (settings suggestions and AI chat) send your settings and a summary of your values (glucose, insulin, meals, activity, training, sleep, weight and HbA1c), and for the chat the conversation too, through your Insulink server to Anthropic's Claude model. Names, photos and meal descriptions are not sent.",
+    "accept": "Accept"
+  },
+  "ai_thinking": {
+    "working": "Looking at your values",
+    "slow": "Taking a little longer. Up to two minutes is normal.",
+    "cancel": "Cancel"
   }
 }

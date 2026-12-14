@@ -68,4 +68,28 @@ class TuningSources {
   /// minute a reading happened, and asking for an exact hour boundary or dose
   /// time misses four times out of five.
   int? Function(DateTime moment) get glucoseAt => TuningGlucose(archive).at;
+
+  /// A copy that can go to a background isolate: the pod store behind
+  /// [automationExcessAt] cannot, so the record is read for every hour of the
+  /// window here and looked up from that map there.
+  TuningSources detached() {
+    final excessByHour = <int, double>{};
+    for (
+      var hour = _hourOf(from);
+      !hour.isAfter(now);
+      hour = hour.add(const Duration(hours: 1))
+    ) {
+      excessByHour[hour.millisecondsSinceEpoch] = automationExcessAt(hour);
+    }
+    return TuningSources(
+      archive: SplayTreeMap.of(archive),
+      meals: List.of(meals),
+      automationExcessAt: (moment) =>
+          excessByHour[_hourOf(moment).millisecondsSinceEpoch] ?? 0,
+      now: now,
+    );
+  }
 }
+
+DateTime _hourOf(DateTime moment) =>
+    DateTime(moment.year, moment.month, moment.day, moment.hour);
