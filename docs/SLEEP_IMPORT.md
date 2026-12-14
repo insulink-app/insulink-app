@@ -91,6 +91,25 @@ a six-hour night timeline.
 - **A nap could replace the night's minutes.** Two sessions ending on one day
   now keep the longer one, as the stage timeline already did.
 
+## The pulse poll spent the read quota (#207)
+
+Reported again after the fixes above: still no new night for days. Since
+`health` 14.0.0 a heart rate read without a `limit` also looks back over the
+24 h before its range, slice by slice, for records that began earlier; one
+read can cost up to ~40 Health Connect calls. The live pulse poll
+(`latestHeartRate`) runs every 60 s in the service, and in the UI while the
+Sport page is open, so it spent Health Connect's read quota. Once that is
+spent every read throws `rateLimitExceeded`, the sleep reads too; the importer
+caught that per type, so the import looked like a success without sleep and
+still stamped the shared throttle, holding back the UI's import on the next
+open.
+
+- The latest pulse is read with `limit: 1`: newest first, no look-back, one
+  or two calls per poll.
+- A sleep read that throws is logged (`[gh-import] sleep ... read failed`) and
+  marks the import `sleepReadFailed`. Neither the UI nor the service stamps
+  such an import, so the next refresh reads again.
+
 ## What still delays sleep
 
 - The Google Health app writes a night into Health Connect only when it syncs

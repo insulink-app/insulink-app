@@ -15,6 +15,8 @@ import 'package:insulink/src/google_health/sleep/sleep_summary_notice.dart';
 /// grant; without it the UI's import on the next open stays the only one. The
 /// result goes into the [GoogleHealthHandoff] inbox, never straight into the
 /// archive the UI owns. Each tick also resends an upload that did not land.
+/// A run whose sleep read threw is not stamped, so it does not hold back the
+/// UI's own import on the next open.
 class BackgroundSleepImport {
   BackgroundSleepImport(this._notice, {GoogleHealthImporter? importer})
     : _importer = importer ?? GoogleHealthImporter();
@@ -61,7 +63,9 @@ class BackgroundSleepImport {
     }
     final before = _encoded(await _handoff.storedArchive());
     await _handoff.addToInbox(data.days);
-    await _handoff.stampImport();
+    if (!data.sleepReadFailed) {
+      await _handoff.stampImport();
+    }
     final archive = await _handoff.storedArchive();
     if (_encoded(archive) != before) {
       await GoogleHealthSync().send(archive);

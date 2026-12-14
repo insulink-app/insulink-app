@@ -2,23 +2,30 @@ import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 
 import 'google_health_models.dart';
+
 import 'package:insulink/src/google_health/sleep_nights.dart';
 
 /// Outcome of reading Google Health metrics from Health Connect.
 enum GoogleHealthImportResult { success, unavailable, denied }
 
 /// Result of one Google Health read: per-day metrics + the most recent HR sample.
+///
+/// [sleepReadFailed] marks a read whose sleep part threw (Health Connect's
+/// rate limit, most often): its [days] lack sleep for that reason, not
+/// because there was none, so it must not count as an import.
 class GoogleHealthImport {
   final GoogleHealthImportResult result;
   final List<GoogleHealthDay> days;
   final int? latestHr;
   final int? latestHrAtMs;
+  final bool sleepReadFailed;
 
   const GoogleHealthImport(
     this.result, {
     this.days = const [],
     this.latestHr,
     this.latestHrAtMs,
+    this.sleepReadFailed = false,
   });
 }
 
@@ -71,6 +78,7 @@ class GoogleHealthImporter {
         for (final day in data.days)
           if (day.dateKey.compareTo(since) >= 0) day,
       ],
+      sleepReadFailed: data.sleepReadFailed,
     );
   }
 
@@ -105,9 +113,15 @@ class GoogleHealthImporter {
         : (hr: null, atMs: null);
     return GoogleHealthImport(
       GoogleHealthImportResult.success,
-      days: _mergeDays(resting, sleep, respiratory, segments),
+      days: _mergeDays(
+        resting,
+        sleep ?? const {},
+        respiratory,
+        segments ?? const {},
+      ),
       latestHr: latest.hr,
       latestHrAtMs: latest.atMs,
+      sleepReadFailed: sleep == null || segments == null,
     );
   }
 
@@ -152,8 +166,8 @@ class GoogleHealthImporter {
   // Sleep minutes per wake-day, from SLEEP_SESSION durations. Two sessions
   // ending on one day (a night and a nap) keep the longer one, like the stage
   // timeline in [_byWakeDay]; the last one read used to win, so a nap could
-  // replace the night.
-  Future<Map<String, int>> _sleepMinutes(DateTime start, DateTime end) async {
+  // replace the night. Null when the read threw.
+  Future<Map<String, int>?> _sleepMinutes(DateTime start, DateTime end) async {
     final out = <String, int>{};
     try {
       final points = await _health.getHealthDataFromTypes(
@@ -168,15 +182,17 @@ class GoogleHealthImporter {
           out[key] = minutes;
         }
       }
-    } catch (_) {
-      /* skip if unavailable */
+    } catch (error) {
+      debugPrint('[gh-import] sleep session read failed: $error');
+      return null;
     }
     return out;
   }
 
   // Chronological stage segments per wake-day (keyed like the other metrics),
-  // read once — the totals AND the hypnogram both derive from these.
-  Future<Map<String, List<SleepSegment>>> _sleepSegments(
+  // read once — the totals AND the hypnogram both derive from these. Null when
+  // the read threw.
+  Future<Map<String, List<SleepSegment>>?> _sleepSegments(
     DateTime start,
     DateTime end,
   ) async {
@@ -200,8 +216,9 @@ class GoogleHealthImporter {
           ),
         );
       }
-    } catch (_) {
-      /* skip if unavailable */
+    } catch (error) {
+      debugPrint('[gh-import] sleep stage read failed: $error');
+      return null;
     }
     return _byWakeDay(segments);
   }
@@ -294,12 +311,18 @@ class GoogleHealthImporter {
     return out;
   }
 
+  /// The newest HEART_RATE sample in `[start, end]`. `limit: 1` reads newest
+  /// first and skips the plugin's 24 h look-back for records that began before
+  /// [start]: without it one poll cost up to ~40 Health Connect calls, and the
+  /// once-a-minute polls spent the read quota until every read threw, the
+  /// sleep import's included.
   Future<({int? hr, int? atMs})> _latestHr(DateTime start, DateTime end) async {
     try {
       final points = await _health.getHealthDataFromTypes(
         types: [HealthDataType.HEART_RATE],
         startTime: start,
         endTime: end,
+        limit: 1,
       );
       HealthDataPoint? latest;
       for (final point in points) {

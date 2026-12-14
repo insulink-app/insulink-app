@@ -346,7 +346,9 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
   /// firing in the background (where reads need a permission the user may not
   /// have granted, and the service's `BackgroundSleepImport` is the one that
   /// reads), then made the next resume skip its import, so new sleep could
-  /// wait for days. What the service read is adopted first, either way.
+  /// wait for days. What the service read is adopted first, either way. A
+  /// read whose sleep part threw stamps nothing either, so the next refresh
+  /// reads again instead of waiting out the throttle.
   Future<bool> refreshIfConnected({bool force = false}) async {
     if (!_connected) {
       return false;
@@ -364,7 +366,9 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
     await _persist();
-    await _handoff.stampImport();
+    if (!data.sleepReadFailed) {
+      await _handoff.stampImport();
+    }
     return true;
   }
 
