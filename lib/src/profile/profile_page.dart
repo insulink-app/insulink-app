@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/ai_chat/ai_chat_entry.dart';
 import 'package:insulink/src/base/section_header.dart';
 import 'package:insulink/src/base/list_row.dart';
 import 'package:insulink/src/base/ink_panel.dart';
@@ -97,6 +98,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 16),
             if (!searching) ...[
               const ProfileAccountBox(),
+              const AiChatEntry(),
               for (final group in const ProfileTopicCatalog().groups)
                 ..._groupPanel(group.titleKey, group.topics),
             ],
