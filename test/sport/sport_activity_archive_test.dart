@@ -48,4 +48,22 @@ void main() {
 
     expect(state.activityArchive.length, 2);
   });
+
+  test('an import never lowers a stored day\'s steps', () async {
+    final state = SportActivityState();
+    await state.mergeArchive([day('2026-12-10', 30000)]);
+
+    await state.mergeArchive([
+      DailyActivity(
+        dateKey: '2026-12-10',
+        steps: 10000,
+        distanceKm: 7.5,
+        calories: 400,
+      ),
+    ]);
+
+    final stored = (await store.loadActivityArchive()).single;
+    expect(stored.steps, 30000);
+    expect(stored.distanceKm, 7.5);
+  });
 }

@@ -103,7 +103,9 @@ class SportActivityState extends ChangeNotifier {
     final stored = await _store.loadActivityArchive();
     final byDate = {for (final day in stored) day.dateKey: day};
     for (final day in days) {
-      byDate[day.dateKey] = day;
+      byDate[day.dateKey] = day.withAtLeastSteps(
+        byDate[day.dateKey]?.steps ?? 0,
+      );
     }
     // Drop empty days (no steps/distance/calories): they carry no information and
     // otherwise pile up into a huge backend sync. Also cleans any zero-days a

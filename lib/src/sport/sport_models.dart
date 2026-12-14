@@ -40,6 +40,18 @@ class DailyActivity {
 
   DateTime get date => DateTime.parse(dateKey);
 
+  /// This day with at least [otherSteps]. A day's steps only ever grow as
+  /// sources sync, so a lower count is a read that missed a source, never a
+  /// correction.
+  DailyActivity withAtLeastSteps(int otherSteps) => otherSteps <= steps
+      ? this
+      : DailyActivity(
+          dateKey: dateKey,
+          steps: otherSteps,
+          distanceKm: distanceKm,
+          calories: calories,
+        );
+
   Map<String, dynamic> toJson() => {
     'd': dateKey,
     'steps': steps,

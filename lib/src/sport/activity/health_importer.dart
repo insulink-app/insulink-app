@@ -23,7 +23,12 @@ class HealthImporter {
   /// (anything older than 30 days does).
   static const _historyDays = 90;
 
-  /// One day, in seconds — the aggregation bucket size.
+  /// Today and the six days before it are read per source (see
+  /// [_withBusiestSources]): covers a day the band synced after the app was
+  /// last open, and repairs a week of days the aggregate already lowered.
+  static const _perSourceDays = 7;
+
+  /// One day, in seconds, the aggregation bucket size.
   static const _dayInterval = 86400;
 
   /// Public so [HealthPermissions] can request these together with the Google
@@ -53,9 +58,12 @@ class HealthImporter {
     }
     final now = DateTime.now();
     final start = now.subtract(const Duration(days: _historyDays));
-    final archive = await _dailyArchive(start, now);
+    final archive = await _withBusiestSources(
+      await _dailyArchive(start, now),
+      now,
+    );
     await activity.mergeArchive(archive);
-    _applyToday(activity, archive, now, await _todayStepsOfBusiestSource(now));
+    _applyToday(activity, archive, now);
     await sport.mergeWeights(await _weights(start, now));
     return HealthImportResult.success;
   }
@@ -65,15 +73,12 @@ class HealthImporter {
     SportActivityState activity,
     List<DailyActivity> archive,
     DateTime now,
-    int busiestSourceSteps,
   ) {
     final today = _dateKey(now);
     for (final day in archive) {
       if (day.dateKey == today) {
         activity.setImported(
-          steps: day.steps > busiestSourceSteps
-              ? day.steps
-              : busiestSourceSteps,
+          steps: day.steps,
           distanceKm: day.distanceKm,
           calories: day.calories,
         );
@@ -82,16 +87,39 @@ class HealthImporter {
     }
   }
 
-  /// Today's steps of the one app that counted the most (the band, when it was
-  /// worn). The aggregation keeps only the source Health Connect ranks first,
-  /// and with the phone ranked above Google Health the band's steps were thrown
-  /// away. Summing all sources instead would count every step twice.
-  Future<int> _todayStepsOfBusiestSource(DateTime now) async {
+  /// [archive] with the last [_perSourceDays] raised to the steps of the one
+  /// app that counted the most (the band, when it was worn). The aggregation
+  /// keeps only the source Health Connect ranks first, and with the phone ranked
+  /// above Google Health a 30000 step day was stored as the phone's 10000 once
+  /// it was no longer today. Summing all sources instead would count every step
+  /// twice. Older days keep the aggregate: raw reads cost Health Connect quota.
+  Future<List<DailyActivity>> _withBusiestSources(
+    List<DailyActivity> archive,
+    DateTime now,
+  ) async {
+    final byDate = {for (final day in archive) day.dateKey: day};
+    for (var daysBack = 0; daysBack < _perSourceDays; daysBack++) {
+      final dayStart = DateTime(now.year, now.month, now.day - daysBack);
+      final dayEnd = daysBack == 0
+          ? now
+          : DateTime(now.year, now.month, now.day - daysBack + 1);
+      final busiest = await _busiestSourceSteps(dayStart, dayEnd);
+      final key = _dateKey(dayStart);
+      byDate[key] = (byDate[key] ?? _emptyDay(key)).withAtLeastSteps(busiest);
+    }
+    return byDate.values.toList();
+  }
+
+  DailyActivity _emptyDay(String key) =>
+      DailyActivity(dateKey: key, steps: 0, distanceKm: 0, calories: 0);
+
+  /// The steps of the one app that counted the most between [start] and [end].
+  Future<int> _busiestSourceSteps(DateTime start, DateTime end) async {
     try {
       final points = await _health.getHealthDataFromTypes(
         types: [HealthDataType.STEPS],
-        startTime: DateTime(now.year, now.month, now.day),
-        endTime: now,
+        startTime: start,
+        endTime: end,
       );
       final perSource = <String, num>{};
       for (final point in _health.removeDuplicates(points)) {
