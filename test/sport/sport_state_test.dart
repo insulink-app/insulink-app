@@ -101,6 +101,20 @@ void main() {
     expect((await const SportStore().loadWeights()).single.kg, 80);
   });
 
+  test('a weight added while a reload reads the store stays listed', () async {
+    final state = await SportState.load();
+    var notified = 0;
+    state.addListener(() => notified++);
+
+    final reload = state.reload();
+    await state.addWeight(80, at: DateTime(2026, 7, 9));
+    await reload;
+
+    expect(state.weights.single.kg, 80);
+    expect(state.latestWeight?.kg, 80);
+    expect(notified, 2);
+  });
+
   test('the setters clamp to their allowed range', () async {
     final state = await SportState.load();
 
