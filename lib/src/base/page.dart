@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:insulink/src/ai_chat/ai_chat_fab.dart';
 import 'package:insulink/src/base/header.dart';
 import 'package:insulink/src/base/navigator.dart';
 import 'package:insulink/src/base/page_body.dart';
@@ -184,7 +183,6 @@ class AppPageState extends State<AppPage> with WidgetsBindingObserver {
           updateIndex: _onItemTapped,
           pageBodies: pageBodies,
         ),
-        floatingActionButton: const AiChatFab(),
         body: TabSwipe(
           index: _selectedIndex,
           count: pageBodies.length,

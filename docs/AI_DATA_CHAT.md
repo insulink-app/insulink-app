@@ -1,7 +1,7 @@
 # AI data chat
 
 A chat page (`lib/src/ai_chat/`) where the user asks the model free questions
-about all of their values. Opened from the small sparkle button in the bottom right corner of every main tab (`AiChatFab`). The server side is `POST /v1/ai/chat` (insulink-api
+about all of their values. Opened from the small sparkle button in the bottom right corner of the settings page (`AiChatFab`). The server side is `POST /v1/ai/chat` (insulink-api
 `docs/AI_DATA_CHAT.md`); the model runs on the api's claude-runner, like the
 settings review (`docs/AI_SUGGESTIONS.md`).
 

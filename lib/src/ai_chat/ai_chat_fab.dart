@@ -5,8 +5,8 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// The way into the AI chat about all values: a small, quiet button in the
-/// bottom right corner of every main tab, in the panel colour rather than the
-/// accent so it does not compete with the page.
+/// bottom right corner of the settings page, in the panel colour rather than
+/// the accent so it does not compete with the page.
 class AiChatFab extends StatelessWidget {
   const AiChatFab({super.key});
 
