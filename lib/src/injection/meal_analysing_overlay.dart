@@ -8,28 +8,35 @@ import 'package:insulink/src/injection/food_contours.dart';
 import 'package:insulink/src/injection/meal_analysis_progress.dart';
 import 'package:insulink/src/injection/meal_camera_parts.dart';
 import 'package:insulink/src/injection/meal_found_foods.dart';
+import 'package:insulink/src/injection/meal_scan_haptics.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
 /// The photo just taken, held still where the live picture was while the server
 /// looks at it: darkened, a soft accent line sweeping over it like a scanner,
 /// the food's own outlines ([FoodContours]) lighting up wherever the line
-/// passes. A second photo from the front sits on its corner as a small card
-/// ([MealSideViewInset]), and each food the model looks at pops up as a chip
-/// ([MealFoundFoods]). What it is doing is said under it, by
-/// `MealAnalysingLabel` in the camera's foot. The line eases
+/// passes. A held-shutter video plays in the photo's place as [picture]
+/// instead, without outlines, as they would not follow the moving plate. Each
+/// food the model looks at pops up as a chip ([MealFoundFoods]), and the
+/// phone ticks along with the line ([MealScanHaptics]). What it is doing is
+/// said under it, by `MealAnalysingLabel` in the camera's foot. The line eases
 /// into each turn, and both it and the glow fade just before the top and
-/// bottom, so the turns stay quiet while the rest of the plate lights fully. Reduced motion
-/// stops the line and keeps the outlines softly lit.
+/// bottom, so the turns stay quiet while the rest of the plate lights fully.
+/// Reduced motion stops the line and keeps the outlines softly lit.
 class MealAnalysingOverlay extends StatefulWidget {
   const MealAnalysingOverlay({
     super.key,
     required this.photos,
     required this.progress,
+    this.picture,
   });
 
-  /// The photo, or the frames of the held-shutter video.
+  /// The photo, or the stills of the held-shutter video.
   final List<Uint8List> photos;
   final MealAnalysisProgress progress;
+
+  /// Shown instead of the first photo: the video, or the live picture until
+  /// it is ready.
+  final Widget? picture;
 
   @override
   State<MealAnalysingOverlay> createState() => _MealAnalysingOverlayState();
@@ -48,12 +55,16 @@ class _MealAnalysingOverlayState extends State<MealAnalysingOverlay>
     parent: _sweep,
     curve: Curves.easeInOutSine,
   );
+  late final MealScanHaptics _haptics = MealScanHaptics(_position);
   ui.Image? _outlines;
 
   @override
   void initState() {
     super.initState();
-    _findOutlines();
+    _haptics.start();
+    if (widget.picture == null) {
+      _findOutlines();
+    }
   }
 
   Future<void> _findOutlines() async {
@@ -78,6 +89,7 @@ class _MealAnalysingOverlayState extends State<MealAnalysingOverlay>
 
   @override
   void dispose() {
+    _haptics.stop();
     _sweep.dispose();
     _outlines?.dispose();
     super.dispose();
@@ -88,12 +100,13 @@ class _MealAnalysingOverlayState extends State<MealAnalysingOverlay>
     return MealTopPicture(
       child: Stack(
         children: [
-          Image.memory(
-            widget.photos.first,
-            width: double.infinity,
-            fit: BoxFit.fitWidth,
-            gaplessPlayback: true,
-          ),
+          widget.picture ??
+              Image.memory(
+                widget.photos.first,
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+                gaplessPlayback: true,
+              ),
           const Positioned.fill(child: ColoredBox(color: Colors.black38)),
           Positioned.fill(
             child: RepaintBoundary(
@@ -103,32 +116,15 @@ class _MealAnalysingOverlayState extends State<MealAnalysingOverlay>
               ),
             ),
           ),
-          ..._extras(),
+          Positioned(
+            left: 12,
+            bottom: 12,
+            right: 12,
+            child: MealFoundFoods(progress: widget.progress),
+          ),
         ],
       ),
     );
-  }
-
-  /// The chips along the bottom and, with a second photo, its card in the
-  /// bottom right corner, the chips keeping clear of it.
-  List<Widget> _extras() {
-    final hasSide = widget.photos.length > 1;
-    return [
-      Positioned(
-        left: 12,
-        bottom: 12,
-        right: hasSide ? 140 : 12,
-        child: MealFoundFoods(progress: widget.progress),
-      ),
-      if (hasSide)
-        Positioned(
-          right: 14,
-          bottom: 14,
-          width: 112,
-          height: 150,
-          child: MealSideViewInset(photo: widget.photos[1]),
-        ),
-    ];
   }
 
   /// The band and, once found, the outlines it lights, both at the same

@@ -743,6 +743,9 @@ the widget cannot drift away from the app on what is in range.
   setting behind them, the app lock, and why a prompt the system cancels is not a
   refusal.
 - `docs/ALARMS.md` — alarm/notification design (audio stream, DnD ordering, ids).
+- `docs/MEAL_CAMERA.md` — the meal camera's held shutter: the recording armed
+  in advance (CameraX rebuilds its session on every start and stop), stills
+  instead of video frames (keyframes only), the looping video and the haptics.
 - `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: the UI's and the
   service's import, the inbox the service hands its read over in, why the
   archive merges per metric, the upload retry, and the morning sleep summary.
