@@ -1,11 +1,12 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:insulink/src/injection/meal_camera_page.dart';
+import 'package:insulink/src/injection/meal_clip.dart';
 import 'package:insulink/src/injection/meal_camera_zoom.dart';
 
 /// The meal camera's live picture: the back camera, opened slightly zoomed out
 /// ([CameraZoom.start]) so a plate fits without leaning over it, the swipe
-/// zoom and the torch. Mixed into the page's state, which decides what the
+/// zoom, the torch and the [clip] armed for a held shutter. Mixed into the page's state, which decides what the
 /// photos lead to.
 ///
 /// The capture runs at [ResolutionPreset.veryHigh] (1080p): at 720p the crust
@@ -15,6 +16,10 @@ mixin MealCameraSetup on State<MealCameraPage> {
   CameraController? camera;
   CameraZoom? zoom;
   bool torch = false;
+
+  /// Armed for the next hold; null while it arms or when the camera cannot
+  /// record, and the shutter then only takes photos.
+  MealClip? clip;
 
   /// Opens the camera; no camera, or the permission refused, calls [onFailure].
   Future<void> openCamera({required Future<void> Function() onFailure}) async {
@@ -27,12 +32,14 @@ mixin MealCameraSetup on State<MealCameraPage> {
       );
       await opened.initialize();
       final startZoom = await _startZoom(opened);
+      final armed = await _armedClip(opened);
       if (!mounted) {
         return await opened.dispose();
       }
       setState(() {
         camera = opened;
         zoom = startZoom;
+        clip = armed;
       });
     } catch (_) {
       await onFailure();
@@ -47,6 +54,32 @@ mixin MealCameraSetup on State<MealCameraPage> {
     );
     await opened.setZoomLevel(startZoom.level);
     return startZoom;
+  }
+
+  /// A clip armed on [opened], or null when it cannot record. Arming rebuilds
+  /// the camera session once, so it runs before the picture shows or while
+  /// the analysis covers it, never in sight.
+  Future<MealClip?> _armedClip(CameraController opened) async {
+    final armed = MealClip(opened);
+    try {
+      await armed.arm();
+      return armed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Arms the next clip after one was used, while the analysis covers the
+  /// live picture.
+  Future<void> rearmClip() async {
+    final current = camera;
+    if (current == null) {
+      return;
+    }
+    final armed = await _armedClip(current);
+    if (mounted) {
+      setState(() => clip = armed);
+    }
   }
 
   /// A swipe up zooms in, down zooms out. The camera is not awaited: drag

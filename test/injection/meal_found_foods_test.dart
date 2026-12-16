@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/meal_analysing_label.dart';
@@ -36,19 +34,6 @@ void main() {
     expect(find.text('Rice'), findsOneWidget);
   });
 
-  testWidgets('the side view shows as an image', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: MealSideViewInset(photo: base64Decode(_onePixelPng)),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(Image), findsOneWidget);
-  });
-
   testWidgets('the label goes from the upload to the analysis', (tester) async {
     installSecureStorageMock();
     await Locales.init(['en']);
@@ -70,6 +55,3 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 }
-
-const _onePixelPng =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';

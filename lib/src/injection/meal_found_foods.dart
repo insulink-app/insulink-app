@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:insulink/src/injection/meal_analysis_progress.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -27,38 +25,6 @@ class MealFoundFoods extends StatelessWidget {
               child: _FoodChip(food: food),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// A second video frame as a small tilted card over the corner of the first,
-/// so the user sees several views go to the analysis.
-class MealSideViewInset extends StatelessWidget {
-  const MealSideViewInset({super.key, required this.photo});
-
-  final Uint8List photo;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Arrival(
-      child: Transform.rotate(
-        angle: 0.05,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(InkRadius.field),
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12)],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(InkRadius.field - 2),
-            child: Image.memory(
-              photo,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-            ),
-          ),
-        ),
       ),
     );
   }

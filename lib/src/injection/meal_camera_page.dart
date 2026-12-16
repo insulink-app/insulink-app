@@ -1,3 +1,4 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:insulink/src/base/ink_dialog.dart';
@@ -7,6 +8,7 @@ import 'package:insulink/src/injection/meal_analysis_progress.dart';
 import 'package:insulink/src/injection/meal_camera_parts.dart';
 import 'package:insulink/src/injection/meal_camera_setup.dart';
 import 'package:insulink/src/injection/meal_clip.dart';
+import 'package:insulink/src/injection/meal_clip_loop.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/injection/photo_estimate_run.dart';
@@ -25,8 +27,10 @@ Future<PhotoEstimate?> photographMeal(BuildContext context) {
 /// ([MealCameraSetup] opens it, zoom and light included).
 ///
 /// A tap on the shutter takes one photo. Holding it records a short video
-/// ([MealClip]) whose frames go to the server instead, so the model sees the
-/// plate from several angles. The photo or the frames then stay on screen under [MealAnalysingOverlay] while the server
+/// ([MealClip]) whose stills go to the server instead, so the model sees the
+/// plate from several angles, and the video loops on screen
+/// ([MealClipLoop]). The photo or the video then stays under
+/// [MealAnalysingOverlay] while the server
 /// estimates them, with the upload and the expected time in the foot
 /// ([MealAnalysisProgress]). A failed estimate, or one that saw no food, says
 /// so and hands back the live picture. The estimate itself runs in a service
@@ -53,9 +57,10 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
   MealAnalysisProgress? _progress;
   PhotoEstimateRun? _run;
   bool _shooting = false;
+  bool _recording = false;
 
-  /// The video while the shutter is held, until its frames are out.
-  MealClip? _clip;
+  /// What the last hold recorded, looping while its stills are analysed.
+  MealClipVideo? _video;
 
   @override
   void initState() {
@@ -69,6 +74,7 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
   void dispose() {
     _run?.cancel();
     _progress?.dispose();
+    _video?.discard();
     camera?.dispose();
     super.dispose();
   }
@@ -80,40 +86,48 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       return;
     }
     _photos.add(photo);
-    await _analyse();
+    final (run, progress) = _beginAnalysis();
+    await _estimate(run, progress);
   }
 
-  /// Starts the video when the shutter is held.
+  /// Resumes the armed clip when the shutter is held.
   void _startClip() {
-    final current = camera;
-    if (current == null || _shooting || _clip != null) {
+    final armed = clip;
+    if (armed == null || _shooting || _recording) {
       return;
     }
     HapticFeedback.mediumImpact().ignore();
-    setState(() => _clip = MealClip(current, onLimit: _endClip)..start());
+    armed.resume(onLimit: _endClip);
+    setState(() => _recording = true);
   }
 
-  /// Ends the video on release or at [MealClip.longest] and analyses its
-  /// frames; none says the estimate failed.
+  /// Ends the clip on release or at [MealClip.longest]: the analysis covers
+  /// the live picture at once, the stop and the next clip's arming run behind
+  /// it, then the video loops and its stills are estimated. No still says the
+  /// estimate failed.
   Future<void> _endClip() async {
-    final clip = _clip;
-    if (clip == null || _shooting) {
+    final armed = clip;
+    if (!mounted || armed == null || !_recording) {
       return;
     }
-    _shooting = true;
     HapticFeedback.mediumImpact().ignore();
-    final frames = await clip.stop();
-    _shooting = false;
-    if (!mounted) {
+    clip = null;
+    final (run, progress) = _beginAnalysis();
+    final video = await armed.stop();
+    rearmClip().ignore();
+    if (!mounted || run.cancelled) {
+      video?.discard();
       return;
     }
-    setState(() => _clip = null);
-    if (frames.isEmpty) {
+    if (video == null) {
       await _fail('injection.photo.failed');
       return;
     }
-    _photos.addAll(frames);
-    await _analyse();
+    setState(() {
+      _video = video;
+      _photos.addAll(video.stills);
+    });
+    await _estimate(run, progress);
   }
 
   /// One shot with a short tick in the hand; null while one is already being
@@ -133,15 +147,24 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
     }
   }
 
-  /// Freezes the photos on screen, switches the torch off and asks the server.
-  Future<void> _analyse() async {
+  /// Puts the analysis over the picture and switches the torch off.
+  (PhotoEstimateRun, MealAnalysisProgress) _beginAnalysis() {
     final progress = MealAnalysisProgress()..start(context);
     final run = PhotoEstimateRun();
     setState(() {
       _progress = progress;
       _run = run;
+      _recording = false;
     });
     torchOff();
+    return (run, progress);
+  }
+
+  /// Asks the server about the photos and hands its answer on.
+  Future<void> _estimate(
+    PhotoEstimateRun run,
+    MealAnalysisProgress progress,
+  ) async {
     try {
       final estimate = await run.result(
         context,
@@ -179,10 +202,12 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
   void _retake() {
     _run?.cancel();
     _progress?.dispose();
+    _video?.discard();
     setState(() {
       _photos.clear();
       _progress = null;
       _run = null;
+      _video = null;
     });
   }
 
@@ -237,18 +262,35 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       torch: torch,
       onTorch: camera == null || analysing ? null : toggleTorch,
       onShutter: camera == null || analysing ? null : _shutter,
-      onHoldStart: camera == null || analysing ? null : _startClip,
+      onHoldStart: clip == null || analysing ? null : _startClip,
       onHoldEnd: _endClip,
-      recording: _clip != null,
-      onManual: widget.next == null || _photos.isNotEmpty
+      recording: _recording,
+      onManual: widget.next == null || analysing || _photos.isNotEmpty
           ? null
           : () => _finish(null),
       onRetake: analysing ? _retake : null,
       status: analysing ? MealAnalysingLabel(progress: progress) : null,
       picture: analysing
-          ? MealAnalysingOverlay(photos: _photos, progress: progress)
+          ? MealAnalysingOverlay(
+              photos: _photos,
+              progress: progress,
+              picture: _clipPicture(),
+            )
           : _live(),
     );
+  }
+
+  /// The video while a clip is analysed, the live picture until it plays;
+  /// null for a photo.
+  Widget? _clipPicture() {
+    final current = camera;
+    final preview = current == null
+        ? const SizedBox.shrink()
+        : CameraPreview(current);
+    if (_video case final video?) {
+      return MealClipLoop(video: video, placeholder: preview);
+    }
+    return _photos.isEmpty ? preview : null;
   }
 
   Widget _live() {
