@@ -6,8 +6,8 @@ import 'package:insulink/src/injection/meal_camera_zoom.dart';
 
 /// The meal camera's live picture: the back camera, opened slightly zoomed out
 /// ([CameraZoom.start]) so a plate fits without leaning over it, the swipe
-/// zoom, the torch and the [clip] armed for a held shutter. Mixed into the page's state, which decides what the
-/// photos lead to.
+/// zoom, the torch and the [clip] armed for a held shutter. Mixed into the
+/// page's state, which decides what the photos lead to.
 ///
 /// The capture runs at [ResolutionPreset.veryHigh] (1080p): at 720p the crust
 /// edges of stacked toast blurred into one and the model counted too few
@@ -77,9 +77,11 @@ mixin MealCameraSetup on State<MealCameraPage> {
       return;
     }
     final armed = await _armedClip(current);
-    if (mounted) {
-      setState(() => clip = armed);
+    if (!mounted) {
+      armed?.close().ignore();
+      return;
     }
+    setState(() => clip = armed);
   }
 
   /// A swipe up zooms in, down zooms out. The camera is not awaited: drag

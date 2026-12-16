@@ -16,13 +16,18 @@ release only pauses it; neither touches the session. The stop, with its rebuild,
 and the arming of the next clip run while the analysis overlay covers the live
 picture.
 
-The arming records a few frames before the pause. `MealClipLoop` skips them:
-the hold starts at the video's length minus the time the shutter was held.
+The arming records a few frames before the pause; the loop shows them as a
+brief flicker at its start. Seeking past them on every loop raced the player's
+own end handling. The recording is not persistent, so closing the camera ends
+an armed one, and `MealClip.close` stops it and deletes its file first.
 
 ## Stills, not video frames
 
 The estimate gets up to ten stills taken with the photo capture while the
-shutter is held, one every 500 ms, the first at once. They used to be read back
+shutter is held, one every 500 ms, the first at once; a release before the
+first still takes one then. They are full camera JPEGs, so a hold that would
+pass the API's 11 MB for all photos drops every second still until it fits
+(`MealStillBudget`). They used to be read back
 from the video with `fc_native_video_thumbnail`, which asks Android for the
 nearest **sync frame** (`OPTION_CLOSEST_SYNC`). CameraX writes about one
 keyframe a second, so five frames from a two-second clip were mostly copies of

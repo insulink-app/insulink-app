@@ -16,12 +16,12 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 /// the food's own outlines ([FoodContours]) lighting up wherever the line
 /// passes. A held-shutter video plays in the photo's place as [picture]
 /// instead, without outlines, as they would not follow the moving plate. Each
-/// food the model looks at pops up as a chip ([MealFoundFoods]), and the phone
-/// ticks along with the line ([MealScanHaptics]). What it is doing is said under it, by
-/// `MealAnalysingLabel` in the camera's foot. The line eases
+/// food the model looks at pops up as a chip ([MealFoundFoods]), and the
+/// phone ticks along with the line ([MealScanHaptics]). What it is doing is
+/// said under it, by `MealAnalysingLabel` in the camera's foot. The line eases
 /// into each turn, and both it and the glow fade just before the top and
-/// bottom, so the turns stay quiet while the rest of the plate lights fully. Reduced motion
-/// stops the line and keeps the outlines softly lit.
+/// bottom, so the turns stay quiet while the rest of the plate lights fully.
+/// Reduced motion stops the line and keeps the outlines softly lit.
 class MealAnalysingOverlay extends StatefulWidget {
   const MealAnalysingOverlay({
     super.key,

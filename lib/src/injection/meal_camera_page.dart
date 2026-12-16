@@ -75,8 +75,22 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
     _run?.cancel();
     _progress?.dispose();
     _video?.discard();
-    camera?.dispose();
+    _closeCamera();
     super.dispose();
+  }
+
+  /// Stops the armed clip, then closes the camera.
+  void _closeCamera() {
+    final current = camera;
+    final armed = clip;
+    if (current == null) {
+      return;
+    }
+    if (armed == null) {
+      current.dispose();
+      return;
+    }
+    armed.close().whenComplete(current.dispose).ignore();
   }
 
   /// Takes the photo and asks the server about it.
