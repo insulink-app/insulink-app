@@ -1,0 +1,43 @@
+import '../../profile/notifications/notification_setting.dart';
+import '../../profile/notifications/notification_threshold.dart';
+
+/// The user's own settings for the pre-bolus offer (`docs/PRE_BOLUS.md`).
+///
+/// How early and how much is a therapy choice, so both belong to the user. The
+/// limits that keep the offer away from a low are not here: no setting turns
+/// them off.
+class PreBolusSettings {
+  const PreBolusSettings._();
+
+  /// OFF until chosen: it offers insulin.
+  static const enabled = NotificationSetting(
+    'pre_bolus_offer',
+    'profile.pre_bolus.description',
+    defaultValue: false,
+  );
+
+  /// Minutes between the offer and the usual start of the meal.
+  static const leadMinutes = NotificationThreshold(
+    storageKey: 'pre_bolus_lead_minutes',
+    labelKey: 'profile.pre_bolus.lead',
+    valueKey: 'profile.pre_bolus.lead.value',
+    defaultValue: 20,
+    min: 5,
+    max: 45,
+    step: 5,
+  );
+
+  /// The share of the usual meal's carbs the offer covers, in percent. The rest
+  /// comes with the meal, sized for what is actually on the plate.
+  static const sharePercent = NotificationThreshold(
+    storageKey: 'pre_bolus_share_percent',
+    labelKey: 'profile.pre_bolus.share',
+    valueKey: 'profile.pre_bolus.share.value',
+    defaultValue: 50,
+    min: 10,
+    max: 100,
+    step: 10,
+  );
+
+  static const thresholds = [leadMinutes, sharePercent];
+}

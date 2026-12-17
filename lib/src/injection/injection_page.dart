@@ -15,6 +15,7 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/injection/injection_confirm_button.dart';
 import 'package:insulink/src/injection/meal_camera_page.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
+import 'package:insulink/src/injection/pre_bolus/open_pre_bolus.dart';
 import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
 import 'package:insulink/src/injection/injection_products_tab.dart';
 import 'package:insulink/src/localization/locale_text.dart';
@@ -98,6 +99,7 @@ class _InjectionPageState extends State<InjectionPage> {
 
   /// The cut after a long endurance bout, read once when the sheet opens.
   RecoveryBolus _recoveryBolus = const RecoveryBolus.none();
+  OpenPreBolus? _openPreBolus;
 
   @override
   void initState() {
@@ -113,12 +115,25 @@ class _InjectionPageState extends State<InjectionPage> {
     _glucoseController.addListener(_recompute);
     _bolusController.addListener(_onBolusEdited);
     _mealLog = context.read<MealState>()
-      ..addListener(_leaveIfDeliveredElsewhere);
+      ..addListener(_leaveIfDeliveredElsewhere)
+      ..addListener(_loadPreBolus);
     // Prefill the suggestion from the prefilled glucose (listeners don't fire for
     // the initial text); after the first frame so setState is legal.
     WidgetsBinding.instance.addPostFrameCallback((_) => _recompute());
     _refreshPumpInsulin();
     _loadRecoveryBolus();
+    _loadPreBolus();
+  }
+
+  /// Reads the pre-bolus waiting for this meal, which the service isolate
+  /// wrote when the offer was accepted (`docs/PRE_BOLUS.md`). Read again when
+  /// the meal log changes, for one delivered while this sheet is open.
+  Future<void> _loadPreBolus() async {
+    final open = await const OpenPreBolusStore().load();
+    if (mounted) {
+      _openPreBolus = open;
+      _recompute();
+    }
   }
 
   /// Reads the recovery cut, which is kept in storage by the service isolate's
@@ -146,7 +161,9 @@ class _InjectionPageState extends State<InjectionPage> {
 
   @override
   void dispose() {
-    _mealLog.removeListener(_leaveIfDeliveredElsewhere);
+    _mealLog
+      ..removeListener(_leaveIfDeliveredElsewhere)
+      ..removeListener(_loadPreBolus);
     _carbsController.dispose();
     _glucoseController.dispose();
     _bolusController.dispose();
@@ -212,6 +229,15 @@ class _InjectionPageState extends State<InjectionPage> {
 
   double get _activeInsulin => _onBoard.total;
 
+  /// The waiting pre-bolus as credit for the carbs on this sheet. A dose with
+  /// no carbs is a correction and takes none: the pre-bolus stays for its meal.
+  PreBolusCredit get _preBolus => PreBolusCredit(
+    _carbs > 0
+        ? _openPreBolus?.waitingEntry(context.read<MealState>().meals)
+        : null,
+    context.read<ProfileBolusState>().insulinDuration,
+  );
+
   /// Bolus units the pod actually put out within the past hour.
   ///
   /// What the delivery guard's rolling ceiling is about, and NOT the same as
@@ -232,15 +258,20 @@ class _InjectionPageState extends State<InjectionPage> {
     }
     final bolus = context.read<ProfileBolusState>();
     final glucoseState = context.read<ProfileGlucoseState>();
-    return _recoveryBolus.reduce(
-      bolus.suggestedBolus(
+    final cobGrams = const CarbsOnBoard().grams(
+      context.read<MealState>().meals,
+    );
+    final suggestion = _preBolus.suggestion(
+      (iobUnits) => bolus.suggestedBolus(
         carbs: _carbs,
         glucoseMgdl: glucose,
         targetMgdl: glucoseState.targetMid,
-        iobUnits: _activeInsulin,
-        cobGrams: const CarbsOnBoard().grams(context.read<MealState>().meals),
+        iobUnits: iobUnits,
+        cobGrams: cobGrams,
       ),
+      _activeInsulin,
     );
+    return _recoveryBolus.reduce(suggestion);
   }
 
   double? get _bolus =>
@@ -329,13 +360,28 @@ class _InjectionPageState extends State<InjectionPage> {
     if (!mounted) {
       return;
     }
+    final preBolus = _preBolus;
     final meal = await _record(context.read<MealState>(), glucose, outcome);
+    await _claimPreBolus(preBolus, meal);
     if (outcome.isPending && mounted) {
       await _handOver(bolus, glucose, meal);
     }
     if (mounted) {
       navigator.pop();
     }
+  }
+
+  /// Counts the pre-bolus this sheet took off as part of [meal]'s dose
+  /// ([Meal.splitOf]), so the automation sees those carbs covered and the next
+  /// sheet does not take it off again.
+  Future<void> _claimPreBolus(PreBolusCredit preBolus, Meal meal) async {
+    final entry = preBolus.entry;
+    final linked = preBolus.linkedTo(meal);
+    if (entry == null || linked == null || !mounted) {
+      return;
+    }
+    await context.read<MealState>().updateMeal(entry, linked);
+    await const OpenPreBolusStore().clear();
   }
 
   /// Whether a pump dose is still on its way. The dispatcher takes one at a
@@ -587,6 +633,7 @@ class _InjectionPageState extends State<InjectionPage> {
               : null,
         ),
         _activeInsulinNote(),
+        _preBolusNote(),
         if (_pumpBusy(usesPump))
           _bolusNote(Locales.string(context, 'pump.bolus.already_running')),
         if (_splitOffered)
@@ -619,8 +666,11 @@ class _InjectionPageState extends State<InjectionPage> {
   /// it; a breakdown here invites doing arithmetic on a sheet where the only
   /// question is how much to give now. The split is on the active-insulin page
   /// for anyone who wants it.
+  ///
+  /// A waiting pre-bolus is left out here and named by [_preBolusNote]: it is
+  /// taken off the whole dose, not only the correction.
   Widget _activeInsulinNote() {
-    final units = _activeInsulin;
+    final units = _activeInsulin - _preBolus.activeUnits();
     if (units <= 0) {
       return const SizedBox.shrink();
     }
@@ -628,6 +678,21 @@ class _InjectionPageState extends State<InjectionPage> {
       Locales.string(
         context,
         'injection.active_insulin',
+        params: [sportDecimal(units, 1)],
+      ),
+    );
+  }
+
+  /// Names the pre-bolus the suggestion was reduced by.
+  Widget _preBolusNote() {
+    final units = _preBolus.activeUnits();
+    if (units <= 0) {
+      return const SizedBox.shrink();
+    }
+    return _bolusNote(
+      Locales.string(
+        context,
+        'injection.pre_bolus',
         params: [sportDecimal(units, 1)],
       ),
     );

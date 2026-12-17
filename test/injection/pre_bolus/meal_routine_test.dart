@@ -1,0 +1,169 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
+import 'package:insulink/src/injection/pre_bolus/place_history.dart';
+import 'package:insulink/src/nutrition/meal/meal.dart';
+
+/// What the offer rests on: of the days the user was there at that time and had
+/// not eaten yet, how many had a meal after it.
+void main() {
+  const lectureHall = MealPlace(50.1000, 7.1000);
+  const home = MealPlace(50.2000, 7.2000);
+  const lead = Duration(minutes: 20);
+
+  /// 2026-12-18 is a Friday, 2026-12-19 a Saturday.
+  final friday = DateTime(2026, 12, 18, 9);
+  final saturday = DateTime(2026, 12, 19, 7);
+
+  late List<Meal> meals;
+  late List<PlaceStay> stays;
+
+  setUp(() {
+    meals = [
+      Meal(
+        time: DateTime(2026, 12, 1),
+        carbs: 0,
+        glucoseMgdl: 120,
+        bolus: 0.5,
+        entries: const [],
+      ),
+    ];
+    stays = [];
+  });
+
+  void be(MealPlace place, int day, int fromHour, int toHour) => stays.add(
+    PlaceStay(
+      place,
+      DateTime(2026, 12, day, fromHour).millisecondsSinceEpoch,
+      DateTime(2026, 12, day, toHour).millisecondsSinceEpoch,
+    ),
+  );
+
+  void eat(int day, int hour, int minute, double carbs) => meals.add(
+    Meal(
+      time: DateTime(2026, 12, day, hour, minute),
+      carbs: carbs,
+      glucoseMgdl: 120,
+      bolus: carbs / 20,
+      entries: const [],
+    ),
+  );
+
+  List<MealRoutine> routines(DateTime now, {Duration ahead = lead}) =>
+      MealRoutineFinder(
+        places: PlaceHistory(stays),
+        lead: ahead,
+        now: now,
+      ).find(meals);
+
+  test('lunch on most days at the lecture hall is a routine', () {
+    for (final (day, minute, carbs) in [
+      (14, 10, 50.0),
+      (15, 0, 60.0),
+      (16, 20, 90.0),
+    ]) {
+      be(lectureHall, day, 9, 13);
+      eat(day, 12, minute, carbs);
+    }
+
+    final found = routines(friday).single;
+
+    expect(found.minuteOfDay, 12 * 60 + 10);
+    expect(found.carbs, 60);
+    expect(found.offerOn(friday, lead), DateTime(2026, 12, 18, 11, 50));
+  });
+
+  /// Dinner at home on every evening spent at home. The evenings out used to
+  /// count against it, and it was never found.
+  test('days spent elsewhere do not count against a routine', () {
+    for (final day in [7, 9, 14]) {
+      be(home, day, 17, 22);
+      eat(day, 20, 10, 60);
+    }
+    for (final day in [8, 10, 11, 15, 16]) {
+      be(lectureHall, day, 17, 22);
+      eat(day, 18, 0, 60);
+    }
+
+    final times = routines(friday).map((one) => one.minuteOfDay);
+
+    expect(times, contains(20 * 60 + 10));
+  });
+
+  test('days there without a meal do', () {
+    for (final day in [7, 8, 9, 10, 11, 14, 15]) {
+      be(home, day, 17, 22);
+    }
+    for (final day in [7, 9, 14]) {
+      eat(day, 20, 10, 60);
+    }
+
+    expect(routines(friday), isEmpty);
+  });
+
+  test('an evening the user had eaten already says nothing', () {
+    for (final day in [7, 9, 14]) {
+      be(home, day, 17, 22);
+      eat(day, 20, 0, 60);
+    }
+    for (final day in [8, 10, 11, 15]) {
+      be(home, day, 17, 22);
+      eat(day, 19, 10, 60);
+    }
+
+    final times = routines(friday).map((one) => one.minuteOfDay);
+
+    expect(times, contains(20 * 60));
+  });
+
+  test('a weekday breakfast does not wake the user on a Saturday', () {
+    for (final day in [14, 15, 16, 17]) {
+      be(home, day, 6, 9);
+      eat(day, 8, 10, 30);
+    }
+    be(home, 12, 6, 12);
+    be(home, 13, 6, 12);
+    eat(13, 8, 20, 30);
+
+    expect(routines(friday), hasLength(1));
+    expect(routines(saturday), isEmpty);
+  });
+
+  test('weekend and weekday dinners add up to one routine', () {
+    for (final day in [11, 12, 13, 14]) {
+      be(home, day, 17, 22);
+      eat(day, 20, 0, 60);
+    }
+
+    expect(routines(friday), hasLength(1));
+    expect(routines(saturday), hasLength(1));
+  });
+
+  test('the place is the one at the lead the user chose', () {
+    for (final day in [14, 15, 16]) {
+      be(home, day, 9, 11);
+      be(lectureHall, day, 12, 13);
+      eat(day, 12, 10, 60);
+    }
+
+    final early = routines(friday, ahead: const Duration(minutes: 70)).single;
+    final late = routines(friday, ahead: const Duration(minutes: 5)).single;
+
+    expect(early.place.isNear(home), isTrue);
+    expect(late.place.isNear(lectureHall), isTrue);
+  });
+
+  test('a dessert does not start a meal, an unknown place is left out', () {
+    for (final day in [14, 15, 16]) {
+      be(home, day, 17, 22);
+      eat(day, 20, 0, 60);
+      eat(day, 20, 40, 30);
+      eat(day, 11, 45, 70);
+    }
+
+    final found = routines(friday).single;
+
+    expect(found.minuteOfDay, 20 * 60);
+    expect(found.carbs, 60);
+  });
+}
