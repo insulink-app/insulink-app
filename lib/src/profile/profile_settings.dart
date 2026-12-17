@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/battery/profile_battery_state.dart';
@@ -184,9 +185,12 @@ class ProfileSettings {
         entry.key.toneStorageKey: entry.value.name,
       for (final setting in const [
         NotificationSetting.advisory,
+        PreBolusSettings.enabled,
         NotificationSetting.lockscreenGlucose,
       ])
         setting.storageKey: "${await setting.load()}",
+      for (final threshold in PreBolusSettings.thresholds)
+        threshold.storageKey: "${await threshold.load()}",
       HeartRateZones.elevatedKey: "${zones.elevated}",
       HeartRateZones.highKey: "${zones.high}",
       for (final key in const ["language", "theme"])

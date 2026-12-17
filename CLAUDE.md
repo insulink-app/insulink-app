@@ -708,6 +708,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/ACTIVITY_MODE.md` — the **activity mode**: endurance and strength move
   only the loop's target and basal anchor, never a ceiling; where the mode comes
   from (manual, routine, recording, the detection's ongoing segment).
+- `docs/PRE_BOLUS.md` — the **pre-bolus offer** before routine meals: meal
+  routines from time, weekday and place, the glucose limits on the offer, and
+  why the calculator has to take a given pre-bolus off the meal it was for.
 - `docs/SPLIT_BOLUS.md` — the **split bolus**: why the pod's own extended bolus
   is not used, the rest as boluses every 15 min from the pod chain, the send mark,
   the low guard, and how the planned rest and `split_of` reach insulin on board

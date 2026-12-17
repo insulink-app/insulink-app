@@ -51,6 +51,7 @@ import '../../pump/service/pod_monitor.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
+import '../../injection/pre_bolus/pre_bolus_check.dart';
 import '../../injection/active_insulin.dart';
 import '../../injection/carbs_on_board.dart';
 import '../../injection/background_estimate/background_estimate_job.dart';
@@ -90,6 +91,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   StuckValueAlarm? _stuckValue;
   BandBatteryWatch? _bandBattery;
   WeeklySummaryNotice? _weeklySummary;
+  PreBolusCheck? _preBolus;
   BackgroundSleepImport? _sleepImport;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
@@ -550,6 +552,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     unawaited(_estimateMealPhoto());
     unawaited(_watchBandBattery());
     unawaited(_announceWeek());
+    unawaited(_offerPreBolus());
     unawaited(_importSleep());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
@@ -578,6 +581,24 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
     final notice = _weeklySummary ??= WeeklySummaryNotice(notifications, store);
     await notice.tick(DateTime.now());
+  }
+
+  /// The pre-bolus ahead of a routine meal, and the warning when no meal
+  /// followed one (`docs/PRE_BOLUS.md`).
+  Future<void> _offerPreBolus() async {
+    final alarms = _alarms;
+    if (alarms == null) {
+      return;
+    }
+    final check = _preBolus ??= PreBolusCheck(
+      alarms,
+      readGlucose: _readLoopGlucose,
+    );
+    try {
+      await check.tick(DateTime.now());
+    } catch (error) {
+      _log('pre-bolus check failed: $error');
+    }
   }
 
   /// Last night from Health Connect while the app is closed, plus the morning
