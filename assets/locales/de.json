@@ -1496,7 +1496,8 @@
       "activity_mode": "sport sportmodus training ausdauer kraft kraftsport laufen radfahren gehen routine workout basal zielwert",
       "appearance": "sprache deutsch englisch flagge design darstellung hell dunkel farbe modus erscheinungsbild",
       "night": "nacht nachtmodus schlaf puls armband vibration partner",
-      "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung"
+      "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung",
+      "pre_bolus": "vorbolus muster mustererkennung essen mahlzeit gewohnheit ort standort vorlauf erinnern verschieben spritz ess abstand"
     },
     "prediction": {
       "_": "Vorhersage",
@@ -1756,7 +1757,8 @@
       "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
     },
     "pre_bolus": {
-      "description": "Vorbolus vor gewohnten Mahlzeiten vorschlagen",
+      "_": "Essensmuster und Vorbolus",
+      "description": "Essensmuster erkennen und Vorbolus vorschlagen",
       "lead": {
         "_": "Vorlauf vor dem Essen",
         "value": "# min vorher"
@@ -1772,7 +1774,8 @@
       "snooze": {
         "_": "Später erinnern nach",
         "value": "# min"
-      }
+      },
+      "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür."
     }
   },
   "injection": {

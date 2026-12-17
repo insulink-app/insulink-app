@@ -4,6 +4,7 @@ import 'package:insulink/src/activity_mode/activity_mode_section.dart';
 import 'package:insulink/src/glucose_share/glucose_share_section.dart';
 import 'package:insulink/src/google_health/heart_rate_zones_editor.dart';
 import 'package:insulink/src/google_health/profile_sleep_targets_editor.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_section.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_goals_editor.dart';
 import 'package:insulink/src/profile/backup/profile_backup_export.dart';
 import 'package:insulink/src/profile/basal/profile_basal_selection.dart';
@@ -61,6 +62,7 @@ class ProfileTopicCatalog {
   /// The explanation of each page that has one, opened from the ⓘ in its app
   /// bar ([ProfileTopicPage.infoKey]).
   static const _infoKeys = {
+    'profile.pre_bolus': 'profile.pre_bolus.info',
     'profile.loop': 'profile.loop.description',
     'profile.suggestions': 'profile.suggestions.description',
     'profile.activity_mode': 'profile.activity_mode.description',
@@ -90,6 +92,12 @@ class ProfileTopicCatalog {
       children: () => const [
         ProfileBolusSelection(),
       ],
+    ),
+    (
+      titleKey: 'profile.pre_bolus',
+      icon: PhosphorIconsBold.forkKnife,
+      searchKey: 'profile.search.pre_bolus',
+      children: () => const [PreBolusSection()],
     ),
     (
       titleKey: 'profile.basal',

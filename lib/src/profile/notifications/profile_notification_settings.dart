@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_day_picker.dart';
 import 'package:insulink/src/base/info_button.dart';
 import 'package:insulink/src/google_health/band/band_vibration_settings.dart';
@@ -33,11 +32,6 @@ class ProfileNotificationSettings extends StatelessWidget {
         _NotificationGroup('profile.notification_group.glucose', [
           ProfileConnectionToggle(),
           NotificationToggle(NotificationSetting.advisory),
-          NotificationToggle(PreBolusSettings.enabled),
-          NotificationThresholdCard(PreBolusSettings.leadMinutes),
-          NotificationThresholdCard(PreBolusSettings.sharePercent),
-          NotificationThresholdCard(PreBolusSettings.snoozeMinutes),
-          NotificationThresholdCard(PreBolusSettings.windowWeeks),
         ]),
         _NotificationGroup('profile.notification_group.sensor', [
           NotificationToggle(NotificationSetting.expiry),

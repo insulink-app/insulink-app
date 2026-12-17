@@ -1496,7 +1496,8 @@
       "activity_mode": "sport activity mode training endurance strength weights running cycling walking routine workout basal target",
       "appearance": "language german english flag theme appearance light dark color mode display",
       "night": "night night mode sleep pulse band vibration partner",
-      "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend"
+      "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend",
+      "pre_bolus": "pre-bolus prebolus pattern recognition meal routine habit place location lead remind snooze"
     },
     "prediction": {
       "_": "Prediction",
@@ -1756,7 +1757,8 @@
       "description": "Report last night's sleep once it has arrived"
     },
     "pre_bolus": {
-      "description": "Offer a pre-bolus before routine meals",
+      "_": "Meal patterns and pre-bolus",
+      "description": "Recognise meal patterns and offer a pre-bolus",
       "lead": {
         "_": "Lead before the meal",
         "value": "# min before"
@@ -1772,7 +1774,8 @@
       "snooze": {
         "_": "Remind again after",
         "value": "# min"
-      }
+      },
+      "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them."
     }
   },
   "injection": {
