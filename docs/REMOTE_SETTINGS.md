@@ -23,7 +23,7 @@ the one in use; it is held under `settings.pending_remote` instead:
 | Bolus and basal | correction and carb factor (the single values and the hourly schedules), maximum bolus, insulin duration, basal profiles |
 | Target range | `glucose_target_low`, `glucose_target_high` (the automation aims at their middle) |
 | Automation | the three `LoopSettings` limits, the activity-mode settings, `loop_mode_backup` |
-| Alarms | the glucose alarm thresholds, `notifications`, `alarm_sound`, `connection_lost_alert`, silent mode, battery saver |
+| Alarms | the glucose alarm thresholds, `notifications`, `alarm_sound`, `connection_lost_alert`, silent mode, night mode and its pulse limit, battery saver |
 | Fingerprint prompts | every `guard_*` switch |
 
 `RemoteSettingsCard` (top of the overview) names the groups and asks. Taking

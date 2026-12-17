@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
+import 'package:insulink/src/profile/night/night_mode.dart';
 import 'package:insulink/src/profile/profile_settings.dart';
 import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
 import 'package:insulink/src/pump/loop/loop_limits.dart';
@@ -91,5 +92,27 @@ void main() {
     expect(bolus.maxBolus, ProfileBolusState.maxMaxBolus);
     expect(limits.maxIobUnits, 15);
     expect(limits.maxUnitsPerHour, 10);
+  });
+
+  test('night mode is in the account and waits to be confirmed', () async {
+    final pushed = await ProfileSettings.collect();
+    for (final key in const [
+      'night_mode',
+      'night_mode_pulse',
+      'band_battery_low_alert',
+      'analysis_hide_night_compression',
+    ]) {
+      expect(pushed, contains(key));
+    }
+    expect(pushed.containsKey('night_mode_detected'), isFalse);
+
+    await ProfileSettings().adopt({
+      'night_mode': 'auto',
+      'band_battery_low_alert': 'false',
+    });
+    expect(storage.containsKey('night_mode'), isFalse);
+    expect(storage['band_battery_low_alert'], 'false');
+    await const RemoteSettingsReview().apply();
+    expect(await const NightMode().loadChoice(), NightModeChoice.auto);
   });
 }
