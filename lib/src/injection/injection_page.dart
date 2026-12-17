@@ -34,8 +34,8 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
 import 'package:insulink/src/injection/meal_memory/meal_memory_note.dart';
-import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
+import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/sport/sport_format.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
@@ -97,8 +97,12 @@ class _InjectionPageState extends State<InjectionPage> {
   /// suggestion; [_settingBolus] guards our own programmatic writes.
   bool _bolusEdited = false;
 
-  /// Whether and how the dose is spread out; only offered with a pod.
-  SplitBolusChoice _split = const SplitBolusChoice();
+  /// How the user set the split themselves, which then stands for this bolus;
+  /// null while they have not touched it. Only offered with a pod.
+  SplitBolusChoice? _ownSplit;
+
+  /// Null until read from the settings; nothing is suggested before that.
+  SplitSuggestion? _splitSuggestion;
   bool _settingBolus = false;
 
   /// The cut after a long endurance bout, read once when the sheet opens.
@@ -127,6 +131,14 @@ class _InjectionPageState extends State<InjectionPage> {
     _refreshPumpInsulin();
     _loadRecoveryBolus();
     _loadPreBolus();
+    _loadSplitSuggestion();
+  }
+
+  Future<void> _loadSplitSuggestion() async {
+    final suggestion = await SplitSuggestion.load();
+    if (mounted) {
+      setState(() => _splitSuggestion = suggestion);
+    }
   }
 
   /// Reads the pre-bolus waiting for this meal, which the service isolate
@@ -352,9 +364,14 @@ class _InjectionPageState extends State<InjectionPage> {
   /// Logs the confirmed meal, hands a pump dose to the dispatcher and closes.
   /// A handed over dose is not delivered yet: the dispatcher carries it from
   /// here and writes the insulin onto this exact meal once the pod names it.
+  ///
+  /// Dose and split are taken before anything is awaited: logging the meal
+  /// recomputes the page, and an automatic split that went away with it would
+  /// send the whole dose at once.
   Future<void> _confirmed(BolusDeliveryResult outcome) async {
     final bolus = _bolus;
     final glucose = _glucose;
+    final split = _effectiveSplit;
     if (bolus == null || glucose == null) {
       return;
     }
@@ -369,7 +386,7 @@ class _InjectionPageState extends State<InjectionPage> {
     await _claimPreBolus(preBolus, meal);
     final eatTimer = preBolus.entry == null ? _eatTimerFor(meal) : null;
     if (outcome.isPending && mounted) {
-      await _handOver(bolus, meal, eatTimer);
+      await _handOver(bolus, split, meal, eatTimer);
     } else if (outcome.recordedUnits > 0) {
       await eatTimer?.begin();
     }
@@ -419,6 +436,28 @@ class _InjectionPageState extends State<InjectionPage> {
   bool _pumpBusy(bool usesPump) =>
       usesPump && context.watch<BolusDispatcher>().isSending;
 
+  /// Whether a split is suggested for the meal and dose on the page.
+  bool get _splitSuits =>
+      (_bolus ?? 0) > 0 &&
+      (_splitSuggestion?.suits(carbs: _carbs, fat: _draftMeal.fat ?? 0) ??
+          false);
+
+  /// Whether the split is on because of the meal and not by the user. Follows
+  /// the meal, so it is off again when the carbs fall below the limit.
+  bool get _splitAutomatic =>
+      _ownSplit == null && _splitSuits && _splitSuggestion!.switchesOn;
+
+  SplitBolusChoice get _split =>
+      _ownSplit ??
+      (_splitAutomatic ? _splitSuggestion!.split : const SplitBolusChoice());
+
+  String? get _splitHintKey {
+    if (_splitAutomatic) {
+      return 'injection.split.slow_meal_automatic';
+    }
+    return _splitSuits && !_split.enabled ? 'injection.split.slow_meal' : null;
+  }
+
   /// The split as it will be carried out: off whenever the controls are not
   /// on screen, so a switch flipped before a plan appeared (or before the
   /// service went away) cannot start one over it.
@@ -447,13 +486,13 @@ class _InjectionPageState extends State<InjectionPage> {
   /// starts no [eatTimer].
   Future<void> _handOver(
     double bolus,
+    SplitBolusChoice split,
     Meal meal,
     EatTimerStart? eatTimer,
   ) async {
     final dispatcher = context.read<BolusDispatcher>();
     final delivery = _delivery;
     final deliveredLastHour = _deliveredLastHour;
-    final split = _effectiveSplit;
     final plan = split.plan(bolus, from: DateTime.now(), mealKey: meal.logKey);
     if (plan != null) {
       await delivery.controller.store.saveSplitBolus(plan);
@@ -677,8 +716,8 @@ class _InjectionPageState extends State<InjectionPage> {
             available: _serviceRunning,
             choice: _split,
             bolus: _bolus ?? 0,
-            slowMeal: SlowMeal(carbs: _carbs, fat: _draftMeal.fat ?? 0).isSlow,
-            onChanged: (choice) => setState(() => _split = choice),
+            hintKey: _splitHintKey,
+            onChanged: (choice) => setState(() => _ownSplit = choice),
           ),
         if (_recoveryBolus.applies)
           _bolusNote(

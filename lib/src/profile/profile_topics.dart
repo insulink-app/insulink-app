@@ -6,6 +6,7 @@ import 'package:insulink/src/google_health/heart_rate_zones_editor.dart';
 import 'package:insulink/src/google_health/profile_sleep_targets_editor.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_section.dart';
+import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_goals_editor.dart';
 import 'package:insulink/src/place/places_section.dart';
 import 'package:insulink/src/profile/backup/profile_backup_export.dart';
@@ -67,6 +68,7 @@ class ProfileTopicCatalog {
   static const _infoKeys = {
     'profile.pre_bolus': 'profile.pre_bolus.info',
     'profile.eat_timer': 'profile.eat_timer.info',
+    'profile.split_suggestion': 'profile.split_suggestion.info',
     'profile.places': 'profile.places.info',
     'profile.loop': 'profile.loop.description',
     'profile.suggestions': 'profile.suggestions.description',
@@ -94,9 +96,7 @@ class ProfileTopicCatalog {
       titleKey: 'profile.bolus',
       icon: PhosphorIconsBold.pill,
       searchKey: 'profile.search.bolus',
-      children: () => const [
-        ProfileBolusSelection(),
-      ],
+      children: () => const [ProfileBolusSelection()],
     ),
     (
       titleKey: 'profile.pre_bolus',
@@ -115,12 +115,25 @@ class ProfileTopicCatalog {
       ],
     ),
     (
+      titleKey: 'profile.split_suggestion',
+      icon: PhosphorIconsBold.arrowsSplit,
+      searchKey: 'profile.search.split_suggestion',
+      children: () => [
+        for (final setting in SplitSuggestion.switches) ...[
+          NotificationToggle(setting),
+          const SizedBox(height: 10),
+        ],
+        for (final threshold in SplitSuggestion.thresholds) ...[
+          NotificationThresholdCard(threshold),
+          const SizedBox(height: 10),
+        ],
+      ],
+    ),
+    (
       titleKey: 'profile.basal',
       icon: PhosphorIconsBold.chartLine,
       searchKey: 'profile.search.basal',
-      children: () => const [
-        ProfileBasalSelection(),
-      ],
+      children: () => const [ProfileBasalSelection()],
     ),
     (
       titleKey: 'profile.suggestions',

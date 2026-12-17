@@ -8,9 +8,13 @@ For drinks and meals that are absorbed slowly, the bolus calculator offers
 spread over 30 to 120 minutes. Only with a pod paired and only while the
 background service runs, because the service gives the later parts.
 
-From 90 g carbs or 30 g fat (`SlowMeal`, the limits the eat timer uses too) a
-note under the switch points the split out. It never turns the split on or picks
-its shares. Fat is only known for a photographed meal or picked products; with
+For a large or fatty meal a note under the switch points the split out
+(`SplitSuggestion`, settings topic "Split-Vorschlag"). The limits start at 90 g
+carbs and 30 g fat, what the eat timer uses, but changing them leaves the eat
+timer alone. With the automatic switch, off by default, the calculator also sets
+the split, with the share and duration from the settings, and the note says so.
+It follows the meal, so it is off again when the carbs fall below the limit.
+Once the user touches the controls, their choice stands for that bolus. Fat is only known for a photographed meal or picked products; with
 typed carbs alone the carbs decide.
 
 ## Why not the pod's own extended bolus
