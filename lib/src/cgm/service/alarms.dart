@@ -33,6 +33,7 @@ import '../cgm_store.dart';
 import '../glucose_prediction.dart';
 import 'advisory_action.dart';
 import '../../injection/pre_bolus/pre_bolus_planner.dart';
+import '../../injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/base/release_log_gate.dart';
 
 /// Notification-action ids for the "training detected" confirm prompt.
@@ -83,7 +84,8 @@ void serviceNotificationAction(NotificationResponse response) {
   if (actionId == advisoryCarbsAction ||
       actionId == advisoryBolusAction ||
       actionId == mealBolusAction ||
-      actionId == preBolusAction) {
+      actionId == preBolusAction ||
+      actionId == preBolusSnoozeAction) {
     _advisoryNotificationAction(actionId!, response.payload);
     return;
   }
@@ -104,7 +106,8 @@ void serviceNotificationAction(NotificationResponse response) {
 /// payload is "amount\nglucoseMgdl\nwritableFilePath\nofferedAtMs" (see
 /// `G7AlarmManager._actionPayload`). The offer time is recorded rather than the
 /// tap time: the dose was sized when the notification was composed, and that is
-/// what [AdvisoryRequest.validFor] has to measure.
+/// what [AdvisoryRequest.validFor] has to measure. Putting a pre-bolus off doses
+/// nothing and counts from the tap, so that one records the tap.
 void _advisoryNotificationAction(String actionId, String? payload) {
   final parts = (payload ?? '').split('\n');
   if (parts.length < 3) {
@@ -120,12 +123,15 @@ void _advisoryNotificationAction(String actionId, String? payload) {
       advisoryBolusAction => 'bolus',
       mealBolusAction => mealBolusAction,
       preBolusAction => preBolusAction,
+      preBolusSnoozeAction => preBolusSnoozeAction,
       _ => 'carbs',
     },
     amount,
     glucoseMgdl,
     filePath: parts[2],
-    offeredAtMs: parts.length > 3 ? int.tryParse(parts[3]) : null,
+    offeredAtMs: parts.length > 3 && actionId != preBolusSnoozeAction
+        ? int.tryParse(parts[3])
+        : null,
   );
 }
 
@@ -917,8 +923,8 @@ class G7AlarmManager {
     return true;
   }
 
-  /// Offer a pre-bolus ahead of a routine meal, with the button that delivers
-  /// it. The body names the routine and the reading the dose was sized for,
+  /// Offer a pre-bolus ahead of a routine meal, with a button that delivers it
+  /// and one that puts it off. The body names the routine and the reading the dose was sized for,
   /// because the button acts on both unseen. Returns false while silent mode
   /// holds notifications back, so the offer is not counted as made.
   Future<bool> notifyPreBolusOffer(PreBolusOffer offer) async {
@@ -939,6 +945,7 @@ class G7AlarmManager {
       notificationDetails: NotificationDetails(
         android: await _warningChannel(
           action: action,
+          second: await _snoozeAction(),
           clearAfter: AdvisoryRequest.validFor,
         ),
       ),
@@ -946,6 +953,16 @@ class G7AlarmManager {
     );
     return true;
   }
+
+  Future<AndroidNotificationAction> _snoozeAction() async =>
+      AndroidNotificationAction(
+        preBolusSnoozeAction,
+        await _strings.format(
+          'alarm.pre_bolus.snooze_action',
+          await PreBolusSettings.snoozeMinutes.load(),
+        ),
+        cancelNotification: true,
+      );
 
   Future<String> _preBolusBody(PreBolusOffer offer) async {
     final unit = (await ProfileGlucoseState.loadThresholds()).unit;
@@ -1319,6 +1336,7 @@ class G7AlarmManager {
   /// creation time, so the same id could never be switched back and forth.
   Future<AndroidNotificationDetails> _warningChannel({
     AndroidNotificationAction? action,
+    AndroidNotificationAction? second,
     Duration? clearAfter,
   }) async {
     final quiet = (await ProfileSilentState.load()).mutesSound;
@@ -1333,7 +1351,7 @@ class G7AlarmManager {
       vibrationPattern: Int64List.fromList(_vibrationPattern),
       enableVibration: true,
       timeoutAfter: clearAfter?.inMilliseconds,
-      actions: action == null ? null : [action],
+      actions: action == null ? null : [action, ?second],
     );
   }
 

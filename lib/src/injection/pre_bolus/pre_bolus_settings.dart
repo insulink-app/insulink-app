@@ -39,6 +39,17 @@ class PreBolusSettings {
     step: 10,
   );
 
+  /// How much later an offer put off from its notification comes back.
+  static const snoozeMinutes = NotificationThreshold(
+    storageKey: 'pre_bolus_snooze_minutes',
+    labelKey: 'profile.pre_bolus.snooze',
+    valueKey: 'profile.pre_bolus.snooze.value',
+    defaultValue: 15,
+    min: 5,
+    max: 60,
+    step: 5,
+  );
+
   /// How many weeks back routines are looked for. Places the user is at most
   /// days use less of it (`PlaceRoutines`).
   static const windowWeeks = NotificationThreshold(
@@ -53,5 +64,10 @@ class PreBolusSettings {
   /// What [windowWeeks] can reach at most, and so how long history is kept.
   static const Duration longestWindow = Duration(days: 26 * 7 + 1);
 
-  static const thresholds = [leadMinutes, sharePercent, windowWeeks];
+  static const thresholds = [
+    leadMinutes,
+    sharePercent,
+    snoozeMinutes,
+    windowWeeks,
+  ];
 }

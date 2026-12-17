@@ -14,13 +14,13 @@ import 'meal_routine.dart';
 import 'open_pre_bolus.dart';
 import 'pre_bolus_planner.dart';
 import 'pre_bolus_settings.dart';
+import 'pre_bolus_snooze.dart';
 import 'routine_source.dart';
 
 /// The pre-bolus offer and its "no meal yet" warning, on the service's
 /// watchdog tick (`docs/PRE_BOLUS.md`). Offers only once the user turned it on
 /// ([PreBolusSettings.enabled]); the warning follows any pre-bolus already
 /// given, also after it was turned off.
-
 class PreBolusCheck {
   PreBolusCheck(this._alarms, {required this.readGlucose});
 
@@ -66,6 +66,9 @@ class PreBolusCheck {
       return;
     }
     final planner = await _planner();
+    if (await _handleSnooze(planner, meals, now)) {
+      return;
+    }
     final routines = await _source.routines(
       meals,
       lead: planner.lead,
@@ -82,6 +85,29 @@ class PreBolusCheck {
     if (routine != null) {
       await _offer(planner, routine, meals, now);
     }
+  }
+
+  /// Brings an offer back that was put off, once its time has come. Where the
+  /// user is does not matter then: they said themselves that the meal is still
+  /// coming. Returns whether one is pending, so no other offer goes up beside it.
+  Future<bool> _handleSnooze(
+    PreBolusPlanner planner,
+    List<Meal> meals,
+    DateTime now,
+  ) async {
+    const store = PreBolusSnoozeStore();
+    final snooze = await store.load();
+    if (snooze?.dueAt == null) {
+      return false;
+    }
+    if (snooze!.isOver(now) || EatingLog.of(meals).ateBefore(now)) {
+      await store.clear();
+      return false;
+    }
+    if (snooze.isDue(now)) {
+      await _offer(planner, snooze.routine, meals, now);
+    }
+    return true;
   }
 
   Future<void> _offer(
@@ -106,6 +132,7 @@ class PreBolusCheck {
     );
     if (offer != null && await _alarms.notifyPreBolusOffer(offer)) {
       await const _LastOffer().mark(now);
+      await const PreBolusSnoozeStore().save(PreBolusSnooze(routine: routine));
     }
   }
 

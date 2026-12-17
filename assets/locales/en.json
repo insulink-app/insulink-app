@@ -1768,6 +1768,10 @@
       "window": {
         "_": "Period to look for patterns",
         "value": "# weeks"
+      },
+      "snooze": {
+        "_": "Remind again after",
+        "value": "# min"
       }
     }
   },
@@ -2017,7 +2021,8 @@
       "done": "# U pre-bolus delivered. Log your meal, the calculator takes it off.",
       "unmatched_title": "Pre-bolus without a meal",
       "unmatched_body": "# U pre-bolus is acting, but no meal is logged yet. Eat now or keep an eye on your glucose.",
-      "handled": "You logged a meal since the offer. No pre-bolus was delivered."
+      "handled": "You logged a meal since the offer. No pre-bolus was delivered.",
+      "snooze_action": "In # min"
     }
   },
   "hba1c": {

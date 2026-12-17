@@ -12,6 +12,9 @@ const String mealBolusAction = 'meal_bolus';
 /// (`docs/PRE_BOLUS.md`).
 const String preBolusAction = 'pre_bolus';
 
+/// Notification-action id for the button that puts that offer off.
+const String preBolusSnoozeAction = 'pre_bolus_snooze';
+
 /// A countermeasure the user accepted from a pre-warning notification, buffered
 /// until the service isolate can carry it out.
 class AdvisoryRequest {
@@ -22,6 +25,7 @@ class AdvisoryRequest {
     required this.at,
     this.isMealBolus = false,
     this.isPreBolus = false,
+    this.isSnooze = false,
   });
 
   /// Insulin units when [isBolus], otherwise grams of fast carbohydrate. Already
@@ -37,6 +41,10 @@ class AdvisoryRequest {
   /// A [isBolus] given ahead of a routine meal: logged carb-free and kept as
   /// credit for that meal ([OpenPreBolus]).
   final bool isPreBolus;
+
+  /// The pre-bolus offer put off instead of taken. Gives nothing, and [at] is
+  /// the tap, which is what the new time counts from.
+  final bool isSnooze;
 
   /// The reading the suggestion was computed from, logged with the meal.
   final int glucoseMgdl;
@@ -83,6 +91,7 @@ class AdvisoryRequest {
       }.contains(parts[0]),
       isMealBolus: parts[0] == mealBolusAction,
       isPreBolus: parts[0] == preBolusAction,
+      isSnooze: parts[0] == preBolusSnoozeAction,
       amount: amount,
       glucoseMgdl: glucoseMgdl,
       at: DateTime.fromMillisecondsSinceEpoch(millis),

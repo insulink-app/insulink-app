@@ -1768,6 +1768,10 @@
       "window": {
         "_": "Zeitraum für die Mustererkennung",
         "value": "# Wochen"
+      },
+      "snooze": {
+        "_": "Später erinnern nach",
+        "value": "# min"
       }
     }
   },
@@ -2017,7 +2021,8 @@
       "done": "# E Vorbolus abgegeben. Trag dein Essen ein, der Rechner zieht ihn ab.",
       "unmatched_title": "Vorbolus ohne Essen",
       "unmatched_body": "# E Vorbolus wirken, aber es ist noch kein Essen eingetragen. Iss jetzt oder behalte deinen Zucker im Blick.",
-      "handled": "Du hast seit dem Vorschlag schon gegessen. Es wurde kein Vorbolus abgegeben."
+      "handled": "Du hast seit dem Vorschlag schon gegessen. Es wurde kein Vorbolus abgegeben.",
+      "snooze_action": "In # min"
     }
   },
   "hba1c": {
