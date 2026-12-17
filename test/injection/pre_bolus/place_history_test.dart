@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
 import 'package:insulink/src/injection/pre_bolus/place_history.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/sport/training/cardio_models.dart';
 
 import '../../support/secure_storage_mock.dart';
@@ -51,12 +52,51 @@ void main() {
   });
 
   test('old stays are dropped', () {
-    final later = after(0).add(PlaceHistory.kept + const Duration(hours: 1));
+    final later = after(
+      0,
+    ).add(PreBolusSettings.longestWindow + const Duration(hours: 1));
 
     expect(
       historyOf([fix(0)]).extendedWith(const [], now: later).stays,
       isEmpty,
     );
+  });
+
+  test('an old way somewhere is thinned, the stays at its ends are not', () {
+    final history = historyOf([
+      for (var minute = 0; minute <= 40; minute++) fix(minute),
+      for (var step = 1; step <= 8; step++)
+        fix(40 + step, lat: 50.2 + step / 100),
+      for (var minute = 50; minute <= 90; minute++) fix(minute, lat: 50.3),
+    ]);
+    final old = history.extendedWith(
+      const [],
+      now: after(90).add(const Duration(days: 3)),
+    );
+
+    expect(history.stays, hasLength(10));
+    expect(old.stays, hasLength(2));
+    expect(old.placeAt(after(70))!.isNear(home), isFalse);
+  });
+
+  test('a night spans two days, passing by is no visit', () {
+    final night = PlaceHistory([
+      PlaceStay(
+        home,
+        DateTime(2026, 12, 16, 22).millisecondsSinceEpoch,
+        DateTime(2026, 12, 17, 7).millisecondsSinceEpoch,
+      ),
+      PlaceStay(
+        home,
+        DateTime(2026, 12, 18, 12).millisecondsSinceEpoch,
+        DateTime(2026, 12, 18, 12, 5).millisecondsSinceEpoch,
+      ),
+    ]);
+
+    expect(night.daysAt(home), [
+      DateTime(2026, 12, 16),
+      DateTime(2026, 12, 17),
+    ]);
   });
 
   test('survives storage, and garbage reads as empty', () async {

@@ -39,5 +39,19 @@ class PreBolusSettings {
     step: 10,
   );
 
-  static const thresholds = [leadMinutes, sharePercent];
+  /// How many weeks back routines are looked for. Places the user is at most
+  /// days use less of it (`PlaceRoutines`).
+  static const windowWeeks = NotificationThreshold(
+    storageKey: 'pre_bolus_window_weeks',
+    labelKey: 'profile.pre_bolus.window',
+    valueKey: 'profile.pre_bolus.window.value',
+    defaultValue: 12,
+    min: 1,
+    max: 26,
+  );
+
+  /// What [windowWeeks] can reach at most, and so how long history is kept.
+  static const Duration longestWindow = Duration(days: 26 * 7 + 1);
+
+  static const thresholds = [leadMinutes, sharePercent, windowWeeks];
 }

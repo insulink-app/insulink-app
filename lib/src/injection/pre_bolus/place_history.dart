@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../sport/training/cardio_models.dart';
 import 'meal_place.dart';
+import 'pre_bolus_settings.dart';
 
 /// A stretch of time around one place, from its first fix to its last.
 class PlaceStay {
@@ -28,26 +29,42 @@ class PlaceStay {
     return momentMs > toMs ? momentMs - toMs : 0;
   }
 
+  bool lasts(Duration span) => toMs - fromMs >= span.inMilliseconds;
+
   PlaceStay until(int endMs) => PlaceStay(place, fromMs, endMs);
 
-  List<num> toJson() => [place.latitude, place.longitude, fromMs, toMs];
+  /// Coordinates to five decimals, about a metre.
+  List<num> toJson() => [
+    _rounded(place.latitude),
+    _rounded(place.longitude),
+    fromMs,
+    toMs,
+  ];
+
+  double _rounded(double degrees) => double.parse(degrees.toStringAsFixed(5));
 }
 
-/// Where the user was over the past [kept], as stays in time order.
+/// Where the user was over the longest window routines can look back, as stays
+/// in time order.
 ///
 /// The background location log (`SportStore.loadLocationLog`) holds a fixed
-/// number of fixes, which a few active days use up. Folded into stays, two
-/// weeks take a fraction of that, so the routines can ask not only where the
-/// meals were but on which days the user was there and did NOT eat.
+/// number of fixes, which a few active days use up. Folded into stays, months
+/// take a fraction of that, so the routines can ask not only where the meals
+/// were but on which days the user was there and did NOT eat.
 class PlaceHistory {
   const PlaceHistory(this.stays);
 
   final List<PlaceStay> stays;
 
-  static const Duration kept = Duration(days: 15);
-
   /// A fix further than this from the asked moment says nothing about it.
   static const Duration tolerance = Duration(minutes: 15);
+
+  /// A stay this long is a visit, not passing by.
+  static const Duration visit = Duration(minutes: 30);
+
+  /// Past this age a way somewhere is thinned to one point per [_thinned].
+  static const Duration _detailed = Duration(days: 2);
+  static const Duration _thinned = Duration(minutes: 10);
 
   /// The place closest in time to [moment], or null when nothing is known
   /// within [tolerance] of it.
@@ -65,19 +82,56 @@ class PlaceHistory {
     return best.place;
   }
 
-  /// This history with the fixes of [log] it has not seen yet, and without
-  /// what is older than [kept] at [now].
+  /// The days the user spent a while at [place], oldest first.
+  List<DateTime> daysAt(MealPlace place) {
+    final days = <DateTime>{
+      for (final stay in stays)
+        if (stay.lasts(visit) && stay.place.isNear(place)) ..._daysOf(stay),
+    };
+    return days.toList()..sort();
+  }
+
+  /// Every day [stay] touches: a night at home belongs to both.
+  Iterable<DateTime> _daysOf(PlaceStay stay) sync* {
+    final end = DateTime.fromMillisecondsSinceEpoch(stay.toMs);
+    final start = DateTime.fromMillisecondsSinceEpoch(stay.fromMs);
+    var day = DateTime(start.year, start.month, start.day);
+    while (!day.isAfter(end)) {
+      yield day;
+      day = DateTime(day.year, day.month, day.day + 1);
+    }
+  }
+
+  /// This history with the fixes of [log] it has not seen yet, thinned, and
+  /// without what no window can reach at [now].
   PlaceHistory extendedWith(List<TrackPoint> log, {required DateTime now}) {
-    final oldest = now.subtract(kept).millisecondsSinceEpoch;
+    final oldest = now
+        .subtract(PreBolusSettings.longestWindow)
+        .millisecondsSinceEpoch;
     final extended = [...stays];
     final seenUntil = stays.lastOrNull?.toMs ?? 0;
     for (final fix in log.where((fix) => fix.tMs > seenUntil)) {
       _append(extended, fix);
     }
-    return PlaceHistory([
-      for (final stay in extended)
-        if (stay.toMs >= oldest) stay,
-    ]);
+    return PlaceHistory(
+      _thin(extended.where((stay) => stay.toMs >= oldest), now),
+    );
+  }
+
+  List<PlaceStay> _thin(Iterable<PlaceStay> extended, DateTime now) {
+    final detailedFrom = now.subtract(_detailed).millisecondsSinceEpoch;
+    final kept = <PlaceStay>[];
+    for (final stay in extended) {
+      final passing =
+          stay.toMs < detailedFrom &&
+          !stay.lasts(_thinned) &&
+          kept.isNotEmpty &&
+          kept.last.distanceMs(stay.fromMs) < _thinned.inMilliseconds;
+      if (!passing) {
+        kept.add(stay);
+      }
+    }
+    return kept;
   }
 
   /// A gap is bridged only as far as [placeAt] would reach from both sides.

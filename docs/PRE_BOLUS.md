@@ -6,17 +6,18 @@ days is predictable, so the app offers part of its bolus ahead of it. The offer
 is a notification with a button. Nothing is ever given without the tap.
 
 Off by default (Settings, Notifications, Glucose): it offers insulin, so it has
-to be chosen. Two numbers belong to the user (`PreBolusSettings`):
+to be chosen. Three numbers belong to the user (`PreBolusSettings`):
 
 | Setting | Key | Default | Range |
 |---|---|---|---|
 | Lead before the meal | `pre_bolus_lead_minutes` | 20 min | 5 to 45 |
 | Share of the usual meal | `pre_bolus_share_percent` | 50 % | 10 to 100 |
+| Period to look for patterns | `pre_bolus_window_weeks` | 12 weeks | 1 to 26 |
 
 ## What counts as a routine (`MealRoutineFinder`)
 
-Nothing is entered by hand. The finder reads the last 14 days fresh each time,
-so a new timetable replaces the old routines by itself.
+Nothing is entered by hand. The finder reads the history fresh once an hour
+(`RoutineSource`), so a new timetable replaces the old routines by itself.
 
 - A **meal start** is the first logged meal of at least 20 g after 90 min
   without one (`EatingLog`), so a dessert does not open a routine of its own.
@@ -36,12 +37,31 @@ would wake the user on a Saturday.
 The place is taken BEFORE the meal on purpose. For the canteen the offer has to
 find the user in the lecture hall, not at the canteen.
 
-### Places (`PlaceHistory`)
+### How far back (`PlaceRoutines`)
 
-The background location log keeps a fixed number of fixes, which lasts a few
-days. Once an hour it is folded into stays (place, from, to) kept for 15 days in
-secure storage, on this device only. A moment more than 15 min from any fix has
-no place and counts neither way.
+The window is what the user chose, but a place the user is at most days does not
+use all of it. There only the last 10 visits on days like today count, and never
+less than 14 days: at home that is about two weeks, while a friend's flat visited
+twice a month fills the window. Looking back the whole window everywhere was
+tried on real data and made the offers worse, because habits long over at home
+kept raising them.
+
+### What is kept for it
+
+Both logs on the device forget too early, so two histories carry on where they
+stop, in secure storage on this device only, for as long as the longest window:
+
+- `PlaceHistory`: the background location log folded into stays (place, from,
+  to). Ways older than two days are thinned to a point per 10 min. A moment more
+  than 15 min from any fix has no place and counts neither way. Half an hour at
+  a place makes a visit.
+- `EatingLog`: time and carbs of what fell out of the meal log's 200 entries. The
+  meal log wins for the time it covers. If the two do not meet, because the offer
+  was off for weeks, the older part is dropped: the gap would read as days
+  without eating.
+
+They fill from the day the offer is turned on, with what the logs still hold. A
+rarely visited place therefore needs three visits with a logged meal first.
 
 ## When the offer goes up (`PreBolusPlanner`, `PreBolusCheck`)
 

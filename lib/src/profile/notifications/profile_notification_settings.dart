@@ -36,6 +36,7 @@ class ProfileNotificationSettings extends StatelessWidget {
           NotificationToggle(PreBolusSettings.enabled),
           NotificationThresholdCard(PreBolusSettings.leadMinutes),
           NotificationThresholdCard(PreBolusSettings.sharePercent),
+          NotificationThresholdCard(PreBolusSettings.windowWeeks),
         ]),
         _NotificationGroup('profile.notification_group.sensor', [
           NotificationToggle(NotificationSetting.expiry),
