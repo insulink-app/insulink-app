@@ -5,8 +5,8 @@ carbs do. A meal the user eats at the same place at about the same time most
 days is predictable, so the app offers part of its bolus ahead of it. The offer
 is a notification with a button. Nothing is ever given without the tap.
 
-The settings have a page of their own (`PreBolusSection`, Settings, Meal patterns
-and pre-bolus). Its switch is off by default: it offers insulin, so it has to be
+The settings have a page of their own (`PreBolusSection`, Settings,
+Pre-bolus). Its switch is off by default: it offers insulin, so it has to be
 chosen. Off, no routine is looked for and nothing is collected for one; what was
 kept before stays on the device. Four numbers belong to the user (`PreBolusSettings`):
 

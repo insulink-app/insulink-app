@@ -1757,7 +1757,7 @@
       "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
     },
     "pre_bolus": {
-      "_": "Essensmuster und Vorbolus",
+      "_": "Vorbolus",
       "description": "Essensmuster erkennen und Vorbolus vorschlagen",
       "lead": {
         "_": "Vorlauf vor dem Essen",

@@ -1757,7 +1757,7 @@
       "description": "Report last night's sleep once it has arrived"
     },
     "pre_bolus": {
-      "_": "Meal patterns and pre-bolus",
+      "_": "Pre-bolus",
       "description": "Recognise meal patterns and offer a pre-bolus",
       "lead": {
         "_": "Lead before the meal",
