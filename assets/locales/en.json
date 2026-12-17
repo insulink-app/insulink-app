@@ -1764,6 +1764,10 @@
       "share": {
         "_": "Share of the usual meal",
         "value": "# %"
+      },
+      "window": {
+        "_": "Period to look for patterns",
+        "value": "# weeks"
       }
     }
   },

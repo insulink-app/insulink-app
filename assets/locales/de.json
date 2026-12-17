@@ -1764,6 +1764,10 @@
       "share": {
         "_": "Anteil der üblichen Mahlzeit",
         "value": "# %"
+      },
+      "window": {
+        "_": "Zeitraum für die Mustererkennung",
+        "value": "# Wochen"
       }
     }
   },

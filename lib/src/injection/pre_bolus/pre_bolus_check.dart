@@ -7,34 +7,30 @@ import '../../profile/bolus/profile_bolus_state.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/pod_store.dart';
-import '../../sport/sport_store.dart';
 import '../carbs_on_board.dart';
 import '../insulin_on_board.dart';
 import 'eating_log.dart';
 import 'meal_routine.dart';
 import 'open_pre_bolus.dart';
-import 'place_history.dart';
 import 'pre_bolus_planner.dart';
 import 'pre_bolus_settings.dart';
+import 'routine_source.dart';
 
 /// The pre-bolus offer and its "no meal yet" warning, on the service's
 /// watchdog tick (`docs/PRE_BOLUS.md`). Offers only once the user turned it on
 /// ([PreBolusSettings.enabled]); the warning follows any pre-bolus already
 /// given, also after it was turned off.
-///
-/// The location log is the expensive read, so it is only loaded when a
-/// routine's offer time has come, and once an hour to keep the place history.
+
 class PreBolusCheck {
   PreBolusCheck(this._alarms, {required this.readGlucose});
 
   final G7AlarmManager _alarms;
   final Future<LoopGlucose> Function() readGlucose;
+  final RoutineSource _source = RoutineSource();
 
   DateTime? _lastRun;
-  DateTime? _placesReadAt;
 
   static const Duration _cadence = Duration(minutes: 1);
-  static const Duration _placeRefresh = Duration(hours: 1);
 
   Future<void> tick(DateTime now) async {
     if (_lastRun != null && now.difference(_lastRun!) < _cadence) {
@@ -70,19 +66,19 @@ class PreBolusCheck {
       return;
     }
     final planner = await _planner();
-    final routines = MealRoutineFinder(
-      places: await _places(now),
+    final routines = await _source.routines(
+      meals,
       lead: planner.lead,
+      window: Duration(days: 7 * await PreBolusSettings.windowWeeks.load()),
       now: now,
-    ).find(meals);
+    );
     final timely = planner.timely(routines, now);
     if (timely.isEmpty ||
-        EatingLog(meals).ateBefore(now) ||
+        EatingLog.of(meals).ateBefore(now) ||
         await const _LastOffer().isRecent(now)) {
       return;
     }
-    final here = (await _readPlaces(now)).placeAt(now);
-    final routine = planner.dueAt(timely, here);
+    final routine = planner.dueAt(timely, await _source.placeNow(now));
     if (routine != null) {
       await _offer(planner, routine, meals, now);
     }
@@ -123,24 +119,6 @@ class PreBolusCheck {
       lead: Duration(minutes: await PreBolusSettings.leadMinutes.load()),
       sharePercent: await PreBolusSettings.sharePercent.load(),
     );
-  }
-
-  /// The place history, brought up to date once an hour.
-  Future<PlaceHistory> _places(DateTime now) async {
-    final readAt = _placesReadAt;
-    if (readAt != null && now.difference(readAt) < _placeRefresh) {
-      return const PlaceHistoryStore().load();
-    }
-    return _readPlaces(now);
-  }
-
-  Future<PlaceHistory> _readPlaces(DateTime now) async {
-    const store = PlaceHistoryStore();
-    final log = await const SportStore().loadLocationLog();
-    final history = (await store.load()).extendedWith(log, now: now);
-    await store.save(history);
-    _placesReadAt = now;
-    return history;
   }
 }
 
