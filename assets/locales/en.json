@@ -552,6 +552,7 @@
       "_": "Pod from your account",
       "remaining": "# left",
       "use": "Adopt",
+      "settings_first": "First confirm the settings from your account on the overview. Otherwise the pod would not get your basal profile.",
       "discard": "It is gone",
       "discard_title": "Stop offering this pod?",
       "discard_body": "Say this only for a pod that is no longer on your body. It stays in your pump history, but it will not be offered again, so a pod you are still wearing could not be taken over here afterwards.",

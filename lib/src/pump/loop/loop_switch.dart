@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/profile_settings.dart';
+import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
 import 'package:insulink/src/pump/loop/loop_mode_backup.dart';
 import 'package:insulink/src/pump/loop/loop_limits.dart';
 import 'package:insulink/src/pump/pod_basal_adapter.dart';
@@ -78,8 +79,14 @@ class LoopSwitch {
   /// Engaging goes through [setMode], so every [blockedReason] check still
   /// applies. No second biometric: the user confirmed the automation when they
   /// first engaged it, and asked for it to come back on by itself.
+  ///
+  /// Nothing happens while account settings wait for confirmation: after a
+  /// reinstall the user's basal profile and factors are among them.
   Future<void> resumeAfterRestore() async {
     if (controller.statusAge == null || controller.isSuspended) {
+      return;
+    }
+    if (await const RemoteSettingsReview().isHolding()) {
       return;
     }
     await _establishSchedule();
@@ -103,9 +110,14 @@ class LoopSwitch {
   /// temporary rate first still applies, which is what a pod left mid-cycle by a
   /// previous install needs.
   ///
+  /// Only a profile the user saved is sent, never the built-in default.
+  ///
   /// Best effort: a failure leaves the rates unset, and [blockedReason] then says
   /// so rather than engaging on a schedule nobody established.
   Future<void> _establishSchedule() async {
+    if (!await ProfileBasalState.isStored()) {
+      return;
+    }
     final profile = PodBasalAdapter((await ProfileBasalState.load()).active);
     if (!profile.isProgrammable) {
       return;

@@ -93,6 +93,8 @@ class RemoteSettingsReview {
     return (jsonDecode(stored) as Map<String, dynamic>).cast<String, String>();
   }
 
+  Future<bool> isHolding() async => (await pending()).isNotEmpty;
+
   /// The groups the held changes touch, in a fixed order.
   Future<List<RemoteSettingsGroup>> groups() async {
     final touched = (await pending()).keys.map((key) => _groups[key]).toSet();

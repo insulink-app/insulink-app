@@ -150,6 +150,13 @@ class ProfileBasalState extends ChangeNotifier {
   static ProfileBasalState _fresh() =>
       ProfileBasalState([BasalProfile.initial('Standard')], 0);
 
+  /// Whether a profile was ever saved on this phone. Without one [load] answers
+  /// the built-in default, which is nobody's dose.
+  static Future<bool> isStored() async {
+    final all = await _storage.readAll();
+    return (all[_key] ?? all[_legacyKey] ?? '').isNotEmpty;
+  }
+
   /// The persisted JSON blob (for backend settings sync).
   static Future<String> loadRaw() async {
     final raw = await _storage.read(key: _key);

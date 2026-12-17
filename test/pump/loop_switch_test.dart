@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/profile/basal/profile_basal_state.dart';
+import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
 import 'package:insulink/src/pump/loop/loop_limits.dart';
 import 'package:insulink/src/pump/loop/loop_mode_backup.dart';
 import 'package:insulink/src/pump/loop/loop_switch.dart';
@@ -176,6 +178,7 @@ void main() {
   /// the automation comes back only if it was on when the pod was left.
   group('a pod adopted from the account', () {
     setUp(() async {
+      platform['basal_profiles'] = await ProfileBasalState.loadRaw();
       backing.remove('pod.basal_rates');
       await store.reload();
     });
@@ -194,6 +197,27 @@ void main() {
 
       expect(controller.schedulesSent, 1);
       expect(store.loopMode, PodLoopMode.off);
+    });
+
+    /// After a reinstall the user's profile waits for confirmation, and the
+    /// default in its place would be a dose nobody chose.
+    test('never gets a profile the user did not save or confirm', () async {
+      platform[LoopModeBackup.key] = PodLoopMode.engaged.name;
+      final saved = platform.remove('basal_profiles')!;
+      await LoopSwitch(controller).resumeAfterRestore();
+      expect(controller.schedulesSent, 0);
+      expect(store.loopMode, PodLoopMode.off);
+
+      platform['basal_profiles'] = saved;
+      await const RemoteSettingsReview().hold({'bolus_max': '10'});
+      await LoopSwitch(controller).resumeAfterRestore();
+      expect(controller.schedulesSent, 0);
+      expect(store.loopMode, PodLoopMode.off);
+
+      await const RemoteSettingsReview().apply();
+      await LoopSwitch(controller).resumeAfterRestore();
+      expect(controller.schedulesSent, 1);
+      expect(store.loopMode, PodLoopMode.engaged);
     });
 
     /// Programming a schedule IS resuming; a pause the user chose stays.

@@ -3,6 +3,7 @@ import 'package:insulink/src/alert/alert.dart';
 import 'package:insulink/src/base/restore_offer_card.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
+import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
 import 'package:insulink/src/pump/loop/loop_switch.dart';
 import 'package:insulink/src/pump/pod_backup_restore.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
@@ -34,6 +35,7 @@ class _PodRestoreCardState extends State<PodRestoreCard> {
   PodRestore? _offer;
   bool _adopting = false;
   bool _discarding = false;
+  bool _settingsHeld = false;
 
   @override
   void initState() {
@@ -53,19 +55,34 @@ class _PodRestoreCardState extends State<PodRestoreCard> {
 
   /// Adopts the pod, then sends it the current schedule and re-engages the
   /// automation if it was on ([LoopSwitch.resumeAfterRestore]).
+  ///
+  /// Refused while account settings wait for confirmation, because the schedule
+  /// is one of them: the pod would get the default profile instead.
   Future<void> _use() async {
     final offer = _offer;
     if (offer == null || _adopting) {
       return;
     }
-    setState(() => _adopting = true);
     final controller = context.read<PodController>();
+    setState(() => _adopting = true);
+    final held = await const RemoteSettingsReview().isHolding();
+    if (!mounted) {
+      return;
+    }
+    if (held) {
+      setState(() {
+        _adopting = false;
+        _settingsHeld = true;
+      });
+      return;
+    }
     await PodBackupRestore(controller.store).restoreFromBackend(offer);
     await controller.adoptRestoredPod();
     await LoopSwitch(controller).resumeAfterRestore();
     if (mounted) {
       setState(() {
         _adopting = false;
+        _settingsHeld = false;
         _offer = null;
       });
     }
@@ -138,6 +155,7 @@ class _PodRestoreCardState extends State<PodRestoreCard> {
       detail:
           '${Locales.string(context, 'pump.type.dash')} · '
           '${_remaining(context, offer)}',
+      hintKey: _settingsHeld ? 'pump.restore.settings_first' : null,
       secondaryLabelKey: 'pump.restore.discard',
       onSecondary: idle ? _confirmDiscard : null,
       primaryLabelKey: 'pump.restore.use',
