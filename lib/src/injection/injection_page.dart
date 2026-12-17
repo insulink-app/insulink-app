@@ -33,6 +33,7 @@ import 'package:provider/provider.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
+import 'package:insulink/src/injection/meal_memory/meal_memory_note.dart';
 import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/sport/sport_format.dart';
@@ -544,7 +545,7 @@ class _InjectionPageState extends State<InjectionPage> {
   /// The meal group: carbs typed by hand or estimated from a photo, plus any
   /// products picked from the food database, whose carbs add to that amount.
   /// With foods on the meal, their protein, fat and energy show below, since
-  /// a fatty meal may call for a split bolus.
+  /// a fatty meal may call for a split bolus, and how a similar meal went.
   Widget _mealCard() {
     return InjectionCard(
       icon: PhosphorIconsBold.forkKnife,
@@ -574,7 +575,10 @@ class _InjectionPageState extends State<InjectionPage> {
             manualCarbs: _manualCarbs,
           ),
         ],
-        if (_mealEntries.isNotEmpty) MealNutrientsStrip(meal: _draftMeal),
+        if (_mealEntries.isNotEmpty) ...[
+          MealNutrientsStrip(meal: _draftMeal),
+          MealMemoryNote(draft: _draftMeal),
+        ],
       ],
     );
   }

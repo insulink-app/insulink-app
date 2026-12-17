@@ -1922,6 +1922,10 @@
         "text": "Dein Mahlzeitfoto wird analysiert. Du kannst die App verlassen."
       }
     },
+    "memory": {
+      "eaten": "Zuletzt gegessen: #, ## g mit ### E",
+      "glucose": "Glukose damals: # zu Beginn, höchstens ## nach ### min, tiefstens #### (##### min beobachtet)"
+    },
     "split": {
       "_": "Verzögert abgeben",
       "info": "Für Getränke oder Mahlzeiten, die langsam ins Blut gehen. Ein Teil geht sofort an die Pumpe, der Rest alle 15 Minuten in kleinen Teilen. Die Teile laufen auch bei geschlossener App weiter und zählen schon vorher als aktives Insulin. Ist die Glukose niedrig oder fällt sie in den Unterzucker, wird der Rest gestoppt.",

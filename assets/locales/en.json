@@ -1922,6 +1922,10 @@
         "text": "Analysing your meal photo. You can leave the app."
       }
     },
+    "memory": {
+      "eaten": "Last eaten: #, ## g with ### U",
+      "glucose": "Glucose then: # at the start, at most ## after ### min, lowest #### (##### min observed)"
+    },
     "split": {
       "_": "Deliver delayed",
       "info": "For drinks or meals that take a while to reach the blood. One part goes to the pump at once, the rest in small parts every 15 minutes. The parts keep going with the app closed and count as active insulin from the start. If glucose is low or falling into a low, the rest is stopped.",
