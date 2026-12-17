@@ -37,7 +37,7 @@ void main() {
     );
     await settleLocalized(tester);
 
-    expect(find.text('Meal patterns and pre-bolus'), findsOneWidget);
+    expect(find.text('Pre-bolus'), findsOneWidget);
     expect(
       find.byType(NotificationThresholdCard),
       findsNWidgets(PreBolusSettings.thresholds.length),
