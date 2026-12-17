@@ -122,7 +122,10 @@ class Locales {
             ? _localizedStings[param.replaceAll(' ', '_').toLowerCase()]
             : param;
         if (resolved != null) {
-          result = result.replaceFirst(hash, resolved);
+          result = result.replaceFirst(
+            result.contains(hash) ? hash : '#',
+            resolved,
+          );
         }
       }
       result = result.replaceAll("#", "");
