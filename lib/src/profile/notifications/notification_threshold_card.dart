@@ -6,9 +6,12 @@ import 'package:insulink/src/profile/notifications/notification_threshold.dart';
 /// left …). Loads the stored value the same way [NotificationToggle] loads its
 /// flag, and hands the editing to the shared [SettingValueCard].
 class NotificationThresholdCard extends StatefulWidget {
-  const NotificationThresholdCard(this.threshold, {super.key});
+  const NotificationThresholdCard(this.threshold, {super.key, this.onSaved});
 
   final NotificationThreshold threshold;
+
+  /// Run after a new value is stored, for a page that shows what it changes.
+  final VoidCallback? onSaved;
 
   @override
   State<NotificationThresholdCard> createState() =>
@@ -44,5 +47,6 @@ class _NotificationThresholdCardState extends State<NotificationThresholdCard> {
   Future<void> _save(int value) async {
     await widget.threshold.save(value);
     setState(() => _value = value);
+    widget.onSaved?.call();
   }
 }

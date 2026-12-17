@@ -10,6 +10,8 @@ class MealRoutine {
     required this.minuteOfDay,
     required this.carbs,
     required this.place,
+    this.eatenDays = 0,
+    this.askedDays = 0,
   });
 
   /// The usual start, minutes after local midnight (median of the meals).
@@ -20,6 +22,11 @@ class MealRoutine {
 
   /// Where the user is when the offer for it comes.
   final MealPlace place;
+
+  /// On how many days of this kind a meal followed, out of those it was looked
+  /// for on. What the routine rests on, for showing it.
+  final int eatenDays;
+  final int askedDays;
 
   /// The moment the offer opens on the day of [day].
   DateTime offerOn(DateTime day, Duration lead) =>
@@ -36,16 +43,17 @@ class RoutineSample {
   int get minute => meal.time.hour * 60 + meal.time.minute;
 }
 
-/// Finds the [MealRoutine]s that hold on the kind of day [now] is, looking back
-/// at most [window]. Each place is judged by itself ([PlaceRoutines]).
+/// Finds the [MealRoutine]s that hold on weekdays or on weekends ([weekend], the
+/// kind of day [now] is when left out), looking back at most [window]. Each place is judged by itself ([PlaceRoutines]).
 class MealRoutineFinder {
-  const MealRoutineFinder({
+  MealRoutineFinder({
     required this.places,
     required this.eating,
     required this.lead,
     required this.window,
     required this.now,
-  });
+    bool? weekend,
+  }) : weekend = weekend ?? now.weekday >= DateTime.saturday;
 
   final PlaceHistory places;
   final EatingLog eating;
@@ -54,6 +62,7 @@ class MealRoutineFinder {
   final Duration lead;
   final Duration window;
   final DateTime now;
+  final bool weekend;
 
   List<MealRoutine> find() => [
     for (final samples in _byPlace())

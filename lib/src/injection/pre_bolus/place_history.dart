@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -30,6 +31,13 @@ class PlaceStay {
   }
 
   bool lasts(Duration span) => toMs - fromMs >= span.inMilliseconds;
+
+  /// How much of the [span] after [start] this stay covers.
+  int overlapMs(DateTime start, Duration span) {
+    final from = max(fromMs, start.millisecondsSinceEpoch);
+    final to = min(toMs, start.add(span).millisecondsSinceEpoch);
+    return max(0, to - from);
+  }
 
   PlaceStay until(int endMs) => PlaceStay(place, fromMs, endMs);
 
@@ -66,6 +74,9 @@ class PlaceHistory {
   static const Duration _detailed = Duration(days: 2);
   static const Duration _thinned = Duration(minutes: 10);
 
+  /// From midnight until then most people are where they live.
+  static const Duration _nightEnd = Duration(hours: 5);
+
   /// The place closest in time to [moment], or null when nothing is known
   /// within [tolerance] of it.
   MealPlace? placeAt(DateTime moment) {
@@ -89,6 +100,30 @@ class PlaceHistory {
         if (stay.lasts(visit) && stay.place.isNear(place)) ..._daysOf(stay),
     };
     return days.toList()..sort();
+  }
+
+  /// Where the user spends most of their nights, or null when none is known.
+  MealPlace? get home {
+    final nights = <MealPlace, int>{};
+    for (final stay in stays) {
+      final asleep = _daysOf(
+        stay,
+      ).fold(0, (sum, day) => sum + stay.overlapMs(day, _nightEnd));
+      if (asleep > 0) {
+        final known = nights.keys.where(stay.place.isNear).firstOrNull;
+        nights.update(
+          known ?? stay.place,
+          (sum) => sum + asleep,
+          ifAbsent: () => asleep,
+        );
+      }
+    }
+    return nights.entries
+        .fold<MapEntry<MealPlace, int>?>(
+          null,
+          (best, next) => best == null || next.value > best.value ? next : best,
+        )
+        ?.key;
   }
 
   /// Every day [stay] touches: a night at home belongs to both.
