@@ -1922,6 +1922,7 @@
       "now": "Now",
       "over": "Spread the rest over",
       "summary": "# U now, # U spread over # min",
+      "slow_meal": "Large or fatty meal: the insulin may act faster than the food. Delivering it delayed can avoid an early low.",
       "needs_service": "Only while the background service runs: it delivers the later parts.",
       "percent": "# %",
       "minutes": "# min"

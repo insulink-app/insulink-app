@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../pump/loop/loop_glucose.dart';
 import '../pre_bolus/pre_bolus_planner.dart';
+import '../slow_meal.dart';
 
 /// How long to wait between a bolus and the first bite (`docs/EAT_TIMER.md`).
 ///
@@ -18,11 +19,6 @@ class EatWait {
   /// A smaller meal is a snack or treats a low. Neither waits.
   static const double minCarbs = 20;
 
-  /// From here on the insulin tends to act before the carbs do, so a head
-  /// start for it only deepens the dip.
-  static const double largeCarbs = 90;
-  static const double fattyGrams = 30;
-
   /// How far above the floor the full wait is reached.
   static const int fullWaitMgdl = 40;
 
@@ -38,13 +34,14 @@ class EatWait {
       glucose.trendPerMinute < PreBolusPlanner.maxFallPerMinute;
 
   /// Grows with the distance from [floorMgdl] up to [longest], and never lasts
-  /// past the moment the trend alone would reach that floor.
+  /// past the moment the trend alone would reach that floor. A [SlowMeal] has
+  /// none: a head start for its insulin only deepens the dip.
   Duration forMeal(
     LoopGlucose glucose, {
     required double carbs,
     required double fat,
   }) {
-    if (mustEatNow(glucose) || carbs >= largeCarbs || fat >= fattyGrams) {
+    if (mustEatNow(glucose) || SlowMeal(carbs: carbs, fat: fat).isSlow) {
       return Duration.zero;
     }
     final room = glucose.mgdl - floorMgdl;

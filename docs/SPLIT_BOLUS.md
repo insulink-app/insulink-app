@@ -8,6 +8,11 @@ For drinks and meals that are absorbed slowly, the bolus calculator offers
 spread over 30 to 120 minutes. Only with a pod paired and only while the
 background service runs, because the service gives the later parts.
 
+From 90 g carbs or 30 g fat (`SlowMeal`, the limits the eat timer uses too) a
+note under the switch points the split out. It never turns the split on or picks
+its shares. Fat is only known for a photographed meal or picked products; with
+typed carbs alone the carbs decide.
+
 ## Why not the pod's own extended bolus
 
 The DASH bolus command (`0x17`) has fields for an extended part, and the `0x1a`

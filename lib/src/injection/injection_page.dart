@@ -33,6 +33,7 @@ import 'package:provider/provider.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
+import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/sport/sport_format.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
@@ -672,6 +673,7 @@ class _InjectionPageState extends State<InjectionPage> {
             available: _serviceRunning,
             choice: _split,
             bolus: _bolus ?? 0,
+            slowMeal: SlowMeal(carbs: _carbs, fat: _draftMeal.fat ?? 0).isSlow,
             onChanged: (choice) => setState(() => _split = choice),
           ),
         if (_recoveryBolus.applies)
