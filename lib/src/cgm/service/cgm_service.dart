@@ -51,6 +51,7 @@ import '../../pump/service/pod_monitor.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
+import '../../injection/eat_timer/eat_timer_check.dart';
 import '../../injection/pre_bolus/pre_bolus_check.dart';
 import '../../injection/active_insulin.dart';
 import '../../injection/carbs_on_board.dart';
@@ -553,6 +554,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     unawaited(_watchBandBattery());
     unawaited(_announceWeek());
     unawaited(_offerPreBolus());
+    unawaited(_checkEatTimer());
     unawaited(_importSleep());
     unawaited(_nightDetector.refresh(DateTime.now()));
     unawaited(_activityPulse.refresh());
@@ -598,6 +600,20 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
       await check.tick(DateTime.now());
     } catch (error) {
       _log('pre-bolus check failed: $error');
+    }
+  }
+
+  /// The wait between a bolus and the meal (`docs/EAT_TIMER.md`).
+  Future<void> _checkEatTimer() async {
+    final alarms = _alarms;
+    if (alarms == null) {
+      return;
+    }
+    final check = EatTimerCheck(alarms, readGlucose: _readLoopGlucose);
+    try {
+      await check.tick(DateTime.now());
+    } catch (error) {
+      _log('eat timer check failed: $error');
     }
   }
 

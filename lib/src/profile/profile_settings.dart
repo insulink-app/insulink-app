@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
@@ -186,10 +187,14 @@ class ProfileSettings {
       for (final setting in const [
         NotificationSetting.advisory,
         PreBolusSettings.enabled,
+        EatTimerSettings.enabled,
         NotificationSetting.lockscreenGlucose,
       ])
         setting.storageKey: "${await setting.load()}",
-      for (final threshold in PreBolusSettings.thresholds)
+      for (final threshold in const [
+        ...PreBolusSettings.thresholds,
+        EatTimerSettings.longestWait,
+      ])
         threshold.storageKey: "${await threshold.load()}",
       HeartRateZones.elevatedKey: "${zones.elevated}",
       HeartRateZones.highKey: "${zones.high}",

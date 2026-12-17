@@ -55,6 +55,8 @@ class BolusDispatcher extends ChangeNotifier {
   /// planned rest is dropped too, rather than delivered behind a meal dose the
   /// user may not know went missing.
   ///
+  /// [onDelivered] runs once the pod confirmed the dose, and only then.
+  ///
   /// Deliberately not awaited by the caller: the page is free to close the moment
   /// this returns. The future is held only so the outcome can be applied.
   void submit({
@@ -63,6 +65,7 @@ class BolusDispatcher extends ChangeNotifier {
     required double deliveredLastHour,
     required Meal meal,
     bool opensSplit = false,
+    Future<void> Function()? onDelivered,
   }) {
     if (_inFlight) {
       return;
@@ -70,7 +73,11 @@ class BolusDispatcher extends ChangeNotifier {
     _inFlight = true;
     _outcome = null;
     notifyListeners();
-    _run(delivery, units, deliveredLastHour, meal, opensSplit);
+    _run(delivery, units, deliveredLastHour, meal, opensSplit).then((_) {
+      if ((_outcome?.recordedUnits ?? 0) > 0) {
+        return onDelivered?.call();
+      }
+    });
   }
 
   Future<void> _run(

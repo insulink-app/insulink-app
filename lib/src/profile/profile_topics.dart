@@ -4,6 +4,7 @@ import 'package:insulink/src/activity_mode/activity_mode_section.dart';
 import 'package:insulink/src/glucose_share/glucose_share_section.dart';
 import 'package:insulink/src/google_health/heart_rate_zones_editor.dart';
 import 'package:insulink/src/google_health/profile_sleep_targets_editor.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_section.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_goals_editor.dart';
 import 'package:insulink/src/place/places_section.dart';
@@ -18,6 +19,7 @@ import 'package:insulink/src/profile/glucose/profile_glucose_selection.dart';
 import 'package:insulink/src/profile/language/profile_language_selection.dart';
 import 'package:insulink/src/profile/night/night_mode_section.dart';
 import 'package:insulink/src/profile/notifications/notification_threshold_card.dart';
+import 'package:insulink/src/profile/notifications/notification_toggle.dart';
 import 'package:insulink/src/profile/notifications/profile_alarm_sound_toggle.dart';
 import 'package:insulink/src/profile/notifications/profile_alarm_tone_picker.dart';
 import 'package:insulink/src/profile/notifications/profile_notification_settings.dart';
@@ -64,6 +66,7 @@ class ProfileTopicCatalog {
   /// bar ([ProfileTopicPage.infoKey]).
   static const _infoKeys = {
     'profile.pre_bolus': 'profile.pre_bolus.info',
+    'profile.eat_timer': 'profile.eat_timer.info',
     'profile.places': 'profile.places.info',
     'profile.loop': 'profile.loop.description',
     'profile.suggestions': 'profile.suggestions.description',
@@ -100,6 +103,16 @@ class ProfileTopicCatalog {
       icon: PhosphorIconsBold.forkKnife,
       searchKey: 'profile.search.pre_bolus',
       children: () => const [PreBolusSection()],
+    ),
+    (
+      titleKey: 'profile.eat_timer',
+      icon: PhosphorIconsBold.timer,
+      searchKey: 'profile.search.eat_timer',
+      children: () => const [
+        NotificationToggle(EatTimerSettings.enabled),
+        SizedBox(height: 10),
+        NotificationThresholdCard(EatTimerSettings.longestWait),
+      ],
     ),
     (
       titleKey: 'profile.basal',
