@@ -1,7 +1,8 @@
 # Route maps (app + panel)
 
 The training route is drawn on raster tiles by `flutter_map`
-(`lib/src/sport/training/cardio_map.dart`), and by Leaflet in the panel
+(`lib/src/base/esri_canvas_layer.dart`, used by
+`lib/src/sport/training/cardio_map.dart` and the place editor), and by Leaflet in the panel
 (`insulink-panel/src/components/route-map.tsx`). Both pull the same tiles and
 are kept deliberately in step, so a route looks the same wherever it is opened.
 

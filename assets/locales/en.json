@@ -1497,7 +1497,8 @@
       "appearance": "language german english flag theme appearance light dark color mode display",
       "night": "night night mode sleep pulse band vibration partner",
       "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend",
-      "pre_bolus": "pre-bolus prebolus pattern recognition meal routine habit place location lead remind snooze"
+      "pre_bolus": "pre-bolus prebolus pattern recognition meal routine habit place location lead remind snooze",
+      "places": "places place location radius home uni work name map"
     },
     "prediction": {
       "_": "Prediction",
@@ -1796,6 +1797,32 @@
         "no_location_body": "Patterns depend on the place. Allow the app to use your location all the time and they appear here.",
         "hour": "#:00"
       }
+    },
+    "places": {
+      "_": "Places",
+      "info": "Give places a name and a radius. The pre-bolus page then says \"Uni\" instead of a distance, and the radius decides what counts as the same place for the meal patterns.\n\nSuggestions come from your location history. Names and radii stay on this phone. While you edit, the app loads the map section from Esri, as it does for your trainings.",
+      "mine": "Your places",
+      "suggested": "You are often here",
+      "suggested_home": "Probably your home",
+      "home_name": "Home",
+      "frequent": "Frequent place",
+      "days": "on # days, ## h in all",
+      "radius_value": "# m",
+      "around": "Radius # m",
+      "name": "Name",
+      "name_hint": "e.g. Uni",
+      "add": "Add another place",
+      "new_title": "Name this place",
+      "edit_title": "Edit place",
+      "save": "Save",
+      "delete": "Delete place",
+      "delete_message": "Delete this place? The meal patterns there are kept.",
+      "drag": "Move the map until the place is in the middle.",
+      "loading": "Loading your location history",
+      "none": "No suggestions yet",
+      "none_body": "They appear once you have spent a while at a place on at least three days.",
+      "unavailable": "The app needs your location once before you can add a place.",
+      "radius": "Radius"
     }
   },
   "injection": {

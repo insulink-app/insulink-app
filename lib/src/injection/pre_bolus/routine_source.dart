@@ -1,9 +1,10 @@
 import '../../nutrition/meal/meal.dart';
-import '../../sport/sport_store.dart';
+import '../../place/named_place.dart';
+import '../../place/place_history_source.dart';
 import 'eating_log.dart';
-import 'meal_place.dart';
+import '../../place/geo_place.dart';
 import 'meal_routine.dart';
-import 'place_history.dart';
+import '../../place/place_history.dart';
 
 /// Keeps the two histories the routines are read off, and the routines.
 ///
@@ -11,10 +12,9 @@ import 'place_history.dart';
 /// both are brought up to date once an hour. Today never counts towards a
 /// routine, so nothing is missed in between.
 class RoutineSource {
-  PlaceHistory? _places;
   EatingLog? _eating;
   List<MealRoutine> _routines = const [];
-  ({DateTime at, Duration lead, Duration window})? _found;
+  ({DateTime at, Duration lead, Duration window, String named})? _found;
 
   static const Duration _refresh = Duration(hours: 1);
 
@@ -24,7 +24,8 @@ class RoutineSource {
     required Duration window,
     required DateTime now,
   }) async {
-    if (_isCurrent(lead, window, now)) {
+    final named = await const NamedPlaceStore().raw();
+    if (_isCurrent(lead, window, named, now)) {
       return _routines;
     }
     _routines = MealRoutineFinder(
@@ -34,30 +35,33 @@ class RoutineSource {
       window: window,
       now: now,
     ).find();
-    _found = (at: now, lead: lead, window: window);
+    _found = (at: now, lead: lead, window: window, named: named);
     return _routines;
   }
 
   /// Where the user is, off the newest fixes.
-  Future<MealPlace?> placeNow(DateTime now) async =>
+  Future<GeoPlace?> placeNow(DateTime now) async =>
       (await _readPlaces(now)).placeAt(now);
 
-  bool _isCurrent(Duration lead, Duration window, DateTime now) {
+  bool _isCurrent(Duration lead, Duration window, String named, DateTime now) {
     final found = _found;
     return found != null &&
         found.lead == lead &&
         found.window == window &&
+        found.named == named &&
         found.at.day == now.day &&
         now.difference(found.at).abs() < _refresh;
   }
 
   Future<PlaceHistory> _readPlaces(DateTime now) async {
+    const source = PlaceHistorySource();
     const store = PlaceHistoryStore();
-    final log = await const SportStore().loadLocationLog();
-    final known = _places ?? await store.load();
-    final history = known.extendedWith(log, now: now);
+    final history = await source.read(now);
     await store.save(history);
-    return _places = history;
+    if (source.hasAccount) {
+      await store.markBackfilled();
+    }
+    return history.namedBy(await const NamedPlaceStore().load());
   }
 
   Future<EatingLog> _readEating(List<Meal> meals, DateTime now) async {

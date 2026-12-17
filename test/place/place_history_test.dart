@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
-import 'package:insulink/src/injection/pre_bolus/place_history.dart';
+import 'package:insulink/src/place/geo_place.dart';
+import 'package:insulink/src/place/place_history.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/sport/training/cardio_models.dart';
 
-import '../../support/secure_storage_mock.dart';
+import '../support/secure_storage_mock.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const home = MealPlace(50.2, 7.2);
+  const home = GeoPlace(50.2, 7.2);
   final start = DateTime(2026, 12, 17, 12);
 
   DateTime after(int minutes) => start.add(Duration(minutes: minutes));

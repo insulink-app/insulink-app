@@ -711,6 +711,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/PRE_BOLUS.md` — the **pre-bolus offer** before routine meals: meal
   routines from time, weekday and place, the glucose limits on the offer, and
   why the calculator has to take a given pre-bolus off the meal it was for.
+- `docs/PLACES.md` — the user's **named places**: why the border they drew beats
+  distance, where the history comes from after an install, the suggestions, and
+  what leaves the phone.
 - `docs/SPLIT_BOLUS.md` — the **split bolus**: why the pod's own extended bolus
   is not used, the rest as boluses every 15 min from the pod chain, the send mark,
   the low guard, and how the planned rest and `split_of` reach insulin on board

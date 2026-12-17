@@ -25,7 +25,8 @@ Nothing is entered by hand. The finder reads the history fresh once an hour
 - A **meal start** is the first logged meal of at least 20 g after 90 min
   without one (`EatingLog`), so a dessert does not open a routine of its own.
 - Starts within 30 min of each other, with the user at the same **place** (within
-  250 m) one lead before the meal, form a candidate. Its usual time and size are
+  250 m, or inside the same named place) one lead before the meal, form a
+  candidate. Its usual time and size are
   the medians.
 - The candidate is then put to the question the offer stands for: of the days
   the user **was at that place at that time and had not eaten yet**, on how many
@@ -63,8 +64,10 @@ stop, in secure storage on this device only, for as long as the longest window:
   was off for weeks, the older part is dropped: the gap would read as days
   without eating.
 
-They fill from the day the offer is turned on, with what the logs still hold. A
-rarely visited place therefore needs three visits with a logged meal first.
+The eating log fills from the day the offer is turned on, with what the meal log
+still holds. The places are filled up once from the account, which keeps every
+fix (`PlaceHistorySource`). A rarely visited place still needs three visits with a
+logged meal.
 
 ### Showing them (`RoutineOverviewSection`)
 
@@ -73,9 +76,11 @@ the day as a line with a circle per meal (its area is the carbs), then a row per
 routine with the days it rests on. `RoutineOverview` runs the same finder in the
 UI isolate and writes nothing, because the service owns the histories.
 
-Places have no names. Home is where the user spends most of midnight to five
-(`PlaceHistory.home`), anywhere else is named by its distance from there. No map
-and no address lookup: either would hand the place to somebody else's server.
+A place shows the name the user gave it (`docs/PLACES.md`). Without one, home is
+where the user spends most of midnight to five (`PlaceHistory.home`) and anywhere
+else is its distance from there. Tapping a row names the place. The list itself
+shows no map and looks up no address: either would hand the places to somebody
+else's server without being asked.
 
 ## When the offer goes up (`PreBolusPlanner`, `PreBolusCheck`)
 

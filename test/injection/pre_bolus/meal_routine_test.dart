@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/pre_bolus/eating_log.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
-import 'package:insulink/src/injection/pre_bolus/place_history.dart';
+import 'package:insulink/src/place/place_history.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 
 /// What the offer rests on: of the days the user was there at that time and had
 /// not eaten yet, how many had a meal after it.
 void main() {
-  const lectureHall = MealPlace(50.1000, 7.1000);
-  const home = MealPlace(50.2000, 7.2000);
+  const lectureHall = GeoPlace(50.1000, 7.1000);
+  const home = GeoPlace(50.2000, 7.2000);
   const lead = Duration(minutes: 20);
 
   /// 2026-12-18 is a Friday, 2026-12-19 a Saturday.
@@ -32,7 +32,7 @@ void main() {
     stays = [];
   });
 
-  void be(MealPlace place, int day, int fromHour, int toHour) => stays.add(
+  void be(GeoPlace place, int day, int fromHour, int toHour) => stays.add(
     PlaceStay(
       place,
       DateTime(2026, 12, day, fromHour).millisecondsSinceEpoch,
@@ -174,15 +174,10 @@ void main() {
   });
 
   group('how far back', () {
-    const friends = MealPlace(50.4000, 7.4000);
+    const friends = GeoPlace(50.4000, 7.4000);
     final start = DateTime(2026, 9, 21);
 
-    void dinnerAt(
-      MealPlace place,
-      DateTime day,
-      int hour, {
-      bool eaten = true,
-    }) {
+    void dinnerAt(GeoPlace place, DateTime day, int hour, {bool eaten = true}) {
       stays.add(
         PlaceStay(
           place,

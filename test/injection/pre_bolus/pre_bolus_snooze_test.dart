@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/cgm/service/advisory_action.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_snooze.dart';
 
@@ -10,7 +10,7 @@ void main() {
     routine: MealRoutine(
       minuteOfDay: 12 * 60,
       carbs: 60,
-      place: MealPlace(50.1, 7.1),
+      place: GeoPlace(50.1, 7.1),
     ),
   );
   final due = DateTime(2026, 12, 17, 12);

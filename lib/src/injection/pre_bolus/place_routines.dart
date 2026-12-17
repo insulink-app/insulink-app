@@ -1,4 +1,4 @@
-import 'meal_place.dart';
+import '../../place/geo_place.dart';
 import 'meal_routine.dart';
 
 /// The routines at one place.
@@ -41,7 +41,7 @@ class PlaceRoutines {
   /// How much later than usual a meal may come and still be the one offered.
   static const Duration grace = Duration(minutes: 30);
 
-  MealPlace get _place => samples.first.place;
+  GeoPlace get _place => samples.first.place;
 
   List<MealRoutine> find() {
     final since = _since();

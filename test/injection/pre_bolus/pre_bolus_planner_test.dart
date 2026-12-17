@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_planner.dart';
 import 'package:insulink/src/profile/bolus/factor_schedule.dart';
@@ -11,9 +11,9 @@ import '../../pump/loop_input.dart';
 /// offer near a low or into a falling glucose, and a dose the calculator's own
 /// formula shrinks for a low reading.
 void main() {
-  const lectureHall = MealPlace(50.1000, 7.1000);
-  const canteen = MealPlace(50.1010, 7.1010);
-  const home = MealPlace(50.2000, 7.2000);
+  const lectureHall = GeoPlace(50.1000, 7.1000);
+  const canteen = GeoPlace(50.1010, 7.1010);
+  const home = GeoPlace(50.2000, 7.2000);
   const lunch = MealRoutine(
     minuteOfDay: 11 * 60 + 45,
     carbs: 80,

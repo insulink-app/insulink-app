@@ -1,3 +1,4 @@
+import '../../place/place_history.dart';
 import '../../profile/notifications/notification_setting.dart';
 import '../../profile/notifications/notification_threshold.dart';
 
@@ -62,7 +63,7 @@ class PreBolusSettings {
   );
 
   /// What [windowWeeks] can reach at most, and so how long history is kept.
-  static const Duration longestWindow = Duration(days: 26 * 7 + 1);
+  static const Duration longestWindow = PlaceHistory.kept;
 
   static const thresholds = [
     leadMinutes,

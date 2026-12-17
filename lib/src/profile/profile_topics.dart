@@ -6,6 +6,7 @@ import 'package:insulink/src/google_health/heart_rate_zones_editor.dart';
 import 'package:insulink/src/google_health/profile_sleep_targets_editor.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_section.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_goals_editor.dart';
+import 'package:insulink/src/place/places_section.dart';
 import 'package:insulink/src/profile/backup/profile_backup_export.dart';
 import 'package:insulink/src/profile/basal/profile_basal_selection.dart';
 import 'package:insulink/src/profile/battery/profile_battery_selection.dart';
@@ -63,6 +64,7 @@ class ProfileTopicCatalog {
   /// bar ([ProfileTopicPage.infoKey]).
   static const _infoKeys = {
     'profile.pre_bolus': 'profile.pre_bolus.info',
+    'profile.places': 'profile.places.info',
     'profile.loop': 'profile.loop.description',
     'profile.suggestions': 'profile.suggestions.description',
     'profile.activity_mode': 'profile.activity_mode.description',
@@ -211,6 +213,12 @@ class ProfileTopicCatalog {
   ];
 
   List<ProfileTopic> get _app => [
+    (
+      titleKey: 'profile.places',
+      icon: PhosphorIconsBold.mapPin,
+      searchKey: 'profile.search.places',
+      children: () => const [PlacesSection()],
+    ),
     (
       titleKey: 'profile.appearance',
       icon: PhosphorIconsBold.palette,

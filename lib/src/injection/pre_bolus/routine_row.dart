@@ -1,25 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/place/geo_place.dart';
+import 'package:insulink/src/place/place_distance_text.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
-import 'package:intl/intl.dart';
 
 /// One routine: when, where, how much, and how many days it rests on. The time
 /// keeps to its column and shrinks rather than wraps under a large system font.
 class RoutineRow extends StatelessWidget {
-  const RoutineRow(this.routine, {super.key, required this.lead, this.home});
+  const RoutineRow(
+    this.routine, {
+    super.key,
+    required this.lead,
+    this.name,
+    this.home,
+    this.onTap,
+  });
 
   final MealRoutine routine;
   final Duration lead;
-  final MealPlace? home;
+  final String? name;
+  final GeoPlace? home;
+
+  /// Opens the place, to name it or to change its border.
+  final VoidCallback? onTap;
 
   static const double _timeWidth = 84;
 
   @override
   Widget build(BuildContext context) {
     final muted = context.ink.muted;
-    return MergeSemantics(
+    return InkWell(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: InkSpace.panelPadding,
@@ -87,22 +99,18 @@ class RoutineRow extends StatelessWidget {
     );
   }
 
-  /// Home by name, anywhere else by its distance from there: the app knows no
-  /// other names, and asking a map service for one would tell it the place.
+  /// The name the user gave it, else home, else the distance from there.
   String _place(BuildContext context) {
     final from = home;
+    if (name case final name?) {
+      return name;
+    }
     if (from == null) {
       return _text(context, 'same_place');
     }
-    if (from.isNear(routine.place)) {
-      return _text(context, 'home');
-    }
-    final kilometres = from.metersTo(routine.place) / 1000;
-    final format = NumberFormat.decimalPatternDigits(
-      locale: Localizations.localeOf(context).languageCode,
-      decimalDigits: kilometres < 10 ? 1 : 0,
-    );
-    return _text(context, 'away', [format.format(kilometres)]);
+    return from.isNear(routine.place)
+        ? _text(context, 'home')
+        : routine.place.distanceText(context, from);
   }
 
   String _text(

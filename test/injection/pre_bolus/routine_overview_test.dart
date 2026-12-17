@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/pre_bolus/eating_log.dart';
-import 'package:insulink/src/injection/pre_bolus/meal_place.dart';
+import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
-import 'package:insulink/src/injection/pre_bolus/place_history.dart';
+import 'package:insulink/src/place/place_history.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview_section.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_row.dart';
@@ -19,14 +19,14 @@ import '../../support/secure_storage_mock.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const home = MealPlace(50.2, 7.2);
-  const office = MealPlace(50.22, 7.23);
+  const home = GeoPlace(50.2, 7.2);
+  const office = GeoPlace(50.22, 7.23);
   const lead = Duration(minutes: 20);
 
   /// 2026-12-18 is a Friday.
   final friday = DateTime(2026, 12, 18, 9);
 
-  PlaceStay stay(MealPlace place, DateTime from, DateTime to) =>
+  PlaceStay stay(GeoPlace place, DateTime from, DateTime to) =>
       PlaceStay(place, from.millisecondsSinceEpoch, to.millisecondsSinceEpoch);
 
   group('found from the histories', () {

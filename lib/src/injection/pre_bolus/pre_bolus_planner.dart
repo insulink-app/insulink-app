@@ -3,7 +3,7 @@ import 'dart:math';
 import '../../profile/bolus/profile_bolus_state.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/protocol/pod_bolus_command.dart';
-import 'meal_place.dart';
+import '../../place/geo_place.dart';
 import 'meal_routine.dart';
 
 /// The pre-bolus the offer names, sized from the routine and the moment.
@@ -66,7 +66,7 @@ class PreBolusPlanner {
   }
 
   /// The timely routine of the place the user is at, if any.
-  MealRoutine? dueAt(Iterable<MealRoutine> timely, MealPlace? here) {
+  MealRoutine? dueAt(Iterable<MealRoutine> timely, GeoPlace? here) {
     if (here == null) {
       return null;
     }

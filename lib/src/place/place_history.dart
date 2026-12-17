@@ -3,24 +3,28 @@ import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../sport/training/cardio_models.dart';
-import 'meal_place.dart';
-import 'pre_bolus_settings.dart';
+import '../sport/training/cardio_models.dart';
+import 'geo_place.dart';
+import 'named_place.dart';
 
-/// A stretch of time around one place, from its first fix to its last.
+/// A stretch of time around one place, from its first fix to its last. [place]
+/// is the middle of its [fixes], not the first of them: that one is the doorstep
+/// at best, and two arrivals from opposite sides would be two places.
 class PlaceStay {
-  const PlaceStay(this.place, this.fromMs, this.toMs);
+  const PlaceStay(this.place, this.fromMs, this.toMs, {this.fixes = 1});
 
   PlaceStay.fromJson(List<dynamic> json)
     : this(
-        MealPlace((json[0] as num).toDouble(), (json[1] as num).toDouble()),
+        GeoPlace((json[0] as num).toDouble(), (json[1] as num).toDouble()),
         json[2] as int,
         json[3] as int,
+        fixes: json.length > 4 ? json[4] as int : 1,
       );
 
-  final MealPlace place;
+  final GeoPlace place;
   final int fromMs;
   final int toMs;
+  final int fixes;
 
   /// How far [momentMs] lies outside this stay, zero inside it.
   int distanceMs(int momentMs) {
@@ -39,7 +43,22 @@ class PlaceStay {
     return max(0, to - from);
   }
 
-  PlaceStay until(int endMs) => PlaceStay(place, fromMs, endMs);
+  PlaceStay withFix(GeoPlace fix, int atMs) {
+    double middle(double known, double added) =>
+        known + (added - known) / (fixes + 1);
+    return PlaceStay(
+      GeoPlace(
+        middle(place.latitude, fix.latitude),
+        middle(place.longitude, fix.longitude),
+      ),
+      fromMs,
+      atMs,
+      fixes: fixes + 1,
+    );
+  }
+
+  PlaceStay at(GeoPlace resolved) =>
+      PlaceStay(resolved, fromMs, toMs, fixes: fixes);
 
   /// Coordinates to five decimals, about a metre.
   List<num> toJson() => [
@@ -47,13 +66,13 @@ class PlaceStay {
     _rounded(place.longitude),
     fromMs,
     toMs,
+    fixes,
   ];
 
   double _rounded(double degrees) => double.parse(degrees.toStringAsFixed(5));
 }
 
-/// Where the user was over the longest window routines can look back, as stays
-/// in time order.
+/// Where the user was over the past [kept], as stays in time order.
 ///
 /// The background location log (`SportStore.loadLocationLog`) holds a fixed
 /// number of fixes, which a few active days use up. Folded into stays, months
@@ -63,6 +82,9 @@ class PlaceHistory {
   const PlaceHistory(this.stays);
 
   final List<PlaceStay> stays;
+
+  /// Half a year, as far as the meal routines can look back.
+  static const Duration kept = Duration(days: 26 * 7 + 1);
 
   /// A fix further than this from the asked moment says nothing about it.
   static const Duration tolerance = Duration(minutes: 15);
@@ -79,7 +101,7 @@ class PlaceHistory {
 
   /// The place closest in time to [moment], or null when nothing is known
   /// within [tolerance] of it.
-  MealPlace? placeAt(DateTime moment) {
+  GeoPlace? placeAt(DateTime moment) {
     final target = moment.millisecondsSinceEpoch;
     PlaceStay? best;
     for (final stay in stays) {
@@ -94,7 +116,7 @@ class PlaceHistory {
   }
 
   /// The days the user spent a while at [place], oldest first.
-  List<DateTime> daysAt(MealPlace place) {
+  List<DateTime> daysAt(GeoPlace place) {
     final days = <DateTime>{
       for (final stay in stays)
         if (stay.lasts(visit) && stay.place.isNear(place)) ..._daysOf(stay),
@@ -103,8 +125,8 @@ class PlaceHistory {
   }
 
   /// Where the user spends most of their nights, or null when none is known.
-  MealPlace? get home {
-    final nights = <MealPlace, int>{};
+  GeoPlace? get home {
+    final nights = <GeoPlace, int>{};
     for (final stay in stays) {
       final asleep = _daysOf(
         stay,
@@ -119,7 +141,7 @@ class PlaceHistory {
       }
     }
     return nights.entries
-        .fold<MapEntry<MealPlace, int>?>(
+        .fold<MapEntry<GeoPlace, int>?>(
           null,
           (best, next) => best == null || next.value > best.value ? next : best,
         )
@@ -137,12 +159,26 @@ class PlaceHistory {
     }
   }
 
+  /// This history with every stay inside one of [named] moved onto it, so that
+  /// place's own border decides what belongs to it.
+  PlaceHistory namedBy(NamedPlaces named) => PlaceHistory([
+    for (final stay in stays) stay.at(named.resolve(stay.place)),
+  ]);
+
+  /// This history with what [older] knows about the time before it.
+  PlaceHistory precededBy(PlaceHistory older) {
+    final start = stays.firstOrNull?.fromMs;
+    return PlaceHistory([
+      for (final stay in older.stays)
+        if (start == null || stay.toMs < start) stay,
+      ...stays,
+    ]);
+  }
+
   /// This history with the fixes of [log] it has not seen yet, thinned, and
-  /// without what no window can reach at [now].
+  /// without what is older than [kept] at [now].
   PlaceHistory extendedWith(List<TrackPoint> log, {required DateTime now}) {
-    final oldest = now
-        .subtract(PreBolusSettings.longestWindow)
-        .millisecondsSinceEpoch;
+    final oldest = now.subtract(kept).millisecondsSinceEpoch;
     final extended = [...stays];
     final seenUntil = stays.lastOrNull?.toMs ?? 0;
     for (final fix in log.where((fix) => fix.tMs > seenUntil)) {
@@ -171,12 +207,12 @@ class PlaceHistory {
 
   /// A gap is bridged only as far as [placeAt] would reach from both sides.
   void _append(List<PlaceStay> extended, TrackPoint fix) {
-    final place = MealPlace(fix.lat, fix.lng);
+    final place = GeoPlace(fix.lat, fix.lng);
     final last = extended.lastOrNull;
     if (last != null &&
         last.distanceMs(fix.tMs) <= tolerance.inMilliseconds * 2 &&
         last.place.isNear(place)) {
-      extended.last = last.until(fix.tMs);
+      extended.last = last.withFix(place, fix.tMs);
       return;
     }
     extended.add(PlaceStay(place, fix.tMs, fix.tMs));
@@ -188,6 +224,7 @@ class PlaceHistoryStore {
   const PlaceHistoryStore();
 
   static const _key = 'injection.place_history';
+  static const _backfilledKey = 'place.history_backfilled';
 
   FlutterSecureStorage get _storage => const FlutterSecureStorage();
 
@@ -205,6 +242,14 @@ class PlaceHistoryStore {
       return const PlaceHistory([]);
     }
   }
+
+  /// Whether the account's older fixes are already in there
+  /// ([PlaceHistorySource]).
+  Future<bool> isBackfilled() async =>
+      await _storage.read(key: _backfilledKey) == 'true';
+
+  Future<void> markBackfilled() =>
+      _storage.write(key: _backfilledKey, value: 'true');
 
   Future<void> save(PlaceHistory history) => _storage.write(
     key: _key,
