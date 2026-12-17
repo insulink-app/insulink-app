@@ -6,15 +6,25 @@ import 'package:insulink/src/injection/pre_bolus/routine_day_line.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_row.dart';
 import 'package:insulink/src/localization/locales.dart';
+import 'package:insulink/src/place/geo_place.dart';
+import 'package:insulink/src/place/named_place.dart';
+import 'package:insulink/src/place/place_editor_page.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:intl/intl.dart';
 
 /// What the app has learned about the user's mealtimes, under the settings that
 /// shape it. Opens on the kind of day today is.
 class RoutineOverviewSection extends StatefulWidget {
-  const RoutineOverviewSection(this.overview, {super.key});
+  const RoutineOverviewSection(
+    this.overview, {
+    super.key,
+    this.onPlacesChanged,
+  });
 
   final RoutineOverview overview;
+
+  /// Run after a place was named or changed from one of the rows.
+  final VoidCallback? onPlacesChanged;
 
   @override
   State<RoutineOverviewSection> createState() => _RoutineOverviewSectionState();
@@ -56,7 +66,13 @@ class _RoutineOverviewSectionState extends State<RoutineOverviewSection> {
       rows: [
         _day(overview),
         for (final routine in routines)
-          RoutineRow(routine, lead: overview.lead, home: overview.home),
+          RoutineRow(
+            routine,
+            lead: overview.lead,
+            name: overview.named.byId(routine.place.namedId)?.name,
+            home: overview.home,
+            onTap: () => _openPlace(overview, routine.place),
+          ),
         if (routines.isEmpty)
           Padding(
             padding: const EdgeInsets.all(InkSpace.panelPadding),
@@ -64,6 +80,21 @@ class _RoutineOverviewSectionState extends State<RoutineOverviewSection> {
           ),
       ],
     );
+  }
+
+  Future<void> _openPlace(RoutineOverview overview, GeoPlace place) async {
+    final known = overview.named.byId(place.namedId);
+    final draft =
+        known ??
+        NamedPlace.create(
+          name: overview.home?.isNear(place) ?? false ? _text('home') : '',
+          center: place,
+          radiusMeters: NamedPlace.defaultRadiusMeters,
+        );
+    final editor = PlaceEditorPage(draft: draft, isSaved: known != null);
+    if (await editor.open(context)) {
+      widget.onPlacesChanged?.call();
+    }
   }
 
   Widget _day(RoutineOverview overview) {

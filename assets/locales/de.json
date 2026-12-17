@@ -1497,7 +1497,8 @@
       "appearance": "sprache deutsch englisch flagge design darstellung hell dunkel farbe modus erscheinungsbild",
       "night": "nacht nachtmodus schlaf puls armband vibration partner",
       "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung",
-      "pre_bolus": "vorbolus muster mustererkennung essen mahlzeit gewohnheit ort standort vorlauf erinnern verschieben spritz ess abstand"
+      "pre_bolus": "vorbolus muster mustererkennung essen mahlzeit gewohnheit ort standort vorlauf erinnern verschieben spritz ess abstand",
+      "places": "orte ort standort umkreis radius zuhause uni arbeit name benennen karte"
     },
     "prediction": {
       "_": "Vorhersage",
@@ -1796,6 +1797,32 @@
         "no_location_body": "Muster hängen am Ort. Erlaube der App den Standort immer, dann erscheinen sie hier.",
         "hour": "# Uhr"
       }
+    },
+    "places": {
+      "_": "Orte",
+      "info": "Gib Orten einen Namen und einen Umkreis. Die Vorbolus-Seite zeigt dann „Uni“ statt einer Entfernung, und der Umkreis bestimmt, was für die Essensmuster als derselbe Ort zählt.\n\nVorschläge kommen aus deinem Standortverlauf. Namen und Umkreise bleiben auf diesem Handy. Beim Bearbeiten lädt die App den Kartenausschnitt von Esri, so wie bei deinen Trainings.",
+      "mine": "Deine Orte",
+      "suggested": "Hier bist du oft",
+      "suggested_home": "Vermutlich dein Zuhause",
+      "home_name": "Zuhause",
+      "frequent": "Häufiger Ort",
+      "days": "an # Tagen, zusammen ## Std.",
+      "radius_value": "# m",
+      "around": "Umkreis # m",
+      "name": "Name",
+      "name_hint": "z. B. Uni",
+      "add": "Anderen Ort hinzufügen",
+      "new_title": "Ort benennen",
+      "edit_title": "Ort bearbeiten",
+      "save": "Speichern",
+      "delete": "Ort löschen",
+      "delete_message": "Diesen Ort löschen? Die Essensmuster dort bleiben erhalten.",
+      "drag": "Verschiebe die Karte, bis der Ort in der Mitte liegt.",
+      "loading": "Standortverlauf wird geladen",
+      "none": "Noch keine Vorschläge",
+      "none_body": "Sie erscheinen, sobald du an mindestens drei Tagen länger an einem Ort warst.",
+      "unavailable": "Für einen neuen Ort braucht die App einmal deinen Standort.",
+      "radius": "Umkreis"
     }
   },
   "injection": {

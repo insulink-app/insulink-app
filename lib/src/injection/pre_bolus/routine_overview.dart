@@ -1,9 +1,10 @@
 import '../../nutrition/meal/meal_store.dart';
-import '../../sport/sport_store.dart';
 import 'eating_log.dart';
-import 'meal_place.dart';
+import '../../place/geo_place.dart';
+import '../../place/named_place.dart';
 import 'meal_routine.dart';
-import 'place_history.dart';
+import '../../place/place_history.dart';
+import '../../place/place_history_source.dart';
 import 'pre_bolus_settings.dart';
 
 /// The routines as the settings page shows them, for both kinds of day.
@@ -16,6 +17,7 @@ class RoutineOverview {
     required this.weekday,
     required this.weekend,
     required this.lead,
+    this.named = const NamedPlaces([]),
     this.home,
     this.since,
     this.enabled = true,
@@ -38,8 +40,10 @@ class RoutineOverview {
   /// How long before each the offer comes.
   final Duration lead;
 
+  final NamedPlaces named;
+
   /// Where the user sleeps, which is what other places are named from.
-  final MealPlace? home;
+  final GeoPlace? home;
 
   /// The first day both histories cover, inside the window.
   final DateTime? since;
@@ -54,13 +58,11 @@ class RoutineOverview {
     if (!await PreBolusSettings.enabled.load()) {
       return const RoutineOverview.off();
     }
-    final log = await const SportStore().loadLocationLog();
+    final named = await const NamedPlaceStore().load();
     final meals = await const MealStore().loadMeals();
     return RoutineOverview.from(
-      places: (await const PlaceHistoryStore().load()).extendedWith(
-        log,
-        now: now,
-      ),
+      places: (await const PlaceHistorySource().read(now)).namedBy(named),
+      named: named,
       eating: (await const EatingLogStore().load()).extendedWith(meals),
       lead: Duration(minutes: await PreBolusSettings.leadMinutes.load()),
       window: Duration(days: 7 * await PreBolusSettings.windowWeeks.load()),
@@ -74,6 +76,7 @@ class RoutineOverview {
     required Duration lead,
     required Duration window,
     required DateTime now,
+    NamedPlaces named = const NamedPlaces([]),
   }) {
     List<MealRoutine> find({required bool weekend}) => MealRoutineFinder(
       places: places,
@@ -88,6 +91,7 @@ class RoutineOverview {
       weekday: find(weekend: false),
       weekend: find(weekend: true),
       lead: lead,
+      named: named,
       home: places.home,
       since: _coveredSince(places, eating, now.subtract(window)),
       hasLocation:

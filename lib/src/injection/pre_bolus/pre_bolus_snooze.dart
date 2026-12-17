@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'meal_place.dart';
+import '../../place/geo_place.dart';
 import 'meal_routine.dart';
 
 /// A pre-bolus offer the user put off from its notification
@@ -55,7 +55,7 @@ class PreBolusSnooze {
         routine: MealRoutine(
           minuteOfDay: json['minute'] as int,
           carbs: (json['carbs'] as num).toDouble(),
-          place: MealPlace(place[0].toDouble(), place[1].toDouble()),
+          place: GeoPlace(place[0].toDouble(), place[1].toDouble()),
         ),
         dueAt: due == null ? null : DateTime.fromMillisecondsSinceEpoch(due),
       );

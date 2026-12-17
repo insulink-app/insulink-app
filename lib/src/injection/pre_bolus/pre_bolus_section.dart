@@ -44,7 +44,8 @@ class _PreBolusSectionState extends State<PreBolusSection> {
           const SizedBox(height: 10),
           NotificationThresholdCard(threshold, onSaved: _reload),
         ],
-        if (_overview case final overview?) RoutineOverviewSection(overview),
+        if (_overview case final overview?)
+          RoutineOverviewSection(overview, onPlacesChanged: _reload),
       ],
     );
   }

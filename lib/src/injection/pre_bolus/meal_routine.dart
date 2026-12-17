@@ -1,6 +1,6 @@
 import 'eating_log.dart';
-import 'meal_place.dart';
-import 'place_history.dart';
+import '../../place/geo_place.dart';
+import '../../place/place_history.dart';
 import 'place_routines.dart';
 
 /// A meal the user keeps eating around the same time when they are at the same
@@ -21,7 +21,7 @@ class MealRoutine {
   final double carbs;
 
   /// Where the user is when the offer for it comes.
-  final MealPlace place;
+  final GeoPlace place;
 
   /// On how many days of this kind a meal followed, out of those it was looked
   /// for on. What the routine rests on, for showing it.
@@ -38,7 +38,7 @@ class RoutineSample {
   const RoutineSample(this.meal, this.place);
 
   final EatenMeal meal;
-  final MealPlace place;
+  final GeoPlace place;
 
   int get minute => meal.time.hour * 60 + meal.time.minute;
 }
