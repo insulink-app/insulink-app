@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/segmented_toggle.dart';
+import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -16,6 +17,7 @@ class InjectionSplitBolus extends StatelessWidget {
     required this.available,
     required this.choice,
     required this.bolus,
+    required this.slowMeal,
     required this.onChanged,
   });
 
@@ -27,6 +29,10 @@ class InjectionSplitBolus extends StatelessWidget {
 
   /// The dose in the field, for the summary line.
   final double bolus;
+
+  /// Whether to point out that a split may suit this meal ([SlowMeal]). Only a
+  /// note: switching it on stays the user's decision.
+  final bool slowMeal;
 
   final ValueChanged<SplitBolusChoice> onChanged;
 
@@ -51,6 +57,8 @@ class InjectionSplitBolus extends StatelessWidget {
               'injection.split.needs_service',
               style: InkText.label.copyWith(color: context.ink.muted),
             ),
+          if (available && !choice.enabled && slowMeal && bolus > 0)
+            LocaleText('injection.split.slow_meal', style: InkText.label),
           if (available && choice.enabled) ..._details(context),
         ],
       ),

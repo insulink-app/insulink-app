@@ -1922,6 +1922,7 @@
       "now": "Sofort",
       "over": "Rest verteilt über",
       "summary": "# E sofort, # E über # min verteilt",
+      "slow_meal": "Große oder fettige Mahlzeit: Das Insulin kann schneller wirken als das Essen. Verzögert abgeben kann ein Tief am Anfang vermeiden.",
       "needs_service": "Nur möglich, solange der Hintergrunddienst läuft: Er gibt die späteren Teile ab.",
       "percent": "# %",
       "minutes": "# min"
