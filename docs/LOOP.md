@@ -435,6 +435,10 @@ not the schedule, and the automation is re-engaged if the copy says it was on,
 through `setMode`, so every block still applies. A pod that is suspended or has
 not answered yet is left alone: sending a schedule is resuming it.
 
+The pod cannot be adopted while account settings wait for confirmation
+(`docs/REMOTE_SETTINGS.md`), since the basal profile is one of them, and the
+built-in default profile is never sent by itself.
+
 ## What is deliberately not here
 
 - **No automated bolus beyond the opt-in micro bolus.** Never a full

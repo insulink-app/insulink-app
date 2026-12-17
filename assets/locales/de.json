@@ -552,6 +552,7 @@
       "_": "Pod aus deinem Konto",
       "remaining": "noch #",
       "use": "Übernehmen",
+      "settings_first": "Bestätige zuerst auf der Übersicht die Einstellungen aus deinem Konto. Sonst bekäme der Pod nicht dein Basalprofil.",
       "discard": "Nicht mehr da",
       "discard_title": "Diesen Pod nicht mehr vorschlagen?",
       "discard_body": "Sage das nur für einen Pod, der nicht mehr am Körper ist. Er bleibt in deinem Pumpenverlauf, wird aber nicht mehr vorgeschlagen. Einen Pod, den du noch trägst, kannst du hier danach nicht mehr übernehmen.",
