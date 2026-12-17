@@ -66,6 +66,17 @@ stop, in secure storage on this device only, for as long as the longest window:
 They fill from the day the offer is turned on, with what the logs still hold. A
 rarely visited place therefore needs three visits with a logged meal first.
 
+### Showing them (`RoutineOverviewSection`)
+
+The settings page lists what is found right now, for weekdays and weekends apart:
+the day as a line with a circle per meal (its area is the carbs), then a row per
+routine with the days it rests on. `RoutineOverview` runs the same finder in the
+UI isolate and writes nothing, because the service owns the histories.
+
+Places have no names. Home is where the user spends most of midnight to five
+(`PlaceHistory.home`), anywhere else is named by its distance from there. No map
+and no address lookup: either would hand the place to somebody else's server.
+
 ## When the offer goes up (`PreBolusPlanner`, `PreBolusCheck`)
 
 On the service's watchdog tick, at most once a minute, in the 10 min after the

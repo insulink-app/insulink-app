@@ -31,11 +31,11 @@ class PlaceRoutines {
   /// A routine has to have happened this often, on any day.
   static const int minDays = 3;
 
-  /// And this often on days of today's kind, weekday or weekend: one early
+  /// And this often on days of the asked kind, weekday or weekend: one early
   /// Sunday breakfast is no reason to offer insulin on a Saturday.
   static const int minDaysAlike = 2;
 
-  /// And on this share of the matching days of today's kind.
+  /// And on this share of the matching days of that kind.
   static const double minShare = 0.5;
 
   /// How much later than usual a meal may come and still be the one offered.
@@ -56,8 +56,7 @@ class PlaceRoutines {
     final routines = <MealRoutine>[];
     while (open.length >= minDays) {
       final members = _biggestCluster(open);
-      final routine = _routineOf(members);
-      if (_holds(routine, days)) {
+      if (_proven(_routineOf(members), days) case final routine?) {
         routines.add(routine);
       }
       open.removeWhere(members.contains);
@@ -70,7 +69,7 @@ class PlaceRoutines {
     final today = finder.today;
     final visits = [
       for (final day in finder.places.daysAt(_place))
-        if (day.isBefore(today) && _isLikeToday(day)) day,
+        if (day.isBefore(today) && _isAlike(day)) day,
     ];
     if (visits.length < recentVisits) {
       return finder.windowStart;
@@ -90,13 +89,26 @@ class PlaceRoutines {
       )
       .reduce((best, next) => next.length > best.length ? next : best);
 
-  bool _holds(MealRoutine routine, List<DateTime> days) {
+  /// [routine] with the days it rests on, or null when they do not carry it.
+  MealRoutine? _proven(MealRoutine routine, List<DateTime> days) {
     final asked = days.where((day) => _wouldOffer(routine, day)).toList();
     final eaten = asked.where((day) => _ate(routine, day));
-    final eatenAlike = eaten.where(_isLikeToday).length;
-    return eaten.length >= minDays &&
+    final eatenAlike = eaten.where(_isAlike).length;
+    final askedAlike = asked.where(_isAlike).length;
+    final holds =
+        eaten.length >= minDays &&
         eatenAlike >= minDaysAlike &&
-        eatenAlike >= minShare * asked.where(_isLikeToday).length;
+        eatenAlike >= minShare * askedAlike;
+    if (!holds) {
+      return null;
+    }
+    return MealRoutine(
+      minuteOfDay: routine.minuteOfDay,
+      carbs: routine.carbs,
+      place: routine.place,
+      eatenDays: eatenAlike,
+      askedDays: askedAlike,
+    );
   }
 
   bool _wouldOffer(MealRoutine routine, DateTime day) {
@@ -115,9 +127,8 @@ class PlaceRoutines {
     finder.lead + grace,
   );
 
-  bool _isLikeToday(DateTime day) => _isWeekend(day) == _isWeekend(finder.now);
-
-  bool _isWeekend(DateTime day) => day.weekday >= DateTime.saturday;
+  bool _isAlike(DateTime day) =>
+      (day.weekday >= DateTime.saturday) == finder.weekend;
 
   MealRoutine _routineOf(List<RoutineSample> members) => MealRoutine(
     minuteOfDay: _median(members.map((sample) => sample.minute)).round(),

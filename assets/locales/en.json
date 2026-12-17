@@ -1775,7 +1775,27 @@
         "_": "Remind again after",
         "value": "# min"
       },
-      "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them."
+      "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them.",
+      "routines": {
+        "title": "Patterns found",
+        "weekdays": "Weekdays",
+        "weekend": "Weekend",
+        "home": "Home",
+        "away": "# km from home",
+        "same_place": "At the same place",
+        "detail": "# g carbs, offer ##",
+        "days": "# of ##",
+        "days_unit": "days",
+        "since": "Based on data since #",
+        "none_weekdays": "No weekday pattern yet",
+        "none_weekend": "No weekend pattern yet",
+        "none_body": "You need to eat at the same place around the same time on at least three days, and log it.",
+        "off": "Pattern recognition is off",
+        "off_body": "Switch it on above and the app looks for your mealtimes.",
+        "no_location": "No location known",
+        "no_location_body": "Patterns depend on the place. Allow the app to use your location all the time and they appear here.",
+        "hour": "#:00"
+      }
     }
   },
   "injection": {

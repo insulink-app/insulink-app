@@ -1775,7 +1775,27 @@
         "_": "Später erinnern nach",
         "value": "# min"
       },
-      "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür."
+      "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür.",
+      "routines": {
+        "title": "Erkannte Muster",
+        "weekdays": "Werktage",
+        "weekend": "Wochenende",
+        "home": "Zuhause",
+        "away": "# km von zuhause",
+        "same_place": "Am gleichen Ort",
+        "detail": "# g KH, Vorschlag ##",
+        "days": "# von ##",
+        "days_unit": "Tagen",
+        "since": "Ausgewertet seit #",
+        "none_weekdays": "Werktags noch kein Muster",
+        "none_weekend": "Am Wochenende noch kein Muster",
+        "none_body": "Dafür musst du an mindestens drei Tagen am gleichen Ort etwa zur gleichen Zeit essen und es eintragen.",
+        "off": "Die Erkennung ist aus",
+        "off_body": "Schalte sie oben ein, dann sucht die App nach deinen Essenszeiten.",
+        "no_location": "Kein Standort bekannt",
+        "no_location_body": "Muster hängen am Ort. Erlaube der App den Standort immer, dann erscheinen sie hier.",
+        "hour": "# Uhr"
+      }
     }
   },
   "injection": {
