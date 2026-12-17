@@ -109,6 +109,13 @@
     "logout": "Your session has expired. Please sign in again."
   },
   "overview": {
+    "eat_timer": {
+      "waiting": "# min until you eat",
+      "waiting_detail": "Your bolus is starting to act. Eat at #.",
+      "now": "Eat now",
+      "now_detail": "Your bolus is already acting.",
+      "eating": "I'm eating"
+    },
     "label": "Overview",
     "chart": {
       "empty": "no readings yet",
@@ -1498,6 +1505,7 @@
       "night": "night night mode sleep pulse band vibration partner",
       "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend",
       "pre_bolus": "pre-bolus prebolus pattern recognition meal routine habit place location lead remind snooze",
+      "eat_timer": "eat timer wait before eating meal bolus lead",
       "places": "places place location radius home uni work name map"
     },
     "prediction": {
@@ -1798,6 +1806,15 @@
         "hour": "#:00"
       }
     },
+    "eat_timer": {
+      "_": "Wait before eating",
+      "description": "After a bolus, say when you can eat",
+      "longest": {
+        "_": "Longest wait",
+        "value": "# min"
+      },
+      "info": "After a bolus from the calculator the app counts down until you can start eating. How long depends on your glucose and its trend.\n\nWith a low or quickly falling glucose, without a current reading, and for very large or fatty meals you do not wait. If your glucose drops during the wait, the app tells you at once."
+    },
     "places": {
       "_": "Places",
       "info": "Give places a name and a radius. The pre-bolus page then says \"Uni\" instead of a distance, and the radius decides what counts as the same place for the meal patterns.\n\nSuggestions come from your location history. Names and radii stay on this phone. While you edit, the app loads the map section from Esri, as it does for your trainings.",
@@ -1922,6 +1939,12 @@
     "glucose": "Current glucose value"
   },
   "alarm": {
+    "eat_now": {
+      "title": "Eat now",
+      "body": "Your bolus had time to act. Now #.",
+      "early": "Do not wait any longer, your glucose is low or falling. Now #.",
+      "no_glucose": "There is no current glucose reading. Eat now and do not wait any longer."
+    },
     "channel": {
       "low_warning": {
         "name": "Low glucose warning",

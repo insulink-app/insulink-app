@@ -304,6 +304,8 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
   unchanged value and withdrawn when it changes (`docs/STUCK_SENSOR.md`).
 - Pre-bolus offer id `140` and its "no meal yet" warning id `141`, plain
   warning channel (`docs/PRE_BOLUS.md`).
+- "Eat now" id `142` after a meal bolus, plain warning channel, not held back by
+  silent mode (`docs/EAT_TIMER.md`).
 - Sleep summary id `130`, channel `insulink_sleep_summary` (low importance, no
   sound, no vibration), once per night; a tap opens the sleep page
   (`SleepNotificationTap`). Details: `docs/SLEEP_IMPORT.md`. Not `120`: the

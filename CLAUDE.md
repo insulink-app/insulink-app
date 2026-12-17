@@ -711,6 +711,8 @@ the widget cannot drift away from the app on what is in range.
 - `docs/PRE_BOLUS.md` — the **pre-bolus offer** before routine meals: meal
   routines from time, weekday and place, the glucose limits on the offer, and
   why the calculator has to take a given pre-bolus off the meal it was for.
+- `docs/EAT_TIMER.md` — the **wait between a meal bolus and the first bite**:
+  how long, when there is none, and what ends it early.
 - `docs/PLACES.md` — the user's **named places**: why the border they drew beats
   distance, where the history comes from after an install, the suggestions, and
   what leaves the phone.

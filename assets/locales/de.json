@@ -109,6 +109,13 @@
     "logout": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
   },
   "overview": {
+    "eat_timer": {
+      "waiting": "Noch # min bis zum Essen",
+      "waiting_detail": "Dein Bolus wirkt an. Iss um # Uhr.",
+      "now": "Jetzt essen",
+      "now_detail": "Dein Bolus wirkt schon.",
+      "eating": "Ich esse"
+    },
     "label": "Übersicht",
     "chart": {
       "empty": "Noch keine Messwerte",
@@ -1498,6 +1505,7 @@
       "night": "nacht nachtmodus schlaf puls armband vibration partner",
       "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung",
       "pre_bolus": "vorbolus muster mustererkennung essen mahlzeit gewohnheit ort standort vorlauf erinnern verschieben spritz ess abstand",
+      "eat_timer": "essabstand spritz ess abstand warten timer essen bolus vorlauf",
       "places": "orte ort standort umkreis radius zuhause uni arbeit name benennen karte"
     },
     "prediction": {
@@ -1798,6 +1806,15 @@
         "hour": "# Uhr"
       }
     },
+    "eat_timer": {
+      "_": "Essabstand",
+      "description": "Nach dem Bolus sagen, wann du essen kannst",
+      "longest": {
+        "_": "Längste Wartezeit",
+        "value": "# min"
+      },
+      "info": "Nach einem Bolus aus dem Rechner zählt die App herunter, bis du anfangen kannst zu essen. Wie lange, hängt von deinem Wert und dem Trend ab.\n\nBei niedrigem oder schnell fallendem Wert, ohne aktuellen Wert und bei sehr großen oder fettigen Mahlzeiten wartest du nicht. Fällt dein Zucker während der Wartezeit, meldet sich die App sofort."
+    },
     "places": {
       "_": "Orte",
       "info": "Gib Orten einen Namen und einen Umkreis. Die Vorbolus-Seite zeigt dann „Uni“ statt einer Entfernung, und der Umkreis bestimmt, was für die Essensmuster als derselbe Ort zählt.\n\nVorschläge kommen aus deinem Standortverlauf. Namen und Umkreise bleiben auf diesem Handy. Beim Bearbeiten lädt die App den Kartenausschnitt von Esri, so wie bei deinen Trainings.",
@@ -1922,6 +1939,12 @@
     "glucose": "Aktueller Glukosewert"
   },
   "alarm": {
+    "eat_now": {
+      "title": "Jetzt essen",
+      "body": "Dein Bolus hatte Zeit zu wirken. Jetzt #.",
+      "early": "Warte nicht länger, dein Zucker ist niedrig oder fällt. Jetzt #.",
+      "no_glucose": "Es gibt keinen aktuellen Zuckerwert. Iss jetzt und warte nicht länger."
+    },
     "channel": {
       "low_warning": {
         "name": "Warnung bei niedrigem Zucker",

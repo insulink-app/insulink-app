@@ -32,7 +32,9 @@ import '../../sport/training/cardio_models.dart';
 import '../cgm_store.dart';
 import '../glucose_prediction.dart';
 import 'advisory_action.dart';
+import '../../injection/eat_timer/eat_timer.dart';
 import '../../injection/pre_bolus/pre_bolus_planner.dart';
+import '../../pump/loop/loop_glucose.dart';
 import '../../injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/base/release_log_gate.dart';
 
@@ -253,6 +255,9 @@ class G7AlarmManager {
   /// The pre-bolus offer and its "no meal yet" warning (`docs/PRE_BOLUS.md`).
   static const _preBolusOfferId = 140;
   static const _preBolusUnmatchedId = 141;
+
+  /// "Eat now" after a meal bolus (`docs/EAT_TIMER.md`).
+  static const _eatNowId = 142;
 
   /// Notification id for the morning "last night you slept …" summary. Public
   /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
@@ -994,6 +999,31 @@ class G7AlarmManager {
   /// Withdraw that warning once the pre-bolus has its meal.
   Future<void> clearPreBolusUnmatched() =>
       _plugin.cancel(id: _preBolusUnmatchedId);
+
+  /// Tell the user to start eating: the wait is up, or [early] because the
+  /// glucose no longer allows it. Not held back by silent mode: the bolus is
+  /// acting and they are waiting for this.
+  Future<void> notifyEatNow(LoopGlucose glucose, {required bool early}) async {
+    await _plugin.show(
+      id: _eatNowId,
+      title: await _strings.get('alarm.eat_now.title'),
+      body: await _eatNowBody(glucose, early: early),
+      notificationDetails: NotificationDetails(
+        android: await _warningChannel(clearAfter: EatTimer.openFor),
+      ),
+    );
+  }
+
+  Future<String> _eatNowBody(LoopGlucose glucose, {required bool early}) async {
+    if (!glucose.isUsable) {
+      return _strings.get('alarm.eat_now.no_glucose');
+    }
+    final unit = (await ProfileGlucoseState.loadThresholds()).unit;
+    return _strings.format(
+      early ? 'alarm.eat_now.early' : 'alarm.eat_now.body',
+      _formatValue(glucose.mgdl, unit, glucose.trendPerMinute),
+    );
+  }
 
   /// Withdraw the stuck-value warning once the sensor reports a new value.
   Future<void> clearStuckValue() => _plugin.cancel(id: _stuckValueId);

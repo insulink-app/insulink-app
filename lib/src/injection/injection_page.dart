@@ -15,6 +15,7 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/injection/injection_confirm_button.dart';
 import 'package:insulink/src/injection/meal_camera_page.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_start.dart';
 import 'package:insulink/src/injection/pre_bolus/open_pre_bolus.dart';
 import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
 import 'package:insulink/src/injection/injection_products_tab.dart';
@@ -25,6 +26,7 @@ import 'package:insulink/src/nutrition/meal/meal_nutrients_strip.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/profile/bolus/profile_bolus_state.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
+import 'package:insulink/src/pump/loop/loop_glucose.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 import 'package:provider/provider.dart';
@@ -363,12 +365,35 @@ class _InjectionPageState extends State<InjectionPage> {
     final preBolus = _preBolus;
     final meal = await _record(context.read<MealState>(), glucose, outcome);
     await _claimPreBolus(preBolus, meal);
+    final eatTimer = preBolus.entry == null ? _eatTimerFor(meal) : null;
     if (outcome.isPending && mounted) {
-      await _handOver(bolus, glucose, meal);
+      await _handOver(bolus, meal, eatTimer);
+    } else if (outcome.recordedUnits > 0) {
+      await eatTimer?.begin();
     }
     if (mounted) {
       navigator.pop();
     }
+  }
+
+  /// The wait before [meal]. None after a pre-bolus, which had its head start
+  /// already. Without the service nobody would end the wait, so it counts as no
+  /// usable reading then. Null once the page is gone.
+  EatTimerStart? _eatTimerFor(Meal meal) {
+    if (!mounted) {
+      return null;
+    }
+    final controller = context.read<CgmController>();
+    return EatTimerStart(
+      carbs: meal.carbs,
+      fat: meal.fat ?? 0,
+      readGlucose: () => LoopGlucose.from(
+        controller.archiveSince(
+          controller.connected ? LoopGlucose.lookback : Duration.zero,
+        ),
+        now: DateTime.now(),
+      ),
+    );
   }
 
   /// Counts the pre-bolus this sheet took off as part of [meal]'s dose
@@ -416,8 +441,13 @@ class _InjectionPageState extends State<InjectionPage> {
 
   /// Plans the later parts of a split dose, then sends what goes out now. The
   /// plan goes first, so the insulin it promises is on board before anything
-  /// else can be dosed against it.
-  Future<void> _handOver(double bolus, int glucose, Meal meal) async {
+  /// else can be dosed against it. A split holds insulin back on purpose, so it
+  /// starts no [eatTimer].
+  Future<void> _handOver(
+    double bolus,
+    Meal meal,
+    EatTimerStart? eatTimer,
+  ) async {
     final dispatcher = context.read<BolusDispatcher>();
     final delivery = _delivery;
     final deliveredLastHour = _deliveredLastHour;
@@ -435,6 +465,7 @@ class _InjectionPageState extends State<InjectionPage> {
         deliveredLastHour: deliveredLastHour,
         meal: meal,
         opensSplit: plan != null,
+        onDelivered: plan == null ? eatTimer?.begin : null,
       );
     }
   }

@@ -78,6 +78,33 @@ void main() {
     expect(store.splitBolus, isNull);
   });
 
+  test('a failed bolus never reports itself as delivered', () async {
+    var delivered = false;
+    dispatcher.submit(
+      delivery: BolusDelivery(
+        controller: controller,
+        maxBolusUnits: 10,
+        maxUnitsPerHour: 10,
+      ),
+      units: 1,
+      deliveredLastHour: 0,
+      meal: Meal(
+        time: DateTime.now(),
+        carbs: 50,
+        glucoseMgdl: 120,
+        bolus: 0,
+        entries: const [],
+      ),
+      onDelivered: () async => delivered = true,
+    );
+    while (dispatcher.isSending) {
+      await pumpEventQueue();
+    }
+    await pumpEventQueue();
+
+    expect(delivered, isFalse);
+  });
+
   test('a failed ordinary bolus leaves a running split alone', () async {
     await store.saveSplitBolus(plan);
 
