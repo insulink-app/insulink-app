@@ -1810,7 +1810,7 @@
     "split_suggestion": {
       "_": "Split-Vorschlag",
       "description": "Bei großen oder fettigen Mahlzeiten verzögertes Abgeben vorschlagen",
-      "automatic": "Dann gleich einschalten",
+      "automatic": "Split automatisch einschalten",
       "carbs": {
         "_": "Ab so vielen Kohlenhydraten",
         "value": "# g"
@@ -1827,7 +1827,7 @@
         "_": "Rest verteilt über",
         "value": "# min"
       },
-      "info": "Bei großen oder fettigen Mahlzeiten kann das Insulin schneller wirken als das Essen. Der Bolusrechner weist dich dann darauf hin, dass du einen Teil verzögert abgeben kannst.\n\nMit „Dann gleich einschalten“ stellt er die Aufteilung selbst ein. Du siehst sie vor dem Abgeben und kannst sie ändern oder ausschalten. Es wirkt dann anfangs weniger Insulin, dein Wert kann also zuerst höher steigen.\n\nDas Fett ist nur bei Fotos und ausgewählten Produkten bekannt. Verzögertes Abgeben braucht einen verbundenen Pod."
+      "info": "Bei großen oder fettigen Mahlzeiten kann das Insulin schneller wirken als das Essen. Der Bolusrechner weist dich dann darauf hin, dass du einen Teil verzögert abgeben kannst.\n\nMit „Split automatisch einschalten“ stellt er die Aufteilung selbst ein. Du siehst sie vor dem Abgeben und kannst sie ändern oder ausschalten. Es wirkt dann anfangs weniger Insulin, dein Wert kann also zuerst höher steigen.\n\nDas Fett ist nur bei Fotos und ausgewählten Produkten bekannt. Verzögertes Abgeben braucht einen verbundenen Pod."
     },
     "eat_timer": {
       "_": "Essabstand",

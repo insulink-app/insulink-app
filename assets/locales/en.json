@@ -1810,7 +1810,7 @@
     "split_suggestion": {
       "_": "Split suggestion",
       "description": "Suggest delayed delivery for large or fatty meals",
-      "automatic": "Switch it on right away",
+      "automatic": "Switch the split on automatically",
       "carbs": {
         "_": "From this many carbs",
         "value": "# g"
@@ -1827,7 +1827,7 @@
         "_": "Spread the rest over",
         "value": "# min"
       },
-      "info": "With large or fatty meals the insulin may act faster than the food. The bolus calculator then points out that you can deliver a part of it delayed.\n\nWith \"Switch it on right away\" it sets the shares itself. You see them before you deliver, and can change them or switch them off. Less insulin acts at first, so your glucose may rise higher to begin with.\n\nFat is only known for photos and picked products. Delayed delivery needs a connected pod."
+      "info": "With large or fatty meals the insulin may act faster than the food. The bolus calculator then points out that you can deliver a part of it delayed.\n\nWith \"Switch the split on automatically\" it sets the shares itself. You see them before you deliver, and can change them or switch them off. Less insulin acts at first, so your glucose may rise higher to begin with.\n\nFat is only known for photos and picked products. Delayed delivery needs a connected pod."
     },
     "eat_timer": {
       "_": "Wait before eating",
