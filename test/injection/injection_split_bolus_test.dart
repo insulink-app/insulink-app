@@ -1,69 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
-import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
+import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/localization/locales.dart';
+import 'package:insulink/src/profile/notifications/notification_threshold.dart';
 import 'package:insulink/src/theme/app_theme.dart';
 
 import '../support/locale_pump.dart';
 import '../support/secure_storage_mock.dart';
 
-/// The hint at the split bolus shows where it can still be acted on, and never
-/// touches the choice itself.
+/// The split suggestion: when it applies, what it starts with, and that its note
+/// only shows where a split is possible.
 void main() {
-  Future<void> show(
-    WidgetTester tester, {
-    bool available = true,
-    bool enabled = false,
-    bool slowMeal = true,
-  }) async {
-    installSecureStorageMock();
-    await Locales.init(['de', 'en']);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: Locales.delegates,
-        supportedLocales: Locales.supportedLocales,
-        home: Scaffold(
-          body: InjectionSplitBolus(
-            available: available,
-            choice: SplitBolusChoice(enabled: enabled),
-            bolus: 8,
-            slowMeal: slowMeal,
-            onChanged: (_) => fail('the hint must not change the split'),
+  const suggestion = SplitSuggestion(
+    suggests: true,
+    switchesOn: true,
+    carbsLimit: 90,
+    fatLimit: 30,
+    split: SplitBolusChoice(enabled: true),
+  );
+
+  test('a meal suits a split from the carbs or the fat limit', () {
+    expect(suggestion.suits(carbs: 89, fat: 29), isFalse);
+    expect(suggestion.suits(carbs: 90, fat: 0), isTrue);
+    expect(suggestion.suits(carbs: 20, fat: 30), isTrue);
+  });
+
+  test('it suggests but never switches on until chosen', () async {
+    final backing = installSecureStorageMock();
+    final fresh = await SplitSuggestion.load();
+    expect((fresh.suggests, fresh.switchesOn), (true, false));
+    backing[SplitSuggestion.enabled.storageKey] = 'false';
+    final off = await SplitSuggestion.load();
+    expect(off.suits(carbs: 200, fat: 100), isFalse);
+  });
+
+  test('every share and duration it can be set to has its own button', () {
+    void offers(NotificationThreshold setting, List<int> options) {
+      for (
+        var value = setting.min;
+        value <= setting.max;
+        value += setting.step
+      ) {
+        expect(options, contains(value));
+      }
+    }
+
+    offers(SplitSuggestion.nowPercent, SplitBolusChoice.nowPercents);
+    offers(SplitSuggestion.overMinutes, SplitBolusChoice.overMinuteOptions);
+  });
+
+  for (final available in [true, false]) {
+    testWidgets('the note with a split possible: $available', (tester) async {
+      installSecureStorageMock();
+      await Locales.init(['de', 'en']);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: Locales.delegates,
+          supportedLocales: Locales.supportedLocales,
+          home: Scaffold(
+            body: InjectionSplitBolus(
+              available: available,
+              choice: suggestion.split,
+              bolus: 8,
+              hintKey: 'injection.split.slow_meal_automatic',
+              onChanged: (_) {},
+            ),
           ),
         ),
-      ),
-    );
-    await settleLocalized(tester);
+      );
+      await settleLocalized(tester);
+      expect(
+        find.textContaining('switched on automatically'),
+        available ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('4,00 U now, 4,00 U spread over 60 min'),
+        available ? findsOneWidget : findsNothing,
+      );
+    });
   }
-
-  final hint = find.textContaining('Large or fatty meal');
-
-  test('a meal is slow from 90 g carbs or 30 g fat', () {
-    expect(const SlowMeal(carbs: 89, fat: 29).isSlow, isFalse);
-    expect(const SlowMeal(carbs: 90, fat: 0).isSlow, isTrue);
-    expect(const SlowMeal(carbs: 20, fat: 30).isSlow, isTrue);
-  });
-
-  testWidgets('a slow meal shows the hint', (tester) async {
-    await show(tester);
-    expect(hint, findsOneWidget);
-  });
-
-  testWidgets('any other meal shows none', (tester) async {
-    await show(tester, slowMeal: false);
-    expect(hint, findsNothing);
-  });
-
-  testWidgets('no hint once the split is on', (tester) async {
-    await show(tester, enabled: true);
-    expect(hint, findsNothing);
-  });
-
-  testWidgets('no hint where a split is impossible', (tester) async {
-    await show(tester, available: false);
-    expect(hint, findsNothing);
-  });
 }
