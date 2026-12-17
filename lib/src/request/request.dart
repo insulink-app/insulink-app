@@ -13,6 +13,7 @@ import 'package:insulink/src/config/environment_options.dart';
 import 'package:insulink/src/request/request_refresh.dart';
 import 'package:insulink/src/request/request_reset.dart';
 import 'package:insulink/src/request/server_reachability.dart';
+import 'package:insulink/src/request/upload_packing.dart';
 import 'package:insulink/src/request/upload_progress_request.dart';
 
 class Request {
@@ -124,7 +125,7 @@ class Request {
           headers: headers,
         ).timeout(timeout);
         _logRequest(method: method, headers: headers, response: response);
-        _reached(response.statusCode);
+        _reached(response);
         return response;
       } catch (exception) {
         _logRequest(method: method, headers: headers, exception: exception);
@@ -144,7 +145,7 @@ class Request {
           body: body,
           response: response,
         );
-        _reached(response.statusCode);
+        _reached(response);
         return response;
       } catch (exception) {
         _aborted = exception is RequestAbortedException;
@@ -162,9 +163,10 @@ class Request {
     }
   }
 
-  void _reached(int statusCode) {
+  void _reached(Response response) {
     lastError = null;
-    ServerReachability.shared.record(statusCode);
+    ServerReachability.shared.record(response.statusCode);
+    UploadPacking.shared.record(response.headers);
   }
 
   /// A dropped [abortTrigger] attempt says nothing about the server.
@@ -176,8 +178,16 @@ class Request {
   }
 
   /// The POST, sent so that [abortTrigger] can drop it when there is one and
-  /// [onUploadProgress] hears how much of it left.
-  Future<Response> _post(Map<String, String> headers, String body) async {
+  /// [onUploadProgress] hears how much of it left. A large body goes out packed
+  /// when the server offers it ([UploadPacking]).
+  Future<Response> _post(Map<String, String> plainHeaders, String text) async {
+    final plain = utf8.encode(text);
+    final packed = await UploadPacking.shared.pack(plain);
+    final body = packed ?? plain;
+    final headers = {
+      ...plainHeaders,
+      if (packed != null) 'Content-Encoding': 'gzip',
+    };
     final trigger = abortTrigger;
     final progress = onUploadProgress;
     if (trigger == null && progress == null) {
@@ -185,10 +195,10 @@ class Request {
     }
     final BaseRequest request = progress == null
         ? (AbortableRequest('POST', Uri.parse(url), abortTrigger: trigger)
-            ..body = body)
+            ..bodyBytes = body)
         : UploadProgressRequest(
             Uri.parse(url),
-            utf8.encode(body),
+            body,
             onProgress: progress,
             abortTrigger: trigger,
           );

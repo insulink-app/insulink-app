@@ -37,6 +37,10 @@ compressed.
 
 ## While the estimate runs
 
+The photos go out as taken. The request is gzipped (`UploadPacking`) when the
+server offers it, which takes about 24 % off the upload: what base64 adds, not
+the images.
+
 The video loops silently where the live picture was, under the scan line; the
 food outlines only appear over a single photo, as they would not follow the
 moving plate. The loop runs forward only: the player cannot play backwards.
