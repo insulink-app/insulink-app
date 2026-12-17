@@ -5,7 +5,8 @@ import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/sport/sport_format.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
-/// One food the photo estimate saw: its name over "100 g · 48 g KH", so the
+/// One food the photo estimate saw: its name over "100 g · 48 g KH" and where
+/// that comes from, so the
 /// name keeps the width up to the right edge. A food the model counted in
 /// pieces carries a "− 4 +" counter there: a miscounted plate is corrected
 /// through [onRecount] with one tap instead of another photo, never below one
@@ -25,6 +26,7 @@ class PhotoFoodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.ink;
+    final source = item.sourceKey;
     final carbsUnit = Locales.string(context, 'nutrition.food.carbs');
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 60),
@@ -40,7 +42,8 @@ class PhotoFoodRow extends StatelessWidget {
                 Text(item.name, style: InkText.row),
                 Text(
                   '${sportDecimal(item.grams, 0)} g · '
-                  '${sportDecimal(item.carbs, 0)} g $carbsUnit',
+                  '${sportDecimal(item.carbs, 0)} g $carbsUnit'
+                  '${source == null ? '' : ' · ${Locales.string(context, source)}'}',
                   style: InkText.caption.copyWith(color: colors.muted),
                 ),
               ],

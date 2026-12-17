@@ -13,6 +13,7 @@ class PhotoEstimateItem {
     required this.fat,
     required this.kcal,
     this.count = 0,
+    this.source = '',
   });
 
   final String name;
@@ -22,6 +23,16 @@ class PhotoEstimateItem {
   final double protein;
   final double fat;
   final double kcal;
+
+  /// Where the nutrition comes from, as the server names it; empty when it did
+  /// not say, or once the user corrected the values.
+  final String source;
+
+  static const _knownSources = {'packaging', 'database', 'web', 'estimate'};
+
+  /// The locale key of [source], null for none or one this app has no word for.
+  String? get sourceKey =>
+      _knownSources.contains(source) ? 'injection.photo.source.$source' : null;
 
   /// Several foods as one, their weights and nutrients summed. Without a count:
   /// mixed foods have no pieces to correct.
@@ -47,6 +58,7 @@ class PhotoEstimateItem {
         protein: (json['protein'] as num?)?.toDouble() ?? 0,
         fat: (json['fat'] as num?)?.toDouble() ?? 0,
         kcal: (json['kcal'] as num?)?.toDouble() ?? 0,
+        source: json['source'] as String? ?? '',
       );
 
   /// The food as the meal entry it is logged as, carrying the meal's
@@ -89,6 +101,7 @@ class PhotoEstimateItem {
       protein: protein * ratio,
       fat: fat * ratio,
       kcal: kcal * ratio,
+      source: source,
     );
   }
 }
