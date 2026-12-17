@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/injection/split_suggestion.dart';
+import 'package:insulink/src/analysis/compression/night_compression_state.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
 import 'package:insulink/src/profile/battery/profile_battery_state.dart';
@@ -15,6 +16,7 @@ import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/profile/notifications/profile_alarm_sound_state.dart';
 import 'package:insulink/src/profile/notifications/profile_connection_state.dart';
 import 'package:insulink/src/profile/notifications/profile_live_notification_state.dart';
+import 'package:insulink/src/profile/night/night_mode.dart';
 import 'package:insulink/src/profile/notifications/notification_setting.dart';
 import 'package:insulink/src/profile/notifications/notification_threshold.dart';
 import 'package:insulink/src/profile/prediction/profile_prediction_state.dart';
@@ -172,8 +174,8 @@ class ProfileSettings {
   }
 
   /// The settings that used to stay on the phone: the fingerprint gates, each
-  /// alarm's tone, the lock-screen and pre-warning notifications, the heart-rate
-  /// zones, and language and theme. A new phone signing in starts with all of
+  /// alarm's tone, the lock-screen and pre-warning notifications, night mode,
+  /// the compression low filter, the heart-rate zones, and language and theme. A new phone signing in starts with all of
   /// them. Language and theme are left out until the user picks one, so a pull
   /// never pins a device that still follows the system.
   static Future<Map<String, String>> _personalSettings() async {
@@ -191,14 +193,18 @@ class ProfileSettings {
         EatTimerSettings.enabled,
         ...SplitSuggestion.switches,
         NotificationSetting.lockscreenGlucose,
+        NotificationSetting.bandBatteryLow,
+        NightCompressionState.hideSetting,
       ])
         setting.storageKey: "${await setting.load()}",
       for (final threshold in const [
         ...PreBolusSettings.thresholds,
         EatTimerSettings.longestWait,
         ...SplitSuggestion.thresholds,
+        NightMode.pulseThreshold,
       ])
         threshold.storageKey: "${await threshold.load()}",
+      NightMode.choiceKey: (await const NightMode().loadChoice()).name,
       HeartRateZones.elevatedKey: "${zones.elevated}",
       HeartRateZones.highKey: "${zones.high}",
       for (final key in const ["language", "theme"])

@@ -15,7 +15,7 @@ enum NightModeChoice { off, on, auto }
 class NightMode {
   const NightMode();
 
-  static const _choiceKey = 'night_mode';
+  static const choiceKey = 'night_mode';
   static const _detectedKey = 'night_mode_detected';
 
   /// The pulse below which automatic night mode counts the wearer as asleep.
@@ -31,12 +31,12 @@ class NightMode {
   static const _storage = FlutterSecureStorage();
 
   Future<NightModeChoice> loadChoice() async {
-    final raw = await _storage.read(key: _choiceKey);
+    final raw = await _storage.read(key: choiceKey);
     return NightModeChoice.values.asNameMap()[raw] ?? NightModeChoice.off;
   }
 
   Future<void> saveChoice(NightModeChoice choice) =>
-      _storage.write(key: _choiceKey, value: choice.name);
+      _storage.write(key: choiceKey, value: choice.name);
 
   /// Whether the automatic detection currently sees a sleeping wearer.
   Future<bool> detected() async =>

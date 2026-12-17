@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/activity_mode/activity_mode_settings.dart';
+import 'package:insulink/src/profile/night/night_mode.dart';
 import 'package:insulink/src/profile/security/profile_security_state.dart';
 import 'package:insulink/src/pump/loop/loop_mode_backup.dart';
 import 'package:insulink/src/pump/loop/loop_settings.dart';
@@ -51,7 +52,9 @@ class RemoteSettingsReview {
       LoopModeBackup.key,
     ])
       key: RemoteSettingsGroup.automation,
-    for (final key in const [
+    for (final key in [
+      NightMode.choiceKey,
+      NightMode.pulseThreshold.storageKey,
       'glucose_urgent_low',
       'glucose_low',
       'glucose_high',
