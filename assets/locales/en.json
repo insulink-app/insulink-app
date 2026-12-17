@@ -1917,8 +1917,8 @@
       }
     },
     "memory": {
-      "eaten": "Last eaten: #, # g with # U",
-      "glucose": "Glucose then: # at the start, at most # after # min, lowest # (# min observed)"
+      "eaten": "Last eaten: #, ## g with ### U",
+      "glucose": "Glucose then: # at the start, at most ## after ### min, lowest #### (##### min observed)"
     },
     "split": {
       "_": "Deliver delayed",

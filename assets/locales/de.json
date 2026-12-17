@@ -1917,8 +1917,8 @@
       }
     },
     "memory": {
-      "eaten": "Zuletzt gegessen: #, # g mit # E",
-      "glucose": "Glukose damals: # zu Beginn, höchstens # nach # min, tiefstens # (# min beobachtet)"
+      "eaten": "Zuletzt gegessen: #, ## g mit ### E",
+      "glucose": "Glukose damals: # zu Beginn, höchstens ## nach ### min, tiefstens #### (##### min beobachtet)"
     },
     "split": {
       "_": "Verzögert abgeben",
