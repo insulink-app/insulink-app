@@ -6,12 +6,13 @@ days is predictable, so the app offers part of its bolus ahead of it. The offer
 is a notification with a button. Nothing is ever given without the tap.
 
 Off by default (Settings, Notifications, Glucose): it offers insulin, so it has
-to be chosen. Three numbers belong to the user (`PreBolusSettings`):
+to be chosen. Four numbers belong to the user (`PreBolusSettings`):
 
 | Setting | Key | Default | Range |
 |---|---|---|---|
 | Lead before the meal | `pre_bolus_lead_minutes` | 20 min | 5 to 45 |
 | Share of the usual meal | `pre_bolus_share_percent` | 50 % | 10 to 100 |
+| Remind again after | `pre_bolus_snooze_minutes` | 15 min | 5 to 60 |
 | Period to look for patterns | `pre_bolus_window_weeks` | 12 weeks | 1 to 26 |
 
 ## What counts as a routine (`MealRoutineFinder`)
@@ -83,6 +84,15 @@ formula (`ProfileBolusState.suggestedBolus`): a reading under target takes some
 off, insulin already on board takes off the correction part. The result is held
 to the user's maximum bolus and snapped to the pod's pulse grid. Below 0.3 U
 there is no offer.
+
+## Putting it off (`PreBolusSnooze`)
+
+The second button brings the offer back later, counted from the tap, and as
+often as it is pressed. Only the meal and the time are kept, never the dose: the
+new offer is sized for the glucose and the insulin on board of that moment, and
+passes the same glucose limits. If they do not allow it, it waits up to 15 min
+and then lapses. A meal logged in between ends it. The place no longer matters,
+because the user said themselves that the meal is still coming.
 
 ## After the tap
 

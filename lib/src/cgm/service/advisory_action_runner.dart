@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../injection/bolus_delivery.dart';
 import '../../injection/pending_meal_bolus.dart';
 import '../../injection/pre_bolus/open_pre_bolus.dart';
+import '../../injection/pre_bolus/pre_bolus_settings.dart';
+import '../../injection/pre_bolus/pre_bolus_snooze.dart';
 import '../../nutrition/meal/meal.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../nutrition/nutrition_sync.dart';
@@ -59,6 +61,8 @@ class AdvisoryActionRunner {
         await _deliverMealBolus(request);
       } else if (request.isPreBolus) {
         await _deliverPreBolus(request);
+      } else if (request.isSnooze) {
+        await _snoozePreBolus(request);
       } else if (request.isBolus) {
         await _deliverBolus(request);
       } else {
@@ -119,6 +123,19 @@ class AdvisoryActionRunner {
           units: logged.bolus,
           at: logged.time,
         ),
+      );
+    }
+  }
+
+  /// Put the pre-bolus offer off. Nothing is said: the notification is gone and
+  /// comes back by itself (`PreBolusCheck`).
+  Future<void> _snoozePreBolus(AdvisoryRequest request) async {
+    const store = PreBolusSnoozeStore();
+    final minutes = await PreBolusSettings.snoozeMinutes.load();
+    final offered = await store.load();
+    if (offered != null) {
+      await store.save(
+        offered.until(request.at.add(Duration(minutes: minutes))),
       );
     }
   }
