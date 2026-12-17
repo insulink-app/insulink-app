@@ -70,6 +70,7 @@ class Meal {
     int? glucoseMgdl,
     double? bolus,
     List<MealEntry>? entries,
+    int? splitOf,
   }) => Meal(
     time: time ?? this.time,
     carbs: carbs ?? this.carbs,
@@ -77,7 +78,7 @@ class Meal {
     bolus: bolus ?? this.bolus,
     entries: entries ?? this.entries,
     deliveredByPump: deliveredByPump,
-    splitOf: splitOf,
+    splitOf: splitOf ?? this.splitOf,
   );
 
   factory Meal.fromJson(Map<String, dynamic> json) => Meal(

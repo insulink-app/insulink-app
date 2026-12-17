@@ -100,6 +100,14 @@ class NotificationSetting {
     'profile.sleep_summary.description',
   );
 
+  /// Whether a pre-bolus is offered ahead of a routine meal
+  /// (`docs/PRE_BOLUS.md`). OFF until chosen: it offers insulin.
+  static const preBolus = NotificationSetting(
+    'pre_bolus_offer',
+    'profile.pre_bolus.description',
+    defaultValue: false,
+  );
+
   Future<bool> load() async {
     final raw = await const FlutterSecureStorage().read(key: storageKey);
     if (raw == null) {

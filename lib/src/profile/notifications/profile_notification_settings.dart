@@ -32,6 +32,7 @@ class ProfileNotificationSettings extends StatelessWidget {
         _NotificationGroup('profile.notification_group.glucose', [
           ProfileConnectionToggle(),
           NotificationToggle(NotificationSetting.advisory),
+          NotificationToggle(NotificationSetting.preBolus),
         ]),
         _NotificationGroup('profile.notification_group.sensor', [
           NotificationToggle(NotificationSetting.expiry),

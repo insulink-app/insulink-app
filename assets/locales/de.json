@@ -1754,6 +1754,9 @@
     },
     "sleep_summary": {
       "description": "Die letzte Nacht melden, sobald der Schlaf angekommen ist"
+    },
+    "pre_bolus": {
+      "description": "Vorbolus vor gewohnten Mahlzeiten vorschlagen"
     }
   },
   "injection": {
@@ -1840,7 +1843,8 @@
       "percent": "# %",
       "minutes": "# min"
     },
-    "active_insulin_planned": "davon # E noch geplant, verzögerter Bolus"
+    "active_insulin_planned": "davon # E noch geplant, verzögerter Bolus",
+    "pre_bolus": "Vorbolus: # E abgezogen"
   },
   "service": {
     "connecting": "Verbinde…",
@@ -1994,6 +1998,14 @@
     "sleep_summary": {
       "title": "Letzte Nacht",
       "body": "Du hast # geschlafen."
+    },
+    "pre_bolus": {
+      "title": "Bald Essenszeit",
+      "body": "Hier isst du meist gegen # Uhr, etwa ## g KH. Jetzt ###.",
+      "done": "# E Vorbolus abgegeben. Trag dein Essen ein, der Rechner zieht ihn ab.",
+      "unmatched_title": "Vorbolus ohne Essen",
+      "unmatched_body": "# E Vorbolus wirken, aber es ist noch kein Essen eingetragen. Iss jetzt oder behalte deinen Zucker im Blick.",
+      "handled": "Du hast seit dem Vorschlag schon gegessen. Es wurde kein Vorbolus abgegeben."
     }
   },
   "hba1c": {

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../injection/bolus_delivery.dart';
 import '../../injection/pending_meal_bolus.dart';
+import '../../injection/pre_bolus/open_pre_bolus.dart';
 import '../../nutrition/meal/meal.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../nutrition/nutrition_sync.dart';
@@ -56,6 +57,8 @@ class AdvisoryActionRunner {
     try {
       if (request.isMealBolus) {
         await _deliverMealBolus(request);
+      } else if (request.isPreBolus) {
+        await _deliverPreBolus(request);
       } else if (request.isBolus) {
         await _deliverBolus(request);
       } else {
@@ -91,6 +94,35 @@ class AdvisoryActionRunner {
     await _deliverBolus(request, meal: pending.meal);
   }
 
+  /// Deliver a pre-bolus and keep it as credit for the meal it was offered
+  /// for ([OpenPreBolus]), so the calculator does not dose those carbs again.
+  ///
+  /// Refused when a meal was logged since the offer: that meal already has its
+  /// bolus, and this one would dose the same carbs a second time.
+  Future<void> _deliverPreBolus(AdvisoryRequest request) async {
+    final meals = await const MealStore().loadMeals();
+    if (meals.any(
+      (meal) =>
+          meal.carbs >= OpenPreBolus.mealCarbs && meal.time.isAfter(request.at),
+    )) {
+      await _alarms.notifyAdvisoryOutcome('alarm.pre_bolus.handled', const []);
+      return;
+    }
+    final logged = await _deliverBolus(
+      request,
+      doneKey: 'alarm.pre_bolus.done',
+    );
+    if (logged != null) {
+      await const OpenPreBolusStore().save(
+        OpenPreBolus(
+          mealKey: logged.logKey,
+          units: logged.bolus,
+          at: logged.time,
+        ),
+      );
+    }
+  }
+
   /// Send the suggested dose to the pod and log what the pod confirmed, on
   /// [meal] when it covers one.
   ///
@@ -99,14 +131,20 @@ class AdvisoryActionRunner {
   /// suppress the next correction through insulin on board, so that case is
   /// refused outright instead. The notification offers this action only while a
   /// pod is paired; this guard covers a pod deactivated in between.
-  Future<void> _deliverBolus(AdvisoryRequest request, {Meal? meal}) async {
+  ///
+  /// Returns the logged entry, or null when nothing went in.
+  Future<Meal?> _deliverBolus(
+    AdvisoryRequest request, {
+    Meal? meal,
+    String doneKey = 'alarm.advisory.bolus_done',
+  }) async {
     final store = await PodStore.open();
     if (!store.hasPod) {
       await _alarms.notifyAdvisoryOutcome(
         'alarm.advisory.bolus_failed',
         const [],
       );
-      return;
+      return null;
     }
     final delivery = await serviceDelivery(store);
     final outcome = await delivery.deliver(
@@ -118,19 +156,21 @@ class AdvisoryActionRunner {
         'alarm.advisory.bolus_failed',
         const [],
       );
-      return;
+      return null;
     }
-    await _logMeal(
+    final logged = await _logMeal(
       request,
       carbs: meal?.carbs ?? 0,
       bolus: outcome.recordedUnits,
       byPump: true,
       entries: meal?.entries ?? const [],
+      claimsPreBolus: meal != null,
     );
     await const AdvisoryDeliveryStore().record(outcome.recordedUnits);
-    await _alarms.notifyAdvisoryOutcome('alarm.advisory.bolus_done', [
+    await _alarms.notifyAdvisoryOutcome(doneKey, [
       outcome.recordedUnits.toStringAsFixed(2),
     ]);
+    return logged;
   }
 
   /// The delivery path, wired to the SERVICE lease so it cannot connect while
@@ -157,26 +197,45 @@ class AdvisoryActionRunner {
   /// so the entry survives the next pull (which replaces the local log with the
   /// account's). The service then pings the UI (`t: 'meals'`), which re-reads the
   /// log, so what the service wrote here is what the app shows.
-  Future<void> _logMeal(
+  ///
+  /// A photographed meal ([claimsPreBolus]) takes over a waiting pre-bolus the
+  /// way the calculator does when it confirms one, because its dose was sized
+  /// there with that pre-bolus taken off.
+  Future<Meal> _logMeal(
     AdvisoryRequest request, {
     required double carbs,
     required double bolus,
     required bool byPump,
     List<MealEntry> entries = const [],
+    bool claimsPreBolus = false,
   }) async {
     const store = MealStore();
     final meals = await store.loadMeals();
-    meals.add(
-      Meal(
-        time: DateTime.now(),
-        carbs: carbs,
-        glucoseMgdl: request.glucoseMgdl,
-        bolus: bolus,
-        entries: entries,
-        deliveredByPump: byPump,
-      ),
+    final meal = Meal(
+      time: DateTime.now(),
+      carbs: carbs,
+      glucoseMgdl: request.glucoseMgdl,
+      bolus: bolus,
+      entries: entries,
+      deliveredByPump: byPump,
     );
+    if (claimsPreBolus) {
+      await _claimPreBolus(meals, meal);
+    }
+    meals.add(meal);
     await store.saveMeals(meals);
     NutritionSync().pushMeals();
+    return meal;
+  }
+
+  /// Marks the waiting pre-bolus in [meals] as part of [meal]'s dose.
+  Future<void> _claimPreBolus(List<Meal> meals, Meal meal) async {
+    const store = OpenPreBolusStore();
+    final entry = (await store.load())?.waitingEntry(meals);
+    if (entry == null) {
+      return;
+    }
+    meals[meals.indexOf(entry)] = entry.copyWith(splitOf: meal.logKey);
+    await store.clear();
   }
 }

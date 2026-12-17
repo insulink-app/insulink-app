@@ -1754,6 +1754,9 @@
     },
     "sleep_summary": {
       "description": "Report last night's sleep once it has arrived"
+    },
+    "pre_bolus": {
+      "description": "Offer a pre-bolus before routine meals"
     }
   },
   "injection": {
@@ -1840,7 +1843,8 @@
       "percent": "# %",
       "minutes": "# min"
     },
-    "active_insulin_planned": "# U of it still planned, delayed bolus"
+    "active_insulin_planned": "# U of it still planned, delayed bolus",
+    "pre_bolus": "Pre-bolus: # U taken off"
   },
   "service": {
     "connecting": "Connecting…",
@@ -1994,6 +1998,14 @@
     "sleep_summary": {
       "title": "Last night",
       "body": "You slept #."
+    },
+    "pre_bolus": {
+      "title": "Mealtime soon",
+      "body": "You usually eat here around #, about ## g carbs. Now ###.",
+      "done": "# U pre-bolus delivered. Log your meal, the calculator takes it off.",
+      "unmatched_title": "Pre-bolus without a meal",
+      "unmatched_body": "# U pre-bolus is acting, but no meal is logged yet. Eat now or keep an eye on your glucose.",
+      "handled": "You logged a meal since the offer. No pre-bolus was delivered."
     }
   },
   "hba1c": {

@@ -8,6 +8,10 @@ const String advisoryBolusAction = 'advisory_bolus';
 /// Notification-action id for the missed-meal warning's "deliver it" button.
 const String mealBolusAction = 'meal_bolus';
 
+/// Notification-action id for the pre-bolus offer's "deliver it" button
+/// (`docs/PRE_BOLUS.md`).
+const String preBolusAction = 'pre_bolus';
+
 /// A countermeasure the user accepted from a pre-warning notification, buffered
 /// until the service isolate can carry it out.
 class AdvisoryRequest {
@@ -17,6 +21,7 @@ class AdvisoryRequest {
     required this.glucoseMgdl,
     required this.at,
     this.isMealBolus = false,
+    this.isPreBolus = false,
   });
 
   /// Insulin units when [isBolus], otherwise grams of fast carbohydrate. Already
@@ -28,6 +33,10 @@ class AdvisoryRequest {
   /// A [isBolus] that covers a photographed meal rather than correcting glucose:
   /// honoured only while that meal is still waiting ([PendingMealBolus]).
   final bool isMealBolus;
+
+  /// A [isBolus] given ahead of a routine meal: logged carb-free and kept as
+  /// credit for that meal ([OpenPreBolus]).
+  final bool isPreBolus;
 
   /// The reading the suggestion was computed from, logged with the meal.
   final int glucoseMgdl;
@@ -67,8 +76,13 @@ class AdvisoryRequest {
       return null;
     }
     return AdvisoryRequest(
-      isBolus: parts[0] == 'bolus' || parts[0] == mealBolusAction,
+      isBolus: const {
+        'bolus',
+        mealBolusAction,
+        preBolusAction,
+      }.contains(parts[0]),
       isMealBolus: parts[0] == mealBolusAction,
+      isPreBolus: parts[0] == preBolusAction,
       amount: amount,
       glucoseMgdl: glucoseMgdl,
       at: DateTime.fromMillisecondsSinceEpoch(millis),

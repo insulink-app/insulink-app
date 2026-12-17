@@ -184,6 +184,7 @@ class ProfileSettings {
         entry.key.toneStorageKey: entry.value.name,
       for (final setting in const [
         NotificationSetting.advisory,
+        NotificationSetting.preBolus,
         NotificationSetting.lockscreenGlucose,
       ])
         setting.storageKey: "${await setting.load()}",

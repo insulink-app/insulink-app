@@ -32,6 +32,7 @@ import '../../sport/training/cardio_models.dart';
 import '../cgm_store.dart';
 import '../glucose_prediction.dart';
 import 'advisory_action.dart';
+import '../../injection/pre_bolus/pre_bolus_planner.dart';
 import 'package:insulink/src/base/release_log_gate.dart';
 
 /// Notification-action ids for the "training detected" confirm prompt.
@@ -81,7 +82,8 @@ void serviceNotificationAction(NotificationResponse response) {
   final actionId = response.actionId;
   if (actionId == advisoryCarbsAction ||
       actionId == advisoryBolusAction ||
-      actionId == mealBolusAction) {
+      actionId == mealBolusAction ||
+      actionId == preBolusAction) {
     _advisoryNotificationAction(actionId!, response.payload);
     return;
   }
@@ -117,6 +119,7 @@ void _advisoryNotificationAction(String actionId, String? payload) {
     switch (actionId) {
       advisoryBolusAction => 'bolus',
       mealBolusAction => mealBolusAction,
+      preBolusAction => preBolusAction,
       _ => 'carbs',
     },
     amount,
@@ -240,6 +243,10 @@ class G7AlarmManager {
 
   /// Notification id for the "sensor keeps repeating one value" warning.
   static const _stuckValueId = 108;
+
+  /// The pre-bolus offer and its "no meal yet" warning (`docs/PRE_BOLUS.md`).
+  static const _preBolusOfferId = 140;
+  static const _preBolusUnmatchedId = 141;
 
   /// Notification id for the morning "last night you slept …" summary. Public
   /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
@@ -908,6 +915,63 @@ class G7AlarmManager {
       ),
     );
     return true;
+  }
+
+  /// Offer a pre-bolus ahead of a routine meal, with the button that delivers
+  /// it. The body names the routine and the reading the dose was sized for,
+  /// because the button acts on both unseen. Returns false while silent mode
+  /// holds notifications back, so the offer is not counted as made.
+  Future<bool> notifyPreBolusOffer(PreBolusOffer offer) async {
+    if ((await ProfileSilentState.load()).mutesNotifications) {
+      return false;
+    }
+    final action = await _correctionAction(
+      offer.units,
+      actionId: preBolusAction,
+    );
+    if (action == null) {
+      return false;
+    }
+    await _plugin.show(
+      id: _preBolusOfferId,
+      title: await _strings.get('alarm.pre_bolus.title'),
+      body: await _preBolusBody(offer),
+      notificationDetails: NotificationDetails(
+        android: await _warningChannel(
+          action: action,
+          clearAfter: AdvisoryRequest.validFor,
+        ),
+      ),
+      payload: _actionPayload(offer.units, offer.glucose.mgdl),
+    );
+    return true;
+  }
+
+  Future<String> _preBolusBody(PreBolusOffer offer) async {
+    final unit = (await ProfileGlucoseState.loadThresholds()).unit;
+    final minute = offer.routine.minuteOfDay;
+    final clock = '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
+    return _strings.formatAll('alarm.pre_bolus.body', [
+      clock,
+      offer.routine.carbs.round(),
+      _formatValue(offer.glucose.mgdl, unit, offer.glucose.trendPerMinute),
+    ]);
+  }
+
+  /// Warn that a pre-bolus went in and no meal followed. Not held back by
+  /// silent mode: that insulin is acting with no carbs against it.
+  Future<void> notifyPreBolusUnmatched(double units) async {
+    await _plugin.show(
+      id: _preBolusUnmatchedId,
+      title: await _strings.get('alarm.pre_bolus.unmatched_title'),
+      body: await _strings.format(
+        'alarm.pre_bolus.unmatched_body',
+        units.toStringAsFixed(2),
+      ),
+      notificationDetails: NotificationDetails(
+        android: await _warningChannel(),
+      ),
+    );
   }
 
   /// Withdraw the stuck-value warning once the sensor reports a new value.
