@@ -135,4 +135,18 @@ void main() {
     expect(corrected.items.first.count, bread.count);
     expect(corrected.entries().first.photoId, 'abc');
   });
+
+  test('a source survives a recount but not a correction by hand', () {
+    final item = PhotoEstimateItem.fromJson({
+      'name': 'Toast',
+      'count': 2,
+      'grams': 50,
+      'carbs': 24,
+      'source': 'packaging',
+    });
+    expect(item.sourceKey, 'injection.photo.source.packaging');
+    expect(item.recounted(3).source, 'packaging');
+    expect(item.corrected(item.entry()).sourceKey, isNull);
+    expect(estimate.items.first.sourceKey, isNull);
+  });
 }

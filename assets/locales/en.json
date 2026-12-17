@@ -1903,6 +1903,12 @@
       "other_open": "Show the other foods",
       "edit": "Edit food",
       "other_close": "Hide the other foods",
+      "source": {
+        "packaging": "from the label",
+        "database": "database",
+        "web": "from the web",
+        "estimate": "estimated"
+      },
       "step": {
         "looking": "Looking at the photo",
         "searching": "Searching online: #",
