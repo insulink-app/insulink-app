@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'calibration_bounds.dart';
+
 // (de)serialization for caching lives in this file; see toJson/fromJson below.
 
 /// Locale key for a G7 algorithm/calibration state (Dexcom `AlgorithmState`),
@@ -71,11 +73,9 @@ class G7DeviceInfo {
   int? temperatureC;
 
   // --- calibration bounds (control opcode 0x32) -----------------------------
-  // Read-only status the sensor reports about (optional) BG calibration. Layout
-  // verified against DiaBLE's DexcomG7 calibrationBounds parse. We do NOT yet
-  // send the 0x34 calibrate write — its payload isn't verified in any open
-  // source (see docs/PROTOCOL.md). This read tells us whether/when a calibration
-  // would be accepted and the last BG that was entered.
+  // The sensor's calibration state. Layout verified against DiaBLE and LoopKit
+  // G7SensorKit; it gates the 0x34 calibrate write (`protocol/calibration.dart`,
+  // docs/CALIBRATION.md) and tells when an accepted value has been processed.
   /// Whether the sensor currently accepts a BG calibration.
   bool? calibrationsPermitted;
 
@@ -85,9 +85,18 @@ class G7DeviceInfo {
   /// Seconds-since-session-start of the last calibration (0 = none).
   int? lastCalTimeSec;
 
-  /// Raw `CalibrationProcessingStatus` byte (kept raw — the enum mapping isn't
-  /// verified in the open references).
+  /// Raw `CalibrationProcessingStatus` byte; [calibrationProcessing] names it.
   int? calProcessingStatus;
+
+  /// Raw byte of the display that entered the last calibration;
+  /// [calibrationDisplay] names it.
+  int? calDisplay;
+
+  G7CalibrationProcessing get calibrationProcessing =>
+      G7CalibrationProcessing.fromByte(calProcessingStatus);
+
+  G7CalibrationDisplay get calibrationDisplay =>
+      G7CalibrationDisplay.fromByte(calDisplay);
 
   /// Explicit default constructor (required once a factory ctor is declared).
   G7DeviceInfo();
@@ -127,6 +136,7 @@ class G7DeviceInfo {
     'calLastBg': lastCalBgValue,
     'calLastTime': lastCalTimeSec,
     'calProc': calProcessingStatus,
+    'calDisplay': calDisplay,
   };
 
   factory G7DeviceInfo.fromJson(Map<String, dynamic> json) {
@@ -148,6 +158,7 @@ class G7DeviceInfo {
     info.lastCalBgValue = json['calLastBg'] as int?;
     info.lastCalTimeSec = json['calLastTime'] as int?;
     info.calProcessingStatus = json['calProc'] as int?;
+    info.calDisplay = json['calDisplay'] as int?;
     return info;
   }
 
@@ -215,7 +226,7 @@ class G7DeviceInfo {
     return true;
   }
 
-  /// calibrationBounds (0x32, 20 bytes) — read-only calibration status.
+  /// calibrationBounds (0x32, 20 bytes): the calibration status.
   /// data[1]=status, [2]=sessionNumber, [3..6]=sessionSignature,
   /// [7..8]=lastBGValue, [9..12]=lastCalibrationTime, [13]=processingStatus,
   /// [14]=calibrationsPermitted, [15]=lastBGDisplay, [16..19]=lastProcessingUpdate.
@@ -227,6 +238,7 @@ class G7DeviceInfo {
     lastCalTimeSec = bytes.getUint32(9, Endian.little);
     calProcessingStatus = data[13];
     calibrationsPermitted = data[14] != 0;
+    calDisplay = data[15];
     return true;
   }
 }

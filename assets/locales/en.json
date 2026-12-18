@@ -425,7 +425,9 @@
       "temperature": "Temperature",
       "mac": "Address",
       "predicted": "Predicted",
-      "trend": "Trend"
+      "trend": "Trend",
+      "cal_processing": "Cal. processing",
+      "last_cal_by": "Calibrated via"
     },
     "value": {
       "expired": "expired",
@@ -472,6 +474,65 @@
       "make_primary_title": "Use as main sensor?",
       "make_primary_body": "History, alarms and sync then come from this sensor. The current main sensor keeps running next to it.",
       "make_primary_confirm": "Switch"
+    },
+    "calibration": {
+      "_": "Calibration",
+      "action": "Calibrate",
+      "hint": "Only with a steady value and a fresh fingerstick.",
+      "not_permitted": "The sensor does not accept a calibration right now.",
+      "busy": "The sensor is still processing a calibration.",
+      "warning": "A calibration stays in the sensor for good and shifts every value after it. Only calibrate when your glucose is steady, with a fresh fingerstick and clean hands.",
+      "field": "Fingerstick glucose",
+      "range": "From # to ##",
+      "delivery": "The value goes to the sensor with its next connection, usually within 5 minutes. If no connection comes within 5 minutes, it is dropped.",
+      "submit": "Calibrate",
+      "auth_reason": "Confirm to calibrate the sensor",
+      "dismiss": "Dismiss",
+      "phase": {
+        "waiting": "#: waiting for the sensor, up to 5 minutes.",
+        "accepted": "#: accepted by the sensor.",
+        "processing": "#: accepted, the sensor is processing it, about 10 minutes.",
+        "done": "#: calibration complete.",
+        "rejected": "#: rejected by the sensor.",
+        "expired": "#: not sent, the fingerstick was older than 5 minutes."
+      },
+      "refusal": {
+        "factory_calibrated": "The sensor is factory calibrated and takes no value.",
+        "acceptance_error": "The sensor reports an error while accepting it.",
+        "unspecified": "It gives no reason.",
+        "outside_range": "The value is outside the allowed range.",
+        "timestamp_in_future": "The fingerstick time lies in the future.",
+        "duplicate": "The value was already sent.",
+        "earlier_than_session_start": "The fingerstick is from before the sensor started.",
+        "not_in_order": "The fingerstick is older than the last calibration.",
+        "already_entered": "The value was already entered.",
+        "disabled": "Calibration is switched off on this sensor.",
+        "not_permitted": "The sensor does not accept a calibration right now.",
+        "bounds_failed": "The value is too far from the sensor reading.",
+        "extreme_outlier": "The value is extremely far from the sensor reading.",
+        "stale": "The fingerstick is too old.",
+        "unknown": "The reason is unknown."
+      },
+      "processing": {
+        "none": "none",
+        "factory_calibrated": "factory",
+        "in_progress": "running",
+        "complete_high": "complete",
+        "complete_low": "complete, low confidence",
+        "unknown": "unknown"
+      },
+      "display": {
+        "unknown": "unknown",
+        "medical": "medical device",
+        "phone": "phone",
+        "watch": "watch",
+        "receiver": "receiver",
+        "pump": "pump",
+        "reader": "reader",
+        "tool": "tool",
+        "other": "other device",
+        "transmitter": "transmitter"
+      }
     }
   },
   "pump": {

@@ -80,8 +80,18 @@ class SensorAttributes {
             : 'sensor.value.cal_not_allowed',
       ),
     );
+    _add(
+      rows,
+      'sensor.field.cal_processing',
+      localize(info.calibrationProcessing.localeKey),
+    );
     if ((info.lastCalBgValue ?? 0) > 0) {
       _add(rows, 'sensor.field.last_cal_bg', '${info.lastCalBgValue} mg/dL');
+      _add(
+        rows,
+        'sensor.field.last_cal_by',
+        localize(info.calibrationDisplay.localeKey),
+      );
     }
   }
 

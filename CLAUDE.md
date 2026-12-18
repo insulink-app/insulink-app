@@ -598,7 +598,7 @@ the widget cannot drift away from the app on what is in range.
   little-endian; `mgdL` is a 12-bit field. Glucose/backfill are **plaintext**.
 - `device_info.dart`: parses `0x4A`/`0x52`/`0x22` (firmware, software #, serial,
   session/warmup length, hardware/algorithm version, battery) + `0x32`
-  calibrationBounds (read-only: permitted?, last cal BG/time) + algorithm-state
+  calibrationBounds (permitted?, processing, last cal BG/time/display) + algorithm-state
   labels. Requested right after auth in `connection.dart`. These metadata replies
   are **best-effort** in the brief reconnect window — version is static so it's
   only re-requested while unknown, to leave room for battery/cal.
@@ -606,11 +606,16 @@ the widget cannot drift away from the app on what is in range.
   after the first EGV. Gap-based — full last 24 h until ~a continuous day is
   cached, then only the gap since the newest stored point. Request it
   **immediately** (the link drops within ~1 s; deferring loses it).
-- **Calibration is read-only.** The `0x32` status is parsed/shown; the `0x34`
-  calibrate WRITE is NOT implemented — its payload isn't verified in any open
-  source (opcode confirmed via DiaBLE; the G6 frame is `34 ‖ glucose(LE16) ‖
-  dexTime(LE32) ‖ CRC16`, unverified for G7). The G7 is factory-calibrated and
-  works fully without it; a verified BLE-HCI capture is needed before sending it.
+- **Calibration is a one-shot write in the connect window.** The sensor page
+  leaves a fingerstick value in `CalibrationStore` (one slot, read straight
+  from secure storage by both isolates); `G7CalibrationSender` reads it right
+  after auth and sends the 7-byte `0x34` (`34 ‖ mg/dL LE16 ‖ sensor-seconds
+  LE32`, no CRC, ported from G7SensorKit `dev`) right after the EGV reply, at
+  most once per connect, then re-requests `0x32` to follow the processing.
+  Older than 5 min → dropped; not permitted / processing → not sent. Never add
+  a retry loop: one send, one more on the next connect only if the first got no
+  reply. Calibration is permanent on the sensor. Frame + reply table:
+  `docs/PROTOCOL.md`; flow: `docs/CALIBRATION.md`.
 - **Two glucose stores, different time bases.** The per-sensor `loadReadings`
   history (`CgmController.byTime`) is keyed by **seconds-since-session-start**,
   capped, and reset on a new sensor — it's the current-session overview chart.
@@ -686,6 +691,9 @@ the widget cannot drift away from the app on what is in range.
 `docs/` holds the per-topic knowledge files (one focused subject each):
 - `docs/PROTOCOL.md` — full byte-level **Dexcom G7** protocol spec + source
   citations (Juggluco, DiaBLE, G7SensorKit, xDrip).
+- `docs/CALIBRATION.md` — the **G7 fingerstick calibration**: the hand-off
+  from the page to the service, when the frame goes out in the connect window,
+  what is dropped and why, and how the page reads processing and done.
 - `docs/VENDOR_KEYS.md` — the **manufacturers' key material** (Dexcom G7 display
   certificates + key, Omnipod DASH Milenage operator constant, Libre 3 keys +
   Abbott blob): never committed, all in the gitignored `assets/vendor_keys/`,

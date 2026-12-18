@@ -114,6 +114,10 @@ class ProfileGlucoseState extends ChangeNotifier {
   double toDisplay(int mgdl) =>
       _unit == GlucoseUnit.mgdl ? mgdl.toDouble() : mgdl * _mmolPerMgdl;
 
+  /// A value typed in the chosen unit, back in whole mg/dL.
+  int toMgdl(double display) =>
+      (_unit == GlucoseUnit.mgdl ? display : display / _mmolPerMgdl).round();
+
   /// Formatted value WITHOUT a unit suffix (`"120"` or `"6.7"`).
   String format(int mgdl) => _unit == GlucoseUnit.mgdl
       ? '$mgdl'

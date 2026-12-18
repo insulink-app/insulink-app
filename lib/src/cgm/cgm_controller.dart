@@ -12,6 +12,8 @@ import 'package:insulink/src/base/device_lifespan.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     hide NotificationVisibility;
 import 'package:insulink/src/cgm/service/advisory_delivery.dart';
+import 'package:insulink/src/cgm/calibration/calibration_record.dart';
+import 'package:insulink/src/cgm/calibration/calibration_store.dart';
 import 'package:insulink/src/cgm/service/alarms.dart';
 import 'package:insulink/src/cgm/cgm_connection.dart';
 import 'package:insulink/src/cgm/service/cgm_service.dart';
@@ -755,6 +757,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     _restoreFromCache(store);
     _prediction = await _predictionCache.load();
     _advisoryDelivery = await const AdvisoryDeliveryStore().load();
+    await _readCalibration();
     notifyListeners();
     // Show the cached forecast immediately, then fetch a fresh one (kept on
     // failure) so a reload isn't blank until the next reading.
@@ -953,6 +956,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
   /// in the service isolate.
   Future<void> _reloadFromStore() async {
     await _readAdvisoryDelivery();
+    await _readCalibration();
     final store = _store;
     if (store == null) {
       return;
@@ -1514,6 +1518,43 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     }
     await const AdvisoryDeliveryStore().clear();
+  }
+
+  /// The fingerstick calibration of the shown sensor, as the service last
+  /// wrote it (`docs/CALIBRATION.md`). Re-read on the same triggers as
+  /// [advisoryDelivery].
+  CalibrationRecord? get calibration => _calibration;
+  CalibrationRecord? _calibration;
+
+  Future<void> _readCalibration() async {
+    final record = await const CalibrationStore().load();
+    _calibration = record?.sensorKey == _key ? record : null;
+  }
+
+  /// Leaves [mgdl], measured now, for the service to send on the sensor's next
+  /// connect.
+  Future<void> calibrate(int mgdl) async {
+    final record = CalibrationRecord(
+      sensorKey: _key,
+      glucoseMgdl: mgdl,
+      takenAt: DateTime.now(),
+    );
+    await const CalibrationStore().save(record);
+    _calibration = record;
+    _notifyIfAlive();
+  }
+
+  /// Takes the status down, and withdraws the entry if it has not gone out.
+  Future<void> dismissCalibration() async {
+    _calibration = null;
+    _notifyIfAlive();
+    await const CalibrationStore().clear();
+  }
+
+  void _notifyIfAlive() {
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   /// On resume: catch up on whatever the service persisted while we were away,

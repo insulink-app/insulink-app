@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/cgm/protocol/calibration_bounds.dart';
 import 'package:insulink/src/cgm/protocol/device_info.dart';
 
 void main() {
@@ -60,13 +61,14 @@ void main() {
       expect(info.temperatureC, -2);
     });
 
-    test('0x32 calibration bounds: read-only status', () {
+    test('0x32 calibration bounds: the calibration status', () {
       final bytes = ByteData(20);
       bytes.setUint8(0, 0x32);
       bytes.setUint16(7, 110, Endian.little);
       bytes.setUint32(9, 4200, Endian.little);
       bytes.setUint8(13, 1);
       bytes.setUint8(14, 1);
+      bytes.setUint8(15, 4);
 
       final info = G7DeviceInfo();
       expect(info.applyControl(bytes.buffer.asUint8List()), isTrue);
@@ -75,6 +77,24 @@ void main() {
       expect(info.calProcessingStatus, 1);
       expect(info.calibrationsPermitted, isTrue);
       expect(info.hasCalibrationBounds, isTrue);
+      expect(
+        info.calibrationProcessing,
+        G7CalibrationProcessing.factoryCalibrated,
+      );
+      expect(info.calibrationDisplay, G7CalibrationDisplay.receiver);
+    });
+
+    test('0x32 from G7SensorKit: processing in progress, from a receiver', () {
+      final info = G7DeviceInfo();
+      final frame = Uint8List.fromList([
+        0x32, 0x00, 0x03, 0x12, 0x34, 0x56, 0x78, 0x7a, 0x00, //
+        0x1e, 0xc0, 0x00, 0x00, 0x02, 0x01, 0x04, 0x2a, 0xc1, 0x00, 0x00,
+      ]);
+      expect(info.applyControl(frame), isTrue);
+      expect(info.lastCalBgValue, 122);
+      expect(info.lastCalTimeSec, 49182);
+      expect(info.calibrationProcessing, G7CalibrationProcessing.inProgress);
+      expect(info.calibrationDisplay, G7CalibrationDisplay.receiver);
     });
 
     test('unknown opcode or too-short payload returns false', () {
@@ -108,7 +128,8 @@ void main() {
       ..calibrationsPermitted = true
       ..lastCalBgValue = 110
       ..lastCalTimeSec = 4200
-      ..calProcessingStatus = 1;
+      ..calProcessingStatus = 1
+      ..calDisplay = 2;
 
     final restored = G7DeviceInfo.fromJson(info.toJson());
     expect(restored.toJson(), info.toJson());

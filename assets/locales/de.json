@@ -425,7 +425,9 @@
       "temperature": "Temperatur",
       "mac": "Adresse",
       "predicted": "Prognose",
-      "trend": "Trend"
+      "trend": "Trend",
+      "cal_processing": "Kal.-Verarbeitung",
+      "last_cal_by": "Kalibriert über"
     },
     "value": {
       "expired": "abgelaufen",
@@ -472,6 +474,65 @@
       "make_primary_title": "Als Hauptsensor verwenden?",
       "make_primary_body": "Verlauf, Alarme und Synchronisierung kommen dann von diesem Sensor. Der bisherige Hauptsensor läuft daneben weiter.",
       "make_primary_confirm": "Wechseln"
+    },
+    "calibration": {
+      "_": "Kalibrierung",
+      "action": "Kalibrieren",
+      "hint": "Nur bei stabilem Wert und mit einer frischen Messung aus der Fingerkuppe.",
+      "not_permitted": "Der Sensor nimmt gerade keine Kalibrierung an.",
+      "busy": "Der Sensor verarbeitet gerade eine Kalibrierung.",
+      "warning": "Eine Kalibrierung bleibt dauerhaft im Sensor und verschiebt alle folgenden Werte. Kalibriere nur, wenn dein Wert stabil ist, mit einer frischen Messung aus der Fingerkuppe und mit sauberen Händen.",
+      "field": "Blutzucker aus der Fingerkuppe",
+      "range": "Von # bis ##",
+      "delivery": "Der Wert geht mit der nächsten Verbindung an den Sensor, meist innerhalb von 5 Minuten. Kommt in 5 Minuten keine Verbindung zustande, wird er verworfen.",
+      "submit": "Kalibrieren",
+      "auth_reason": "Bestätige, um den Sensor zu kalibrieren",
+      "dismiss": "Ausblenden",
+      "phase": {
+        "waiting": "#: wartet auf den Sensor, bis zu 5 Minuten.",
+        "accepted": "#: vom Sensor angenommen.",
+        "processing": "#: angenommen, der Sensor verarbeitet den Wert, etwa 10 Minuten.",
+        "done": "#: Kalibrierung abgeschlossen.",
+        "rejected": "#: vom Sensor abgelehnt.",
+        "expired": "#: nicht gesendet, die Messung war älter als 5 Minuten."
+      },
+      "refusal": {
+        "factory_calibrated": "Der Sensor ist werkseitig kalibriert und nimmt keinen Wert an.",
+        "acceptance_error": "Der Sensor meldet einen Fehler beim Annehmen.",
+        "unspecified": "Er nennt keinen Grund.",
+        "outside_range": "Der Wert liegt außerhalb des erlaubten Bereichs.",
+        "timestamp_in_future": "Die Messzeit liegt in der Zukunft.",
+        "duplicate": "Der Wert wurde schon gesendet.",
+        "earlier_than_session_start": "Die Messung liegt vor dem Sensorstart.",
+        "not_in_order": "Die Messung ist älter als die letzte Kalibrierung.",
+        "already_entered": "Der Wert wurde schon eingetragen.",
+        "disabled": "Kalibrierung ist bei diesem Sensor abgeschaltet.",
+        "not_permitted": "Der Sensor nimmt gerade keine Kalibrierung an.",
+        "bounds_failed": "Der Wert weicht zu weit vom Sensorwert ab.",
+        "extreme_outlier": "Der Wert weicht extrem vom Sensorwert ab.",
+        "stale": "Die Messung ist zu alt.",
+        "unknown": "Der Grund ist unbekannt."
+      },
+      "processing": {
+        "none": "keine",
+        "factory_calibrated": "werkseitig",
+        "in_progress": "läuft",
+        "complete_high": "abgeschlossen",
+        "complete_low": "abgeschlossen, geringe Sicherheit",
+        "unknown": "unbekannt"
+      },
+      "display": {
+        "unknown": "unbekannt",
+        "medical": "Medizingerät",
+        "phone": "Telefon",
+        "watch": "Uhr",
+        "receiver": "Empfänger",
+        "pump": "Pumpe",
+        "reader": "Lesegerät",
+        "tool": "Werkzeug",
+        "other": "anderes Gerät",
+        "transmitter": "Transmitter"
+      }
     }
   },
   "pump": {
