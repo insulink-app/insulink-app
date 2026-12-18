@@ -776,6 +776,9 @@ the widget cannot drift away from the app on what is in range.
   one-time Health Connect backfill, the "read past data" grant and its notice,
   the 90-day intraday pulse store with older days from Health Connect or the
   account, and the account pull the in-memory state used to overwrite.
+- `docs/GLUCOSE_HISTORY.md` — how far back the **glucose analysis** reaches:
+  a custom window older than the phone's 90 days read from the account, kept
+  in memory only, and the event log's cap.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.
