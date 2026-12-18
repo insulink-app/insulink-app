@@ -123,26 +123,36 @@ void main() {
     expect(times, contains(20 * 60));
   });
 
-  test('a weekday breakfast does not wake the user on a Saturday', () {
-    for (final day in [14, 15, 16, 17]) {
-      be(home, day, 6, 9);
-      eat(day, 8, 10, 30);
+  /// Works Tuesday to Saturday: the breakfast before work is no reason to
+  /// offer insulin on Sunday or Monday, and Saturday is no day off.
+  test('a breakfast before work does not wake the user on a day off', () {
+    for (var day = 1; day <= 17; day++) {
+      final working =
+          DateTime(2026, 12, day).weekday != DateTime.sunday &&
+          DateTime(2026, 12, day).weekday != DateTime.monday;
+      be(home, day, 0, working ? 8 : 23);
+      if (working) {
+        be(lectureHall, day, 9, 17);
+        be(home, day, 18, 23);
+        eat(day, 7, 30, 40);
+      }
     }
-    be(home, 12, 6, 12);
-    be(home, 13, 6, 12);
-    eat(13, 8, 20, 30);
 
-    expect(routines(friday), hasLength(1));
-    expect(routines(saturday), isEmpty);
+    final saturday = routines(DateTime(2026, 12, 19, 5)).single;
+
+    expect(saturday.minuteOfDay, 7 * 60 + 30);
+    expect(saturday.weekdays, {2, 3, 4, 5, 6});
+    expect(routines(DateTime(2026, 12, 20, 5)), isEmpty);
+    expect(routines(DateTime(2026, 12, 21, 5)), isEmpty);
   });
 
-  test('weekend and weekday dinners add up to one routine', () {
+  test('without a known home every day is alike', () {
     for (final day in [11, 12, 13, 14]) {
       be(home, day, 17, 22);
       eat(day, 20, 0, 60);
     }
 
-    expect(routines(friday), hasLength(1));
+    expect(routines(friday).single.weekdays, MealRoutine.everyDay);
     expect(routines(saturday), hasLength(1));
   });
 

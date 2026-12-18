@@ -10,15 +10,15 @@ import 'pre_bolus_settings.dart';
 import 'wake_up_source.dart';
 import 'wake_ups.dart';
 
-/// The routines as the settings page shows them, for both kinds of day.
+/// The routines as the settings page shows them, each with the weekdays it
+/// holds on.
 ///
 /// Read with the same finder the offer uses, off the stored histories plus what
 /// the logs hold by now. Nothing is written: the service isolate owns the
 /// histories (`RoutineSource`), and two writers would lose one another's days.
 class RoutineOverview {
   const RoutineOverview({
-    required this.weekday,
-    required this.weekend,
+    required this.routines,
     required this.lead,
     this.named = const NamedPlaces([]),
     this.home,
@@ -29,16 +29,10 @@ class RoutineOverview {
 
   /// What is shown while the feature is switched off.
   const RoutineOverview.off()
-    : this(
-        weekday: const [],
-        weekend: const [],
-        lead: Duration.zero,
-        enabled: false,
-      );
+    : this(routines: const [], lead: Duration.zero, enabled: false);
 
   /// In the order of the day.
-  final List<MealRoutine> weekday;
-  final List<MealRoutine> weekend;
+  final List<MealRoutine> routines;
 
   /// How long before each the offer comes.
   final Duration lead;
@@ -86,19 +80,18 @@ class RoutineOverview {
     NamedPlaces named = const NamedPlaces([]),
     WakeUps wakeUps = const WakeUps.none(),
   }) {
-    List<MealRoutine> find({required bool weekend}) => MealRoutineFinder(
+    List<MealRoutine> find({required bool away}) => MealRoutineFinder(
       places: places,
       eating: eating,
       wakeUps: wakeUps,
       lead: lead,
       window: window,
       now: now,
-      weekend: weekend,
-    ).find()..sort((one, other) => one.minuteOfDay - other.minuteOfDay);
+      away: away,
+    ).find();
     final newest = places.stays.lastOrNull?.toMs ?? 0;
     return RoutineOverview(
-      weekday: find(weekend: false),
-      weekend: find(weekend: true),
+      routines: _joined([...find(away: true), ...find(away: false)]),
       lead: lead,
       named: named,
       home: places.home,
@@ -106,6 +99,21 @@ class RoutineOverview {
       hasLocation:
           now.millisecondsSinceEpoch - newest < _fixExpected.inMilliseconds,
     );
+  }
+
+  /// One row per meal: one that holds on away days and at home alike is the
+  /// same meal, on the weekdays of both.
+  static List<MealRoutine> _joined(List<MealRoutine> found) {
+    final joined = <MealRoutine>[];
+    for (final routine in found) {
+      final index = joined.indexWhere(routine.isSameMealAs);
+      if (index < 0) {
+        joined.add(routine);
+      } else {
+        joined[index] = joined[index].joinedWith(routine);
+      }
+    }
+    return joined..sort((one, other) => one.minuteOfDay - other.minuteOfDay);
   }
 
   static DateTime? _coveredSince(

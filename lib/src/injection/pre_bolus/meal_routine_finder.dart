@@ -1,14 +1,17 @@
 import 'eating_log.dart';
+import '../../place/away_days.dart';
 import '../../place/place_history.dart';
 import 'meal_routine.dart';
 import 'place_routines.dart';
 import 'routine_cluster.dart';
 import 'wake_ups.dart';
 
-/// Finds the [MealRoutine]s that hold on weekdays or on weekends ([weekend], the
-/// kind of day [now] is when left out), looking back at most [window]. Each
-/// place is judged by itself ([PlaceRoutines]); [wakeUps] lets a routine follow
-/// the morning instead of the clock.
+/// Finds the [MealRoutine]s that hold on away days or on days at home
+/// ([away], the kind of day [now] is when left out), looking back at most
+/// [window]. Which weekdays are which is learned from the places
+/// ([AwayDays]), never taken from the calendar. Each place is judged by itself
+/// ([PlaceRoutines]); [wakeUps] lets a routine follow the morning instead of
+/// the clock.
 class MealRoutineFinder {
   MealRoutineFinder({
     required this.places,
@@ -17,8 +20,9 @@ class MealRoutineFinder {
     required this.window,
     required this.now,
     this.wakeUps = const WakeUps.none(),
-    bool? weekend,
-  }) : weekend = weekend ?? now.weekday >= DateTime.saturday;
+    bool? away,
+  }) : awayDays = AwayDays(places, today: now),
+       _askedAway = away;
 
   final PlaceHistory places;
   final EatingLog eating;
@@ -28,7 +32,16 @@ class MealRoutineFinder {
   final Duration lead;
   final Duration window;
   final DateTime now;
-  final bool weekend;
+  final AwayDays awayDays;
+  final bool? _askedAway;
+
+  late final bool away = _askedAway ?? awayDays.isAwayOn(now.weekday);
+
+  /// The weekdays of the kind looked at.
+  late final Set<int> weekdays = awayDays.weekdays(away: away);
+
+  /// Whether [day] is of the kind looked at.
+  bool isAlike(DateTime day) => weekdays.contains(day.weekday);
 
   List<MealRoutine> find() => [
     for (final samples in _byPlace())

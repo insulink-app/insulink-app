@@ -5,7 +5,8 @@ import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
-/// One routine: when, where, how much, and how many days it rests on. The time
+/// One routine: when, where, how much, on which weekdays, and how many days it
+/// rests on. The time
 /// keeps to its column and shrinks rather than wraps under a large system font.
 class RoutineRow extends StatelessWidget {
   const RoutineRow(
@@ -69,6 +70,7 @@ class RoutineRow extends StatelessWidget {
       children: [
         Text(_place(context), style: InkText.rowTitle),
         Text(_detail(context), style: InkText.label.copyWith(color: muted)),
+        Text(_weekdays(context), style: InkText.caption.copyWith(color: muted)),
       ],
     );
   }
@@ -104,6 +106,17 @@ class RoutineRow extends StatelessWidget {
       carbs,
       _clock(routine.minuteOfDay - lead.inMinutes),
     ]);
+  }
+
+  /// The weekdays it holds on, Monday first, or that it holds every day.
+  String _weekdays(BuildContext context) {
+    if (routine.weekdays.length == MealRoutine.everyDay.length) {
+      return _text(context, 'every_day');
+    }
+    final sorted = routine.weekdays.toList()..sort();
+    return sorted
+        .map((weekday) => Locales.string(context, 'date.weekday.$weekday'))
+        .join(' ');
   }
 
   /// The name the user gave it, else home, else the distance from there.
