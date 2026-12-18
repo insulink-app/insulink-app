@@ -2,14 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer.dart';
-import 'package:insulink/src/localization/locale_text.dart';
-import 'package:insulink/src/localization/locales.dart';
-import 'package:insulink/src/theme/accent_colors.dart';
-import 'package:intl/intl.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_shade.dart';
+import 'package:insulink/src/nutrition/meal/meal.dart';
+import 'package:insulink/src/nutrition/meal/meal_detail_sheet.dart';
+import 'package:insulink/src/nutrition/meal/meal_state.dart';
+import 'package:insulink/src/overview/eat_timer_panel.dart';
+import 'package:provider/provider.dart';
 
-/// The overview strip between a bolus and the first bite: how long to wait, or
+/// The overview card between a bolus and the first bite: how long to wait, or
 /// that it is time to eat (`docs/EAT_TIMER.md`). Renders nothing otherwise.
+/// A tap opens the meal waited for.
 ///
 /// Reads the store on a beat of its own, because the service isolate ends the
 /// wait and cannot notify a widget.
@@ -48,9 +50,22 @@ class _EatTimerCardState extends State<EatTimerCard> {
     }
   }
 
+  /// The user is eating: the timer and its notification both go.
   Future<void> _dismiss() async {
     await _store.clear();
     await _reload();
+    await const EatTimerShade().withdraw();
+  }
+
+  /// The logged meal the timer was started for. None for a record older than
+  /// the key, or once the meal was deleted or moved to another time.
+  Meal? _mealOf(EatTimer timer) {
+    final key = timer.mealKey;
+    if (key == null) {
+      return null;
+    }
+    final meals = context.watch<MealState>().meals;
+    return meals.where((meal) => meal.logKey == key).firstOrNull;
   }
 
   @override
@@ -60,55 +75,13 @@ class _EatTimerCardState extends State<EatTimerCard> {
     if (timer == null || timer.isOver(now)) {
       return const SizedBox.shrink();
     }
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: scheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.onSurface.withValues(alpha: 0.06)),
-      ),
-      child: Row(
-        spacing: 8,
-        children: [
-          Icon(PhosphorIconsFill.forkKnife, size: 18, color: context.accent),
-          Expanded(child: _text(timer, now, scheme)),
-          TextButton(
-            onPressed: _dismiss,
-            child: LocaleText('overview.eat_timer.eating'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _text(EatTimer timer, DateTime now, ColorScheme scheme) {
-    final waiting = timer.isWaiting(now);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          waiting
-              ? Locales.string(
-                  context,
-                  'overview.eat_timer.waiting',
-                  params: ['${timer.minutesLeft(now)}'],
-                )
-              : Locales.string(context, 'overview.eat_timer.now'),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        Text(
-          waiting
-              ? Locales.string(
-                  context,
-                  'overview.eat_timer.waiting_detail',
-                  params: [DateFormat('HH:mm').format(timer.eatAt)],
-                )
-              : Locales.string(context, 'overview.eat_timer.now_detail'),
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-        ),
-      ],
+    final meal = _mealOf(timer);
+    return EatTimerPanel(
+      timer: timer,
+      now: now,
+      meal: meal,
+      onEating: _dismiss,
+      onOpen: meal == null ? null : () => showMealDetail(context, meal),
     );
   }
 }

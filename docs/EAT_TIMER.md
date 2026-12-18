@@ -40,11 +40,57 @@ It does not start for
 - a meal that had a pre-bolus, which had its head start already
 - a dose given from a notification, which does not go through the calculator
 
+The record carries the meal's `Meal.logKey` (`meal_key`), so the overview can
+open the meal waited for. A record written before the key was kept still
+parses, without one.
+
+## Unmissable
+
+The pod confirms the dose after the calculator has closed, so the wait used to
+start unseen and only showed later as a grey strip on the overview. Now it is
+said three times, from the moment it starts:
+
+- **A dialog** (`EatTimerPrompt`), while the app is in front: "Wait 12 min
+  before eating" with the time to eat. It is shown on the navigator the
+  calculator was on, which outlives the calculator. A dose logged by hand starts
+  the timer only after the calculator has closed, so the close does not pop the
+  dialog instead.
+- **A notification** with a live countdown (below).
+- **The overview card** at the top of the overview, on the accent fill, the
+  time left as large as a tile value. A tap opens the meal in the meal detail
+  sheet (photo, foods, carbs, bolus); for a record without a meal key, or a meal
+  deleted or moved to another time since, the card opens nothing.
+
+## The notification
+
+One id (`EatTimerShade.notificationId`, `142`) for the wait and for "Eat now",
+so the one replaces the other.
+
+**The service isolate posts both.** Its notification plugin is the one
+initialised with the alarm channels, and it already owns "Eat now". The wait
+may start in the UI isolate (`BolusDispatcher.onDelivered`), so the UI only
+asks: `EatTimerShade.nudge()` sends `eat_timer_changed` to the service, which
+runs the check at once. The watchdog tick (30 s) is the fallback when that
+message is lost. A wait always has a running service behind it: without one
+there is no usable reading, and so no wait.
+
+- The wait posts once per timer (`EatTimerCheck` lives as long as the service);
+  a restarted service posts it again, which only refreshes it
+  (`onlyAlertOnce`).
+- Android counts it down itself (`usesChronometer`, `chronometerCountDown`,
+  `when` = time to eat), so no tick refreshes it.
+- It is ongoing: a swipe cannot lose it while waiting. Should no service be left
+  to replace it, Android takes it away by itself once the card would be gone
+  too (`timeoutAfter` = wait + 15 min).
+- "I'm eating" takes it (or "Eat now") off the shade from the UI isolate
+  directly: cancelling needs no initialised plugin. A tick that raced that
+  withdraws the wait it posted once it finds the record gone.
+
 ## What ends it (`EatTimerCheck`)
 
 The service looks on every watchdog tick (30 s). When the time is up, or at once
-when one of the glucose limits above no longer holds, it posts "Eat now" (id
-`142`) once, in silent mode too: the bolus is acting and the user is waiting
+when one of the glucose limits above no longer holds, it posts "Eat now" over
+the wait once, in silent mode too: the bolus is acting and the user is waiting
 for exactly this. The overview card shows the time left, then "Eat now" for 15
 min, and "I'm eating" ends it at any point.
 

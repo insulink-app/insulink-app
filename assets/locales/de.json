@@ -110,11 +110,15 @@
   },
   "overview": {
     "eat_timer": {
-      "waiting": "Noch # min bis zum Essen",
+      "label_waiting": "Mit dem Essen warten",
+      "label_now": "Essenszeit",
+      "waiting": "Noch # min",
       "waiting_detail": "Dein Bolus wirkt an. Iss um # Uhr.",
       "now": "Jetzt essen",
       "now_detail": "Dein Bolus wirkt schon.",
-      "eating": "Ich esse"
+      "eating": "Ich esse",
+      "open": "Mahlzeit ansehen",
+      "prompt": "Mit dem Essen noch # min warten"
     },
     "label": "Übersicht",
     "chart": {
@@ -1975,6 +1979,10 @@
     "glucose": "Aktueller Glukosewert"
   },
   "alarm": {
+    "eat_wait": {
+      "title": "Mit dem Essen warten",
+      "body": "Iss um # Uhr. Dein Bolus wirkt an."
+    },
     "eat_now": {
       "title": "Jetzt essen",
       "body": "Dein Bolus hatte Zeit zu wirken. Jetzt #.",

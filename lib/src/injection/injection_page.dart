@@ -15,6 +15,7 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/injection/injection_confirm_button.dart';
 import 'package:insulink/src/injection/meal_camera_page.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_prompt.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_start.dart';
 import 'package:insulink/src/injection/pre_bolus/open_pre_bolus.dart';
 import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
@@ -368,6 +369,9 @@ class _InjectionPageState extends State<InjectionPage> {
   /// Dose and split are taken before anything is awaited: logging the meal
   /// recomputes the page, and an automatic split that went away with it would
   /// send the whole dose at once.
+  ///
+  /// A dose logged by hand starts the eat timer only after the page closed, so
+  /// the prompt the timer raises is not the route that close pops.
   Future<void> _confirmed(BolusDeliveryResult outcome) async {
     final bolus = _bolus;
     final glucose = _glucose;
@@ -385,13 +389,15 @@ class _InjectionPageState extends State<InjectionPage> {
     final meal = await _record(context.read<MealState>(), glucose, outcome);
     await _claimPreBolus(preBolus, meal);
     final eatTimer = preBolus.entry == null ? _eatTimerFor(meal) : null;
-    if (outcome.isPending && mounted) {
+    final handedOver = outcome.isPending && mounted;
+    if (handedOver) {
       await _handOver(bolus, split, meal, eatTimer);
-    } else if (outcome.recordedUnits > 0) {
-      await eatTimer?.begin();
     }
     if (mounted) {
       navigator.pop();
+    }
+    if (!handedOver && outcome.recordedUnits > 0) {
+      await eatTimer?.begin();
     }
   }
 
@@ -406,6 +412,8 @@ class _InjectionPageState extends State<InjectionPage> {
     return EatTimerStart(
       carbs: meal.carbs,
       fat: meal.fat ?? 0,
+      mealKey: meal.logKey,
+      prompt: EatTimerPrompt(Navigator.of(context)),
       readGlucose: () => LoopGlucose.from(
         controller.archiveSince(
           controller.connected ? LoopGlucose.lookback : Duration.zero,

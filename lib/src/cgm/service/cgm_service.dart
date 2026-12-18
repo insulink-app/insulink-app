@@ -52,6 +52,7 @@ import '../../pump/loop/loop_glucose.dart';
 import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../injection/eat_timer/eat_timer_check.dart';
+import '../../injection/eat_timer/eat_timer_shade.dart';
 import '../../injection/pre_bolus/pre_bolus_check.dart';
 import '../../injection/active_insulin.dart';
 import '../../injection/carbs_on_board.dart';
@@ -93,6 +94,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   BandBatteryWatch? _bandBattery;
   WeeklySummaryNotice? _weeklySummary;
   PreBolusCheck? _preBolus;
+  EatTimerCheck? _eatTimer;
   BackgroundSleepImport? _sleepImport;
   final NightModeDetector _nightDetector = NightModeDetector();
   final ActivityPulseDetector _activityPulse = ActivityPulseDetector();
@@ -609,7 +611,10 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     if (alarms == null) {
       return;
     }
-    final check = EatTimerCheck(alarms, readGlucose: _readLoopGlucose);
+    final check = _eatTimer ??= EatTimerCheck(
+      alarms,
+      readGlucose: _readLoopGlucose,
+    );
     try {
       await check.tick(DateTime.now());
     } catch (error) {
@@ -915,6 +920,9 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     }
     if (data == MealBolusNudge.message) {
       unawaited(_remindMealBolus(userAway: true));
+    }
+    if (data == EatTimerShade.message) {
+      unawaited(_checkEatTimer());
     }
     if (data == BackgroundEstimateJob.message) {
       unawaited(_estimateMealPhoto());
