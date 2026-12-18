@@ -9,6 +9,9 @@ the first reading, the peak and when it came, and the lowest value.
 
 Code: `lib/src/injection/meal_memory/`.
 
+Not shown under a photographed meal: there it read like an explanation of where
+the estimate came from, which is not what it is.
+
 ## What counts as the same meal
 
 `MealMemory`: foods of the same name bring at least 70 % of the carbs in both

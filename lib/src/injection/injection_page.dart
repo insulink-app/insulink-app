@@ -616,7 +616,7 @@ class _InjectionPageState extends State<InjectionPage> {
         ],
         if (_mealEntries.isNotEmpty) ...[
           MealNutrientsStrip(meal: _draftMeal),
-          MealMemoryNote(draft: _draftMeal),
+          if (_photoEstimate == null) MealMemoryNote(draft: _draftMeal),
         ],
       ],
     );
