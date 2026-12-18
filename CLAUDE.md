@@ -721,6 +721,9 @@ the widget cannot drift away from the app on what is in range.
   of day learned from the places (away or at home, never Monday to Friday),
   the glucose limits on the offer, and
   why the calculator has to take a given pre-bolus off the meal it was for.
+- `docs/BOLUS_HISTORY.md` — the **bolus history** on the nutrition page: the
+  meal log plus the account's pump boluses no meal carries, and the matching
+  rule that keeps a dose from counting twice.
 - `docs/MEAL_MEMORY.md` — the **note on how glucose went after a similar meal**:
   what counts as similar, where the window ends, why it never touches the dose.
 - `docs/EAT_TIMER.md` — the **wait between a meal bolus and the first bite**:
@@ -773,6 +776,9 @@ the widget cannot drift away from the app on what is in range.
   one-time Health Connect backfill, the "read past data" grant and its notice,
   the 90-day intraday pulse store with older days from Health Connect or the
   account, and the account pull the in-memory state used to overwrite.
+- `docs/GLUCOSE_HISTORY.md` — how far back the **glucose analysis** reaches:
+  a custom window older than the phone's 90 days read from the account, kept
+  in memory only, and the event log's cap.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.

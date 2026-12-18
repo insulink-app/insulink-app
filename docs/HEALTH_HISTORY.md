@@ -81,6 +81,7 @@ memory before it writes, like `SportActivityState.mergeArchive` does.
 ## Not covered here
 
 - The glucose archive keeps 90 days on the phone (`CgmStore.archiveRetention`);
-  the account holds all of it.
+  the account holds all of it, and a custom analysis window older than that
+  is read from there (`docs/GLUCOSE_HISTORY.md`).
 - Meals and drinks (5000 each), workouts and trainings (500 each) are capped on
   the phone; their syncs leave the older rows on the account.

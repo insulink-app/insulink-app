@@ -424,7 +424,11 @@ class CgmStore {
   // the archive — NOT wiped by clearSensor, so it spans sensors.
 
   static const _kEvents = 'g7.events';
-  static const _eventCap = 200;
+
+  /// Enough for the [archiveRetention] the analysis presets reach: at a dozen
+  /// zone crossings and signal losses a day, 200 ran out after a fortnight,
+  /// so a 30 or 90 day window lost its older lows. ~70 KB of JSON.
+  static const _eventCap = 1500;
 
   List<Map<String, dynamic>> _rawEvents() {
     final raw = _cache[_kEvents];
