@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../cgm/cgm_connection.dart';
 import '../../cgm/cgm_controller.dart';
 import '../../localization/locales.dart';
+
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// Segmented control for the CGM the pairing form should set up (Dexcom G7 vs

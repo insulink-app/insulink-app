@@ -480,9 +480,7 @@
       "make_primary_confirm": "Switch"
     },
     "calibration": {
-      "_": "Calibration",
       "action": "Calibrate",
-      "hint": "Only with a steady value and a fresh fingerstick.",
       "not_permitted": "The sensor does not accept a calibration right now.",
       "busy": "The sensor is still processing a calibration.",
       "warning": "A calibration stays in the sensor for good and shifts every value after it. Only calibrate when your glucose is steady, with a fresh fingerstick and clean hands.",

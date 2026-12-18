@@ -7,6 +7,7 @@ import '../../localization/locales.dart';
 import 'libre3_pairing_fields.dart';
 import 'pairing_qr_scanner.dart';
 import 'sensor_type_selector.dart';
+
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// Box shown when no sensor is set up yet: enter the pairing code and connect.

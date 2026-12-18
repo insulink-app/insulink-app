@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/base/list_row.dart';
-import 'package:insulink/src/base/section_header.dart';
 import 'package:insulink/src/cgm/calibration/calibration_record.dart';
-import 'package:insulink/src/cgm/cgm_connection.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/cgm/protocol/calibration_bounds.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -13,12 +10,13 @@ import 'package:insulink/src/sensor/calibration/calibration_sheet.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
-/// The calibration row on the sensor page, Dexcom G7 only: opens the entry
-/// sheet, then carries the status of the last entry in its subtitle. Dimmed
-/// with a short reason while the sensor takes no calibration or is still busy
-/// with one (`docs/CALIBRATION.md`).
-class SensorCalibrationSection extends StatelessWidget {
-  const SensorCalibrationSection({super.key, required this.controller});
+/// The calibration row among the sensor actions, Dexcom G7 only
+/// ([SensorSessionControls] decides): opens the entry sheet, then carries the
+/// status of the last entry in its subtitle. Dimmed with a short reason while
+/// the sensor takes no calibration or is still busy with one
+/// (`docs/CALIBRATION.md`).
+class SensorCalibrationRow extends StatelessWidget {
+  const SensorCalibrationRow({super.key, required this.controller});
 
   final CgmController controller;
 
@@ -33,21 +31,9 @@ class SensorCalibrationSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (controller.sensorType != SensorType.dexcomG7 || !controller.hasSensor) {
-      return const SizedBox.shrink();
-    }
     final progress = _progress;
     final enabled = _permitted && !_sensorBusy && (progress?.finished ?? true);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: SectionHeader(titleKey: 'sensor.calibration._'),
-        ),
-        InkPanel.list(rows: [_row(context, progress, enabled)]),
-      ],
-    );
+    return _row(context, progress, enabled);
   }
 
   CalibrationProgress? get _progress {
@@ -80,18 +66,20 @@ class SensorCalibrationSection extends StatelessWidget {
     ),
   );
 
-  String _subtitle(BuildContext context, CalibrationProgress? progress) {
+  /// No subtitle while the row is simply ready, like the rows next to it.
+  String? _subtitle(BuildContext context, CalibrationProgress? progress) {
     if (progress != null) {
       return _status(context, progress);
     }
-    return Locales.string(context, _idleKey);
+    final reason = _shutReasonKey;
+    return reason == null ? null : Locales.string(context, reason);
   }
 
-  String get _idleKey {
+  String? get _shutReasonKey {
     if (!_permitted) {
       return 'sensor.calibration.not_permitted';
     }
-    return _sensorBusy ? 'sensor.calibration.busy' : 'sensor.calibration.hint';
+    return _sensorBusy ? 'sensor.calibration.busy' : null;
   }
 
   /// "112 mg/dL: waiting…", with the sensor's reason after a rejection.

@@ -7,7 +7,7 @@ import 'package:insulink/src/cgm/protocol/device_info.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/profile/security/profile_security_state.dart';
-import 'package:insulink/src/sensor/calibration/sensor_calibration_section.dart';
+import 'package:insulink/src/sensor/control/sensor_session_controls.dart';
 import 'package:insulink/src/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -70,7 +70,7 @@ void main() {
           supportedLocales: Locales.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: SensorCalibrationSection(controller: controller),
+              child: SensorSessionControls(controller: controller),
             ),
           ),
         ),
@@ -82,6 +82,7 @@ void main() {
   testWidgets('a G7 offers calibration, a Libre 3 does not', (tester) async {
     await pumpSection(tester, CalibratingController());
     expect(find.text('Calibrate'), findsOneWidget);
+    expect(find.text('Stop sensor'), findsOneWidget);
     await pumpSection(
       tester,
       CalibratingController(type: SensorType.abbottLibre3),

@@ -3,10 +3,10 @@ import 'package:flutter/widgets.dart';
 import '../../cgm/cgm_controller.dart';
 import 'sensor_pairing_form.dart';
 import 'sensor_status_box.dart';
+
 import 'package:insulink/src/base/section_header.dart';
 import 'package:insulink/src/sensor/control/sensor_session_controls.dart';
 import 'package:insulink/src/sensor/companions/sensor_companion_list.dart';
-import 'package:insulink/src/sensor/calibration/sensor_calibration_section.dart';
 
 /// Top-of-page connection box: the pairing form before a sensor is set up, or
 /// the status + session controls once paired.
@@ -42,7 +42,6 @@ class SensorControlBox extends StatelessWidget {
       children: [
         SensorStatusBox(controller: controller, searching: _searching),
         details,
-        SensorCalibrationSection(controller: controller),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 8),
           child: SectionHeader(titleKey: 'sensor.manage'),

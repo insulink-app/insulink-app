@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../alert/alert.dart';
+import '../../cgm/cgm_connection.dart';
 import '../../cgm/cgm_controller.dart';
+import '../calibration/sensor_calibration_row.dart';
 import '../../profile/security/profile_security_state.dart';
 import '../../localization/locale_text.dart';
 import '../../localization/locales.dart';
+
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/theme/status_colors.dart';
 import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/base/list_row.dart';
 
-/// The two session buttons under the status header: end the current reading
-/// session, or fully forget the sensor. Both are guarded by a confirmation
-/// alert so they can't fire by accident.
+/// The sensor actions: calibrate (Dexcom G7 only), end the current reading
+/// session, or fully forget the sensor. Ending and forgetting are guarded by a
+/// confirmation alert so they can't fire by accident.
 class SensorSessionControls extends StatelessWidget {
   const SensorSessionControls({super.key, required this.controller});
 
@@ -20,14 +23,18 @@ class SensorSessionControls extends StatelessWidget {
 
   bool get _connected => controller.connected;
 
-  /// Two rows in one panel at the foot of the page: ending the session is a
-  /// neutral row, stopping the sensor a red one. A row that cannot act now is
-  /// dimmed and inert.
+  bool get _calibrates =>
+      controller.sensorType == SensorType.dexcomG7 && controller.hasSensor;
+
+  /// The rows share one panel at the foot of the page: calibrating and ending
+  /// the session are neutral rows, stopping the sensor a red one. A row that
+  /// cannot act now is dimmed and inert.
   @override
   Widget build(BuildContext context) {
     final canStop = _connected || controller.hasSensor;
     return InkPanel.list(
       rows: [
+        if (_calibrates) SensorCalibrationRow(controller: controller),
         _row(
           ListRow(
             icon: PhosphorIconsBold.stopCircle,
