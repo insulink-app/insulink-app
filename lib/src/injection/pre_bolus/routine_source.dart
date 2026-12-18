@@ -6,6 +6,7 @@ import '../../place/geo_place.dart';
 import 'meal_routine.dart';
 import 'meal_routine_finder.dart';
 import '../../place/place_history.dart';
+import '../../place/place_now.dart';
 import 'wake_up_source.dart';
 
 /// Keeps the two histories the routines are read off, and the routines.
@@ -59,9 +60,10 @@ class RoutineSource {
     return _routines;
   }
 
-  /// Where the user is, off the newest fixes.
+  /// Where the user is, off the newest fixes or the place slept at
+  /// ([PlaceNow]).
   Future<GeoPlace?> placeNow(DateTime now) async =>
-      (await _readPlaces(now)).placeAt(now);
+      PlaceNow(await _readPlaces(now)).at(now);
 
   bool _isCurrent(Duration lead, Duration window, String named, DateTime now) {
     final found = _found;

@@ -42,6 +42,15 @@ work would wake the user on a day off.
 The place is taken BEFORE the meal on purpose. For the canteen the offer has to
 find the user in the lecture hall, not at the canteen.
 
+**The place slept at holds until the first fix of the morning** (`PlaceNow`).
+The phone takes no fix while it lies still, so after a night at home the first
+fix often comes only when the user leaves, and the offer before breakfast found
+no place at all. When no fix lies within 15 min of the offer moment, the place
+of the newest stay counts if that stay ended last evening (from 18:00) or later
+and it is still before noon. A fix after waking wins. The ceiling: a phone that
+moved without fixes, because location is allowed only while in use, claims the
+same; the onboarding asks for location all the time for that reason.
+
 ### Days like today (`AwayDays`)
 
 Which days are alike is learned from the places, not taken from the calendar.
