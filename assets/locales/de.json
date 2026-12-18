@@ -1878,7 +1878,12 @@
         "off_body": "Schalte sie oben ein, dann sucht die App nach deinen Essenszeiten.",
         "no_location": "Kein Standort bekannt",
         "no_location_body": "Muster hängen am Ort. Erlaube der App den Standort immer, dann erscheinen sie hier.",
-        "hour": "# Uhr"
+        "hour": "# Uhr",
+        "switched_off": "Aus",
+        "offer": "Vorbolus anbieten",
+        "offer_body": "Ausgeschaltet kommt für diese Mahlzeit kein Vorschlag mehr. Die App erkennt sie weiter, so kannst du sie hier wieder einschalten.",
+        "name_place": "Ort benennen",
+        "edit_place": "Ort bearbeiten"
       }
     },
     "split_suggestion": {

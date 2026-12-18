@@ -7,6 +7,7 @@ import 'package:insulink/src/place/place_history.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview_section.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_row.dart';
+import 'package:insulink/src/injection/pre_bolus/switched_off_routines.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/theme/app_theme.dart';
@@ -161,6 +162,40 @@ void main() {
     expect(find.text('10:05'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('45 g carbs, ~30 min after getting up'), findsOneWidget);
+  });
+
+  testWidgets('a switched-off routine is dimmed and opens its switch', (
+    tester,
+  ) async {
+    const lunch = MealRoutine(
+      minuteOfDay: 12 * 60,
+      carbs: 60,
+      place: office,
+      eatenDays: 4,
+      askedDays: 5,
+    );
+    await show(
+      tester,
+      RoutineOverview(
+        lead: lead,
+        home: home,
+        routines: const [lunch],
+        switchedOff: const SwitchedOffRoutines.none().switched(
+          lunch,
+          off: true,
+        ),
+      ),
+    );
+
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('4 of 5'), findsNothing);
+
+    await tester.tap(find.byType(RoutineRow));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Offer a pre-bolus'), findsOneWidget);
+    expect(find.text('Name the place'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
 
   testWidgets('says why nothing is shown', (tester) async {

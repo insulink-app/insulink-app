@@ -45,7 +45,7 @@ class _PreBolusSectionState extends State<PreBolusSection> {
           NotificationThresholdCard(threshold, onSaved: _reload),
         ],
         if (_overview case final overview?)
-          RoutineOverviewSection(overview, onPlacesChanged: _reload),
+          RoutineOverviewSection(overview, onChanged: _reload),
       ],
     );
   }

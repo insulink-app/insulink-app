@@ -1878,7 +1878,12 @@
         "off_body": "Switch it on above and the app looks for your mealtimes.",
         "no_location": "No location known",
         "no_location_body": "Patterns depend on the place. Allow the app to use your location all the time and they appear here.",
-        "hour": "#:00"
+        "hour": "#:00",
+        "switched_off": "Off",
+        "offer": "Offer a pre-bolus",
+        "offer_body": "Switched off, this meal brings no offer. The app keeps recognising it, so you can switch it back on here.",
+        "name_place": "Name the place",
+        "edit_place": "Edit the place"
       }
     },
     "split_suggestion": {

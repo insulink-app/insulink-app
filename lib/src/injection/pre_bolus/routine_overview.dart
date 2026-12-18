@@ -7,6 +7,7 @@ import 'meal_routine_finder.dart';
 import '../../place/place_history.dart';
 import '../../place/place_history_source.dart';
 import 'pre_bolus_settings.dart';
+import 'switched_off_routines.dart';
 import 'wake_up_source.dart';
 import 'wake_ups.dart';
 
@@ -23,6 +24,7 @@ class RoutineOverview {
     this.named = const NamedPlaces([]),
     this.home,
     this.since,
+    this.switchedOff = const SwitchedOffRoutines.none(),
     this.enabled = true,
     this.hasLocation = true,
   });
@@ -44,6 +46,9 @@ class RoutineOverview {
 
   /// The first day both histories cover, inside the window.
   final DateTime? since;
+
+  /// The routines that bring no offer, shown dimmed.
+  final SwitchedOffRoutines switchedOff;
   final bool enabled;
 
   /// Whether a fix came in recently. Without one no routine can be found.
@@ -68,6 +73,7 @@ class RoutineOverview {
       lead: Duration(minutes: await PreBolusSettings.leadMinutes.load()),
       window: window,
       now: now,
+      switchedOff: await SwitchedOffRoutines.load(),
     );
   }
 
@@ -79,6 +85,7 @@ class RoutineOverview {
     required DateTime now,
     NamedPlaces named = const NamedPlaces([]),
     WakeUps wakeUps = const WakeUps.none(),
+    SwitchedOffRoutines switchedOff = const SwitchedOffRoutines.none(),
   }) {
     List<MealRoutine> find({required bool away}) => MealRoutineFinder(
       places: places,
@@ -95,6 +102,7 @@ class RoutineOverview {
       lead: lead,
       named: named,
       home: places.home,
+      switchedOff: switchedOff,
       since: _coveredSince(places, eating, now.subtract(window)),
       hasLocation:
           now.millisecondsSinceEpoch - newest < _fixExpected.inMilliseconds,

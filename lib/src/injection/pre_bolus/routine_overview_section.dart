@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/ink_panel.dart';
+import 'package:insulink/src/base/ink_sheet.dart';
 import 'package:insulink/src/base/section_header.dart';
+import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_day_line.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
+import 'package:insulink/src/injection/pre_bolus/routine_labels.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_row.dart';
+import 'package:insulink/src/injection/pre_bolus/routine_sheet.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/place/named_place.dart';
@@ -14,16 +18,12 @@ import 'package:intl/intl.dart';
 /// What the app has learned about the user's mealtimes, under the settings that
 /// shape it: one list, each routine with the weekdays it holds on.
 class RoutineOverviewSection extends StatelessWidget {
-  const RoutineOverviewSection(
-    this.overview, {
-    super.key,
-    this.onPlacesChanged,
-  });
+  const RoutineOverviewSection(this.overview, {super.key, this.onChanged});
 
   final RoutineOverview overview;
 
-  /// Run after a place was named or changed from one of the rows.
-  final VoidCallback? onPlacesChanged;
+  /// Run after a routine was switched or its place named from one of the rows.
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +65,8 @@ class RoutineOverviewSection extends StatelessWidget {
             lead: overview.lead,
             name: overview.named.byId(routine.place.namedId)?.name,
             home: overview.home,
-            onTap: () => _openPlace(context, routine.place),
+            off: overview.switchedOff.isOff(routine),
+            onTap: () => _openRoutine(context, routine),
           ),
         if (routines.isEmpty)
           Padding(
@@ -74,6 +75,23 @@ class RoutineOverviewSection extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  /// The routine's sheet, then its place when the user asked for it there.
+  Future<void> _openRoutine(BuildContext context, MealRoutine routine) async {
+    final named = overview.named.byId(routine.place.namedId);
+    final wantsPlace = await showInkSheet<bool>(
+      context: context,
+      builder: (_) => RoutineSheet(
+        labels: RoutineLabels(routine, name: named?.name, home: overview.home),
+        switchedOff: overview.switchedOff,
+        placeNamed: named != null,
+      ),
+    );
+    onChanged?.call();
+    if (wantsPlace == true && context.mounted) {
+      await _openPlace(context, routine.place);
+    }
   }
 
   Future<void> _openPlace(BuildContext context, GeoPlace place) async {
@@ -89,7 +107,7 @@ class RoutineOverviewSection extends StatelessWidget {
         );
     final editor = PlaceEditorPage(draft: draft, isSaved: known != null);
     if (await editor.open(context)) {
-      onPlacesChanged?.call();
+      onChanged?.call();
     }
   }
 
