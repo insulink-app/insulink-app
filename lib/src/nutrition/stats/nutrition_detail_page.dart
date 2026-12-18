@@ -6,6 +6,7 @@ import 'package:insulink/src/nutrition/hydration/nutrition_state.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_tile.dart';
+import 'package:insulink/src/nutrition/stats/pump_bolus_history.dart';
 import 'package:insulink/src/sport/daily_history/daily_history_view.dart';
 import 'package:insulink/src/sport/daily_history/daily_metric.dart';
 import 'package:provider/provider.dart';
@@ -15,10 +16,37 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// shared daily-history layout. Carbs, protein and water are measured against
 /// their goals from the nutrition settings; bolus and meals have none. Reached
 /// by tapping a stat box.
-class NutritionDetailPage extends StatelessWidget {
+///
+/// The bolus box also counts the account's pump boluses that no meal carries
+/// ([PumpBolusHistory]), so its history reaches back as far as the pod's does
+/// even where the meal log is shorter.
+class NutritionDetailPage extends StatefulWidget {
   const NutritionDetailPage({super.key, required this.tile});
 
   final NutritionTile tile;
+
+  @override
+  State<NutritionDetailPage> createState() => _NutritionDetailPageState();
+}
+
+class _NutritionDetailPageState extends State<NutritionDetailPage> {
+  PumpBolusHistory _pumpBoluses = const PumpBolusHistory();
+
+  NutritionTile get tile => widget.tile;
+
+  @override
+  void initState() {
+    super.initState();
+    if (tile == NutritionTile.bolus) {
+      PumpBolusHistory.load().then(_showPumpBoluses);
+    }
+  }
+
+  void _showPumpBoluses(PumpBolusHistory history) {
+    if (mounted) {
+      setState(() => _pumpBoluses = history);
+    }
+  }
 
   /// All days that have data, ascending, aggregated for this box.
   List<DailyValue> _series(MealState meals, NutritionState hydration) {
@@ -35,10 +63,19 @@ class NutritionDetailPage extends StatelessWidget {
         final day = DateUtils.dateOnly(meal.time);
         byDay[day] = (byDay[day] ?? 0) + _mealValue(meal);
       }
+      _addPumpBoluses(byDay, meals.meals);
     }
     return [
       for (final entry in byDay.entries) (date: entry.key, value: entry.value),
     ]..sort((first, second) => first.date.compareTo(second.date));
+  }
+
+  /// Adds the pump boluses no meal carries; only the bolus box has any.
+  void _addPumpBoluses(Map<DateTime, double> byDay, List<Meal> meals) {
+    for (final bolus in _pumpBoluses.uncoveredBy(meals)) {
+      final day = DateUtils.dateOnly(bolus.at);
+      byDay[day] = (byDay[day] ?? 0) + bolus.units;
+    }
   }
 
   double _mealValue(Meal meal) => switch (tile) {
