@@ -717,7 +717,8 @@ the widget cannot drift away from the app on what is in range.
   only the loop's target and basal anchor, never a ceiling; where the mode comes
   from (manual, routine, recording, the detection's ongoing segment).
 - `docs/PRE_BOLUS.md` — the **pre-bolus offer** before routine meals: meal
-  routines from time (or the wake-up read off the pulse), weekday and place,
+  routines from time (or the wake-up read off the pulse), place and the kind
+  of day learned from the places (away or at home, never Monday to Friday),
   the glucose limits on the offer, and
   why the calculator has to take a given pre-bolus off the meal it was for.
 - `docs/MEAL_MEMORY.md` — the **note on how glucose went after a similar meal**:

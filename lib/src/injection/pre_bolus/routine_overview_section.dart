@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/base/section_header.dart';
-import 'package:insulink/src/base/segmented_toggle.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_day_line.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_row.dart';
@@ -13,8 +12,8 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:intl/intl.dart';
 
 /// What the app has learned about the user's mealtimes, under the settings that
-/// shape it. Opens on the kind of day today is.
-class RoutineOverviewSection extends StatefulWidget {
+/// shape it: one list, each routine with the weekdays it holds on.
+class RoutineOverviewSection extends StatelessWidget {
   const RoutineOverviewSection(
     this.overview, {
     super.key,
@@ -27,15 +26,7 @@ class RoutineOverviewSection extends StatefulWidget {
   final VoidCallback? onPlacesChanged;
 
   @override
-  State<RoutineOverviewSection> createState() => _RoutineOverviewSectionState();
-}
-
-class _RoutineOverviewSectionState extends State<RoutineOverviewSection> {
-  bool _weekend = DateTime.now().weekday >= DateTime.saturday;
-
-  @override
   Widget build(BuildContext context) {
-    final overview = widget.overview;
     final since = overview.since;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,12 +35,12 @@ class _RoutineOverviewSectionState extends State<RoutineOverviewSection> {
           padding: EdgeInsets.symmetric(horizontal: 8),
           child: SectionHeader(titleKey: 'profile.pre_bolus.routines.title'),
         ),
-        _panel(overview),
+        _panel(context),
         if (since != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
             child: Text(
-              _text('since', [_date(since)]),
+              _text(context, 'since', [_date(context, since)]),
               style: InkText.caption.copyWith(color: context.ink.muted),
             ),
           ),
@@ -57,91 +48,80 @@ class _RoutineOverviewSectionState extends State<RoutineOverviewSection> {
     );
   }
 
-  Widget _panel(RoutineOverview overview) {
+  Widget _panel(BuildContext context) {
     if (!overview.enabled) {
-      return InkPanel(child: _message('off', 'off_body'));
+      return InkPanel(child: _message(context, 'off', 'off_body'));
     }
-    final routines = _weekend ? overview.weekend : overview.weekday;
+    final routines = overview.routines;
     return InkPanel.list(
       rows: [
-        _day(overview),
+        Padding(
+          padding: const EdgeInsets.all(InkSpace.panelPadding),
+          child: RoutineDayLine(routines),
+        ),
         for (final routine in routines)
           RoutineRow(
             routine,
             lead: overview.lead,
             name: overview.named.byId(routine.place.namedId)?.name,
             home: overview.home,
-            onTap: () => _openPlace(overview, routine.place),
+            onTap: () => _openPlace(context, routine.place),
           ),
         if (routines.isEmpty)
           Padding(
             padding: const EdgeInsets.all(InkSpace.panelPadding),
-            child: _nothingFound(overview),
+            child: _nothingFound(context),
           ),
       ],
     );
   }
 
-  Future<void> _openPlace(RoutineOverview overview, GeoPlace place) async {
+  Future<void> _openPlace(BuildContext context, GeoPlace place) async {
     final known = overview.named.byId(place.namedId);
     final draft =
         known ??
         NamedPlace.create(
-          name: overview.home?.isNear(place) ?? false ? _text('home') : '',
+          name: overview.home?.isNear(place) ?? false
+              ? _text(context, 'home')
+              : '',
           center: place,
           radiusMeters: NamedPlace.defaultRadiusMeters,
         );
     final editor = PlaceEditorPage(draft: draft, isSaved: known != null);
     if (await editor.open(context)) {
-      widget.onPlacesChanged?.call();
+      onPlacesChanged?.call();
     }
   }
 
-  Widget _day(RoutineOverview overview) {
-    return Padding(
-      padding: const EdgeInsets.all(InkSpace.panelPadding),
-      child: Column(
-        spacing: 12,
-        children: [
-          SegmentedToggle<bool>(
-            options: [
-              (value: false, label: _text('weekdays')),
-              (value: true, label: _text('weekend')),
-            ],
-            selected: _weekend,
-            onChanged: (weekend) => setState(() => _weekend = weekend),
-          ),
-          RoutineDayLine(_weekend ? overview.weekend : overview.weekday),
-        ],
-      ),
-    );
-  }
-
-  Widget _nothingFound(RoutineOverview overview) {
+  Widget _nothingFound(BuildContext context) {
     if (!overview.hasLocation) {
-      return _message('no_location', 'no_location_body');
+      return _message(context, 'no_location', 'no_location_body');
     }
-    return _message(_weekend ? 'none_weekend' : 'none_weekdays', 'none_body');
+    return _message(context, 'none', 'none_body');
   }
 
-  Widget _message(String titleKey, String bodyKey) {
+  Widget _message(BuildContext context, String titleKey, String bodyKey) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(_text(titleKey), style: InkText.rowTitle),
+        Text(_text(context, titleKey), style: InkText.rowTitle),
         Text(
-          _text(bodyKey),
+          _text(context, bodyKey),
           style: InkText.label.copyWith(color: context.ink.muted),
         ),
       ],
     );
   }
 
-  String _date(DateTime day) =>
+  String _date(BuildContext context, DateTime day) =>
       DateFormat.MMMd(Localizations.localeOf(context).languageCode).format(day);
 
-  String _text(String key, [List<String> params = const []]) => Locales.string(
+  String _text(
+    BuildContext context,
+    String key, [
+    List<String> params = const [],
+  ]) => Locales.string(
     context,
     'profile.pre_bolus.routines.$key',
     params: params,

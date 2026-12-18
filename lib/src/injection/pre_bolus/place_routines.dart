@@ -11,8 +11,8 @@ import 'routine_cluster.dart';
 /// say nothing about it and do not count.
 ///
 /// How far back that looks depends on the place. Somewhere the user is most
-/// days, the last [recentVisits] visits are about two weeks, and last month's
-/// timetable no longer counts. Somewhere they are twice a month the same number
+/// days, the last [recentVisits] visits on days of the asked kind are about
+/// two weeks, and last month's timetable no longer counts. Somewhere they are twice a month the same number
 /// of visits fills the whole window the user chose.
 ///
 /// A candidate is counted on the clock or from getting up, whichever gathers
@@ -36,8 +36,8 @@ class PlaceRoutines {
   /// A routine has to have happened this often, on any day.
   static const int minDays = 3;
 
-  /// And this often on days of the asked kind, weekday or weekend: one early
-  /// Sunday breakfast is no reason to offer insulin on a Saturday.
+  /// And this often on days of the asked kind, away or at home: one late
+  /// breakfast on a day off is no reason to offer insulin on another one.
   static const int minDaysAlike = 2;
 
   /// And on this share of the matching days of that kind.
@@ -74,7 +74,7 @@ class PlaceRoutines {
     final today = finder.today;
     final visits = [
       for (final day in finder.places.daysAt(_place))
-        if (day.isBefore(today) && _isAlike(day)) day,
+        if (day.isBefore(today) && finder.isAlike(day)) day,
     ];
     if (visits.length < recentVisits) {
       return finder.windowStart;
@@ -93,8 +93,8 @@ class PlaceRoutines {
           (day: day, moment: moment),
     ];
     final eaten = asked.where((one) => _ate(one.moment));
-    final eatenAlike = eaten.where((one) => _isAlike(one.day)).length;
-    final askedAlike = asked.where((one) => _isAlike(one.day)).length;
+    final eatenAlike = eaten.where((one) => finder.isAlike(one.day)).length;
+    final askedAlike = asked.where((one) => finder.isAlike(one.day)).length;
     final holds =
         eaten.length >= minDays &&
         eatenAlike >= minDaysAlike &&
@@ -102,7 +102,11 @@ class PlaceRoutines {
     if (!holds) {
       return null;
     }
-    return routine.copyWith(eatenDays: eatenAlike, askedDays: askedAlike);
+    return routine.copyWith(
+      eatenDays: eatenAlike,
+      askedDays: askedAlike,
+      weekdays: finder.weekdays,
+    );
   }
 
   /// When the offer would have opened on [day], null when it had no morning
@@ -122,7 +126,4 @@ class PlaceRoutines {
 
   bool _ate(DateTime moment) =>
       finder.eating.mealWithin(moment, finder.lead + grace);
-
-  bool _isAlike(DateTime day) =>
-      (day.weekday >= DateTime.saturday) == finder.weekend;
 }

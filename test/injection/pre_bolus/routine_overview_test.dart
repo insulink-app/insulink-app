@@ -52,12 +52,12 @@ void main() {
       now: friday,
     );
 
-    test('weekday and weekend apart, with the days they rest on', () {
-      final lunch = overview.weekday.single;
+    test('one list, with the weekdays and the days they rest on', () {
+      final lunch = overview.routines.single;
 
       expect(lunch.minuteOfDay, 12 * 60);
       expect((lunch.eatenDays, lunch.askedDays), (4, 5));
-      expect(overview.weekend, isEmpty);
+      expect(lunch.weekdays, {1, 2, 3, 4, 5});
     });
 
     test('home is where the nights are, not the longest days', () {
@@ -67,6 +67,45 @@ void main() {
     test('covers only what both histories know', () {
       expect(overview.since, DateTime(2026, 12, 10, 12));
     });
+  });
+
+  /// Dinner at home every evening, on days at the office and days off alike.
+  test('a meal on both kinds of day is one row, every day', () {
+    final days = [for (var day = 1; day <= 17; day++) DateTime(2026, 12, day)];
+    final overview = RoutineOverview.from(
+      places: PlaceHistory([
+        for (final day in days)
+          if (day.weekday < DateTime.saturday) ...[
+            stay(home, day, day.add(const Duration(hours: 8))),
+            stay(
+              office,
+              day.add(const Duration(hours: 9)),
+              day.add(const Duration(hours: 18)),
+            ),
+            stay(
+              home,
+              day.add(const Duration(hours: 19)),
+              day.add(const Duration(hours: 23)),
+            ),
+          ] else
+            stay(home, day, day.add(const Duration(hours: 23))),
+      ]),
+      eating: EatingLog.of([
+        for (final day in days)
+          Meal(
+            time: day.add(const Duration(hours: 20)),
+            carbs: 60,
+            glucoseMgdl: 120,
+            bolus: 3,
+            entries: const [],
+          ),
+      ]),
+      lead: lead,
+      window: const Duration(days: 84),
+      now: friday,
+    );
+
+    expect(overview.routines.single.weekdays, MealRoutine.everyDay);
   });
 
   Future<void> show(WidgetTester tester, RoutineOverview overview) async {
@@ -92,16 +131,15 @@ void main() {
       const RoutineOverview(
         lead: lead,
         home: home,
-        weekday: [
+        routines: [
           MealRoutine(
             minuteOfDay: 12 * 60,
             carbs: 60,
             place: office,
             eatenDays: 4,
             askedDays: 5,
+            weekdays: {2, 3, 4, 5, 6},
           ),
-        ],
-        weekend: [
           MealRoutine(
             minuteOfDay: 10 * 60 + 5,
             carbs: 45,
@@ -113,18 +151,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Weekdays'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(RoutineRow), findsOneWidget);
+    expect(find.byType(RoutineRow), findsNWidgets(2));
     expect(find.text('12:00'), findsOneWidget);
     expect(find.text('3.1 km from home'), findsOneWidget);
     expect(find.text('60 g carbs, offer 11:40'), findsOneWidget);
+    expect(find.text('Tue Wed Thu Fri Sat'), findsOneWidget);
     expect(find.text('4 of 5'), findsOneWidget);
-
-    await tester.tap(find.text('Weekend'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('Every day'), findsOneWidget);
     expect(find.text('10:05'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('45 g carbs, ~30 min after getting up'), findsOneWidget);
@@ -134,20 +167,13 @@ void main() {
     await show(tester, const RoutineOverview.off());
     expect(find.text('Pattern recognition is off'), findsOneWidget);
 
-    const nothing = RoutineOverview(lead: lead, weekday: [], weekend: []);
+    const nothing = RoutineOverview(lead: lead, routines: []);
     await show(tester, nothing);
-    await tester.tap(find.text('Weekend'));
-    await tester.pumpAndSettle();
-    expect(find.text('No weekend pattern yet'), findsOneWidget);
+    expect(find.text('No pattern yet'), findsOneWidget);
 
     await show(
       tester,
-      const RoutineOverview(
-        lead: lead,
-        weekday: [],
-        weekend: [],
-        hasLocation: false,
-      ),
+      const RoutineOverview(lead: lead, routines: [], hasLocation: false),
     );
     expect(find.text('No location known'), findsOneWidget);
   });

@@ -31,15 +31,46 @@ Nothing is entered by hand. The finder reads the history fresh once an hour
 - The candidate is then put to the question the offer stands for: of the days
   the user **was at that place at that time and had not eaten yet**, on how many
   did a meal follow, at most 30 min later than usual? It needs 3 such days in
-  all, and on days like today (weekday or weekend) at least 2 and at least half.
+  all, and on days like today (an away day or a day at home, see below) at
+  least 2 and at least half.
 
 Days spent elsewhere do not count against a routine. They did in the first
-version, and dinner at home was never found because of the evenings out. Weekdays
-and weekends add up to the 3 days but are judged apart, or a weekday breakfast
-would wake the user on a Saturday.
+version, and dinner at home was never found because of the evenings out. Both
+kinds of day add up to the 3 days but are judged apart, or the breakfast before
+work would wake the user on a day off.
 
 The place is taken BEFORE the meal on purpose. For the canteen the offer has to
 find the user in the lecture hall, not at the canteen.
+
+### Days like today (`AwayDays`)
+
+Which days are alike is learned from the places, not taken from the calendar.
+A day is an **away day** when the user spent at least 4 of the 12 hours from
+07:00 somewhere other than home, and a weekday is an away day when at least half
+of its last 8 occurrences with known places were. Someone working Tuesday to
+Saturday gets those five as away days and Sunday and Monday as days at home;
+someone working from home, or without a known home, has one kind of day only.
+A weekday with no fix in its daytime is a day at home. The place history reaches
+back as far as the account keeps fixes, so this does not wait for the meal log.
+
+A routine found on one kind holds on that kind's weekdays (`MealRoutine.weekdays`).
+The offer looks for today's kind only, so it never fires on a weekday the routine
+does not hold on.
+
+**Why not Monday to Friday.** The first version split weekdays from weekends.
+Many people do not work Monday to Friday, and their routines were judged on the
+wrong days.
+
+**Why not each weekday on its own.** Tried first, on real data: with 2 meals
+needed on the same weekday, a meal log of three weeks found almost nothing, and
+over nine weeks the offers fell to two thirds and covered a third fewer meals,
+with a lower hit rate. A weekday recurs once a week; a kind of day recurs several
+times. Learned kinds kept the hit rate of the old split (about three quarters of
+offers followed by a meal within 50 min) with nearly the same coverage, and
+follow a timetable that is not Monday to Friday.
+
+Rotating shifts do not fit a weekday at all. For them the place rule (only days
+at the place count) and the routines counted from getting up do the work.
 
 ### Counted from getting up (`RoutineClusterSearch`, `WakeUpDetector`)
 
@@ -81,10 +112,13 @@ disguise.
 
 The window is what the user chose, but a place the user is at most days does not
 use all of it. There only the last 10 visits on days like today count, and never
-less than 14 days: at home that is about two weeks, while a friend's flat visited
-twice a month fills the window. Looking back the whole window everywhere was
-tried on real data and made the offers worse, because habits long over at home
-kept raising them.
+less than 14 days: at home that is about two weeks of away days, or about five
+weeks of days at home for someone with two of them a week, while a friend's flat
+visited twice a month fills the window. Looking back the whole window everywhere
+was tried on real data and made the offers worse, because habits long over at
+home kept raising them: the hit rate fell from about three quarters to about
+three fifths. Because the kinds pool several weekdays, the 10 visits stay enough
+evidence; per weekday they would be two.
 
 ### What is kept for it
 
@@ -107,9 +141,10 @@ logged meal.
 
 ### Showing them (`RoutineOverviewSection`)
 
-The settings page lists what is found right now, for weekdays and weekends apart:
-the day as a line with a circle per meal (its area is the carbs), then a row per
-routine with the days it rests on. `RoutineOverview` runs the same finder in the
+The settings page lists what is found right now in one list: the day as a line
+with a circle per meal (its area is the carbs), then a row per routine with the
+weekdays it holds on ("Di Mi Do Fr Sa", or "Täglich" when on both kinds) and the
+days it rests on. A meal found on both kinds is one row (`MealRoutine.isSameMealAs`). `RoutineOverview` runs the same finder in the
 UI isolate and writes nothing, because the service owns the histories.
 
 A place shows the name the user gave it (`docs/PLACES.md`). Without one, home is
@@ -191,7 +226,10 @@ accordingly.
 - A routine appears after three matching days with a known place.
 - The usual size counts the first entry of a sitting only, so a meal logged in
   several parts is offered too little rather than too much.
-- Holidays count as weekdays.
+- A holiday or a sick day counts as the kind its weekday usually is.
+- A new timetable moves a weekday to the other kind only once it holds on half
+  of the last 8 occurrences, so for up to a month the offer may follow the old
+  one on that weekday.
 - A wake-up is the end of the longest sleep of the night. Up for more than
   20 min in the middle of it, and back to sleep for less than the first part,
   reads as an early morning; the wake span keeps such a night from bringing an
