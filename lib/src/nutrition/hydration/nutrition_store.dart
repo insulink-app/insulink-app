@@ -20,7 +20,7 @@ class NutritionStore {
   static const _kCarbsGoal = carbsGoalKey;
   static const _kProteinGoal = proteinGoalKey;
   static const _kEntries = 'nutrition.water_entries';
-  static const _entryCap = 500;
+  static const _entryCap = 5000;
 
   /// The key a NutritionSync pull rewrites here (the drink log) — watched by
   /// [SyncReload]. The goals are synced separately via [ProfileSettings].
