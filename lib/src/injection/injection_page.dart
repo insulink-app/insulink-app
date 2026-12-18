@@ -17,6 +17,7 @@ import 'package:insulink/src/injection/meal_camera_page.dart';
 import 'package:insulink/src/injection/pending_meal_bolus.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_prompt.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_start.dart';
+import 'package:insulink/src/injection/eat_timer/eat_wait_preview.dart';
 import 'package:insulink/src/injection/pre_bolus/open_pre_bolus.dart';
 import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
 import 'package:insulink/src/injection/injection_products_tab.dart';
@@ -414,14 +415,23 @@ class _InjectionPageState extends State<InjectionPage> {
       fat: meal.fat ?? 0,
       mealKey: meal.logKey,
       prompt: EatTimerPrompt(Navigator.of(context)),
-      readGlucose: () => LoopGlucose.from(
-        controller.archiveSince(
-          controller.connected ? LoopGlucose.lookback : Duration.zero,
-        ),
-        now: DateTime.now(),
-      ),
+      readGlucose: () => _loopGlucose(controller),
     );
   }
+
+  /// The reading the eat timer sizes its wait from. Without the service
+  /// nobody would end the wait, so it counts as no usable reading then.
+  LoopGlucose _loopGlucose(CgmController controller) => LoopGlucose.from(
+    controller.archiveSince(
+      controller.connected ? LoopGlucose.lookback : Duration.zero,
+    ),
+    now: DateTime.now(),
+  );
+
+  /// Whether the eat timer will start after this dose: not after a pre-bolus,
+  /// not for a split, not without insulin.
+  bool get _eatWaitApplies =>
+      _preBolus.entry == null && !_effectiveSplit.enabled && (_bolus ?? 0) > 0;
 
   /// Counts the pre-bolus this sheet took off as part of [meal]'s dose
   /// ([Meal.splitOf]), so the automation sees those carbs covered and the next
@@ -727,6 +737,12 @@ class _InjectionPageState extends State<InjectionPage> {
             hintKey: _splitHintKey,
             onChanged: (choice) => setState(() => _ownSplit = choice),
           ),
+        EatWaitPreview(
+          carbs: _carbs,
+          fat: _draftMeal.fat ?? 0,
+          applies: _eatWaitApplies,
+          readGlucose: () => _loopGlucose(context.read<CgmController>()),
+        ),
         if (_recoveryBolus.applies)
           _bolusNote(
             Locales.string(

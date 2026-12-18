@@ -27,6 +27,19 @@ Every doubt ends in **eat now**, which is what happens without the feature:
   the carbs. On 20 days of one user's data (97 meals) glucose went under 75
   within 4 h after 27 % of the meals from 90 g, against 6 % of the smaller ones
 
+"Eat now" without a wait is not shown anywhere, no card, no notification: it is
+what the user does anyway. Such a meal only ends a timer still running for an
+earlier one.
+
+## Before the bolus
+
+The bolus page already says the wait under the dose (`EatWaitPreview`), with
+the same `EatWait` rule and the same reading the timer will start with, so the
+number shown is the one that counts down. It stays away wherever the timer
+would not start: the setting off, under 20 g, a pre-bolus, a split, no dose.
+The reading can move until the pod confirms, so the countdown may differ by a
+minute or two.
+
 ## When it starts
 
 Once the dose is known to be in, never when it is sent: `BolusDispatcher` runs

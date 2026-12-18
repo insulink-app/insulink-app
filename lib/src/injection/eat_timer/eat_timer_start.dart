@@ -30,17 +30,20 @@ class EatTimerStart {
 
   /// A new meal replaces a timer still running. A dose without a meal leaves
   /// it alone. A wait is announced at once: the service posts its notification
-  /// and, with the app in front, a dialog says it.
+  /// and, with the app in front, a dialog says it. No wait shows nothing at
+  /// all: "eat now" right after the bolus is what the user does anyway.
   Future<void> begin() async {
     if (carbs < EatWait.minCarbs || !await EatTimerSettings.enabled.load()) {
       return;
     }
     final timer = await _timer();
-    await const EatTimerStore().save(timer);
-    if (timer.isWaiting(DateTime.now())) {
-      const EatTimerShade().nudge();
-      prompt.show(timer);
+    if (!timer.isWaiting(DateTime.now())) {
+      await const EatTimerStore().clear();
+      return;
     }
+    await const EatTimerStore().save(timer);
+    const EatTimerShade().nudge();
+    prompt.show(timer);
   }
 
   Future<EatTimer> _timer() async {
