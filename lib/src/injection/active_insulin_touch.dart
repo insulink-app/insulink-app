@@ -99,8 +99,7 @@ class ActiveInsulinTouch {
   }
 
   String _clock(BuildContext context, DateTime at) {
-    return MaterialLocalizations.of(
-      context,
-    ).formatTimeOfDay(TimeOfDay.fromDateTime(at));
+    return MaterialLocalizations.of(context)
+        .formatTimeOfDay(TimeOfDay.fromDateTime(at));
   }
 }

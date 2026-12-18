@@ -176,9 +176,8 @@ class ActiveInsulinChart extends StatelessWidget {
     final time = points.first.at.add(
       Duration(seconds: (minutesSinceStart * 60).round()),
     );
-    return MaterialLocalizations.of(
-      context,
-    ).formatTimeOfDay(TimeOfDay.fromDateTime(time));
+    return MaterialLocalizations.of(context)
+        .formatTimeOfDay(TimeOfDay.fromDateTime(time));
   }
 
   Widget _axisText(ColorScheme scheme, String text) => Text(

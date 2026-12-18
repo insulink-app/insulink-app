@@ -101,9 +101,8 @@ class _ActiveInsulinPageState extends State<ActiveInsulinPage> {
   /// it and with the bolus calculator. Three screens showing one quantity have
   /// to show the same number.
   InsulinOnBoardParts _onBoard(BuildContext context, List<Meal> meals) {
-    return InsulinOnBoard(
-      context.watch<ProfileBolusState>().insulinDuration,
-    ).parts(meals, pod: context.watch<PodController>().store);
+    return InsulinOnBoard(context.watch<ProfileBolusState>().insulinDuration)
+        .parts(meals, pod: context.watch<PodController>().store);
   }
 
   /// The decay curve, drawn only when there is one, with the pump's share

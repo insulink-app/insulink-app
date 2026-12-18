@@ -233,9 +233,8 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
       Navigator.of(context).pop(estimate);
       return;
     }
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => next(estimate)));
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute(builder: (_) => next(estimate)));
   }
 
   /// Says what went wrong, with an optional resolved [message] under it, then

@@ -124,9 +124,8 @@ class PreBolusCheck {
     final offer = planner.offer(
       routine,
       glucose,
-      iobUnits: InsulinOnBoard(
-        planner.bolus.insulinDuration,
-      ).total(meals, pod: pod),
+      iobUnits: InsulinOnBoard(planner.bolus.insulinDuration)
+          .total(meals, pod: pod),
       cobGrams: const CarbsOnBoard().grams(meals),
       now: now,
     );

@@ -30,9 +30,10 @@ void main() {
     meals: meals,
   );
 
-  test('only a carb-free dose given at once can be one', () {
+  test('only a dose given at once can be one, with carbs or without', () {
     expect(mark().allowed, isTrue);
-    expect(mark(carbs: 30).allowed, isFalse);
+    expect(mark(carbs: 30).allowed, isTrue);
+    expect(mark(carbs: 30).forMeal, isTrue);
     expect(mark(units: 0).allowed, isFalse);
     expect(mark(split: true).allowed, isFalse);
   });

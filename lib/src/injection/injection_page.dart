@@ -408,7 +408,12 @@ class _InjectionPageState extends State<InjectionPage> {
     }
     final preBolus = _preBolus;
     final mark = _chosenPreBolusMark;
-    final meal = await _record(context.read<MealState>(), glucose, outcome);
+    final meal = await _record(
+      context.read<MealState>(),
+      glucose,
+      outcome,
+      asPreBolus: mark != null,
+    );
     await _claimPreBolus(preBolus, meal);
     final afterDelivery = _afterDelivery(mark, preBolus, meal);
     final handedOver = outcome.isPending && mounted;
@@ -466,7 +471,10 @@ class _InjectionPageState extends State<InjectionPage> {
   /// Whether the eat timer will start after this dose: not after a pre-bolus,
   /// not for a split, not without insulin.
   bool get _eatWaitApplies =>
-      _preBolus.entry == null && !_effectiveSplit.enabled && (_bolus ?? 0) > 0;
+      _preBolus.entry == null &&
+      _chosenPreBolusMark == null &&
+      !_effectiveSplit.enabled &&
+      (_bolus ?? 0) > 0;
 
   /// Counts the pre-bolus this sheet took off as part of [meal]'s dose
   /// ([Meal.splitOf]), so the automation sees those carbs covered and the next
@@ -572,17 +580,20 @@ class _InjectionPageState extends State<InjectionPage> {
   /// pump dose therefore logs the meal WITHOUT insulin: understating it can be
   /// corrected by logging the dose afterwards, whereas insulin in the log that
   /// never reached the body would suppress the next dose through IOB.
+  /// Logs the dose. A pre-bolus goes in without carbs: they only sized it, and
+  /// the meal is logged when it is eaten, so they count once, from then.
   Future<Meal> _record(
     MealState meals,
     int glucose,
-    BolusDeliveryResult outcome,
-  ) async {
+    BolusDeliveryResult outcome, {
+    bool asPreBolus = false,
+  }) async {
     final meal = Meal(
       time: DateTime.now(),
-      carbs: _carbs,
+      carbs: asPreBolus ? 0 : _carbs,
       glucoseMgdl: glucose,
       bolus: outcome.recordedUnits,
-      entries: _mealEntries,
+      entries: asPreBolus ? const [] : _mealEntries,
       deliveredByPump: outcome.byPump,
     );
     await meals.addMeal(meal);
@@ -764,6 +775,7 @@ class _InjectionPageState extends State<InjectionPage> {
         PreBolusMarkSwitch(
           offered: _preBolusMark.allowed,
           marked: _asPreBolus,
+          forMeal: _preBolusMark.forMeal,
           onChanged: (marked) => setState(() => _asPreBolus = marked),
         ),
         _preBolusNote(),

@@ -27,9 +27,8 @@ class PhotoEstimateStep {
   /// The step the user's running estimate is at. Null when none runs, the
   /// request failed, or the step is unknown.
   static Future<PhotoEstimateStep?> request(BuildContext context) async {
-    final response = await Request.get(
-      url: '/nutrition/estimate/progress/',
-    ).send(context);
+    final response = await Request.get(url: '/nutrition/estimate/progress/')
+        .send(context);
     final json = response?.jsonObject;
     final step = json?['step'];
     if (json == null || !response!.isApiSuccess || !_known.contains(step)) {

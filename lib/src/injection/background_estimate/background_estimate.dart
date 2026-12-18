@@ -60,10 +60,8 @@ class BackgroundEstimate {
   /// first or the service never answered. Throws the usage limit like
   /// [PhotoEstimate.request].
   Future<PhotoEstimate?> result(Future<void> abort) async {
-    final done = await Future.any([
-      _done.future,
-      abort.then((_) => null),
-    ]).timeout(_timeout, onTimeout: () => null);
+    final done = await Future.any([_done.future, abort.then((_) => null)])
+        .timeout(_timeout, onTimeout: () => null);
     FlutterForegroundTask.removeTaskDataCallback(_onServiceData);
     return _message.estimateOf(done);
   }
