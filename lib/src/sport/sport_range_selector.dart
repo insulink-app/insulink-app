@@ -114,12 +114,13 @@ class SportRangeSelector extends StatelessWidget {
     );
   }
 
+  /// The picker reaches back as far as the histories it filters, which the
+  /// Health Connect backfill fills to their start (docs/HEALTH_HISTORY.md).
   Future<void> _pickCustom(BuildContext context) async {
-    final now = DateTime.now();
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(now.year - 5),
-      lastDate: now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
       initialDateRange: value.custom,
     );
     if (picked != null) {

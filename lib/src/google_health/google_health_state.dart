@@ -13,6 +13,7 @@ import 'fitbit_heart_rate_monitor.dart';
 import 'google_health_importer.dart';
 import 'google_health_models.dart';
 import 'google_health_sync.dart';
+import 'health_history_backfill.dart';
 import 'health_permissions.dart';
 import 'intraday_pulse_store.dart';
 import 'pulse_sync.dart';
@@ -21,10 +22,17 @@ import 'pulse_sync.dart';
 /// Connect read permission granted) and the cached metrics. Self-persists to
 /// secure storage (like the Profile*State classes) so the flag and last values
 /// survive a relaunch. Provided above the page tree so the Devices sub-page and
-/// the Sport section observe the same value.
-class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
+/// the Sport section observe the same value. It is also the day metrics'
+/// [HealthHistorySource] for the one-time history backfill.
+class GoogleHealthState extends ChangeNotifier
+    with WidgetsBindingObserver
+    implements HealthHistorySource {
   static const _kConnected = GoogleHealthHandoff.connectedKey;
   static const _kData = GoogleHealthHandoff.archiveKey;
+
+  /// The latest pulse, apart from the archive: it changes every second while
+  /// the band streams, and rewriting years of days that often is not cheap.
+  static const _kLatestHr = 'google_health.latest_hr';
   static const _storage = FlutterSecureStorage();
   static const _handoff = GoogleHealthHandoff();
 
@@ -233,8 +241,13 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     _latestHr = hr;
     _latestHrAtMs = atMs;
     notifyListeners();
-    unawaited(_persist());
+    unawaited(_persistLatestHr());
   }
+
+  Future<void> _persistLatestHr() => _storage.write(
+    key: _kLatestHr,
+    value: jsonEncode({'hr': _latestHr, 'hrAt': _latestHrAtMs}),
+  );
 
   /// The live-BLE Fitbit reader (streams while [startLive] is active). Exposed so
   /// a page can show its real-time bpm + status directly.
@@ -365,7 +378,6 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     if (data.result != GoogleHealthImportResult.success) {
       return false;
     }
-    await _persist();
     if (!data.sleepReadFailed) {
       await _handoff.stampImport();
     }
@@ -377,6 +389,12 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
   bool get backgroundAccessMissing => _backgroundAccessMissing;
   bool _backgroundAccessMissing = false;
 
+  /// Whether Health Connect could serve data older than 30 days before the
+  /// first grant, but the user has not allowed it: the history then stops
+  /// there and the backfill waits.
+  bool get historyAccessMissing => _historyAccessMissing;
+  bool _historyAccessMissing = false;
+
   /// Keeps the outcome of the last import visible on the device page. A
   /// permission withdrawn in Health Connect used to stop every import silently,
   /// with the old values still on screen as if nothing had happened.
@@ -384,6 +402,7 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     final ok = result == GoogleHealthImportResult.success;
     _connectFailure = ok ? null : result;
     _backgroundAccessMissing = ok && await _importer.backgroundReadsMissing();
+    _historyAccessMissing = ok && await _importer.historyReadsMissing();
     notifyListeners();
   }
 
@@ -419,6 +438,7 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
       final data = await _importer.import();
       if (data.result == GoogleHealthImportResult.success) {
         _merge(data);
+        await _persist();
         GoogleHealthSync().push(_archive);
       }
       return data;
@@ -438,17 +458,39 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// One window of the history backfill: folds the days Health Connect held
+  /// in `[start, end]` into the archive and uploads it. Throws when a read
+  /// failed, so the backfill tries the window again later.
+  @override
+  Future<int> backfill(DateTime start, DateTime end) async {
+    final data = await _importer.importBetween(start, end);
+    if (data.result != GoogleHealthImportResult.success || data.readFailed) {
+      throw StateError('history read failed: ${data.result}');
+    }
+    _archive = GoogleHealthArchiveMerge(_archive).withFresh(data.days);
+    await _persist();
+    GoogleHealthSync().push(_archive);
+    notifyListeners();
+    return data.days.length;
+  }
+
+  /// Writes the archive, after folding in the days stored behind this state's
+  /// back ([mergePersisted], the account pull): saving the copy in memory over
+  /// them dropped them again, and the next upload then took them off the
+  /// account as well.
   Future<void> _persist() async {
+    _archive = GoogleHealthArchiveMerge(
+      _archive,
+    ).withAccount(await _handoff.shownArchive());
     await _storage.write(key: _kConnected, value: '$_connected');
     await _storage.write(
       key: _kData,
       value: jsonEncode({
         'days': [for (final day in _archive) day.toJson()],
-        'hr': _latestHr,
-        'hrAt': _latestHrAtMs,
         'band': _bandInfo?.toJson(),
       }),
     );
+    await _persistLatestHr();
   }
 
   /// Merges backend-pulled days into the persisted archive (on sign-in and cold
@@ -493,6 +535,12 @@ class GoogleHealthState extends ChangeNotifier with WidgetsBindingObserver {
       latestHr = map['hr'] as int?;
       latestHrAtMs = map['hrAt'] as int?;
       bandInfo = BandDeviceInfo.fromJson(map['band']);
+    }
+    final latest = await _storage.read(key: _kLatestHr);
+    if (latest != null) {
+      final map = jsonDecode(latest) as Map<String, dynamic>;
+      latestHr = map['hr'] as int?;
+      latestHrAtMs = map['hrAt'] as int?;
     }
     final withInbox = GoogleHealthArchiveMerge(
       archive,

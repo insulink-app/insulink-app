@@ -3,8 +3,9 @@
 Sleep, resting pulse and breathing rate reach the app through Health Connect,
 written there by the Google Health app (Fitbit Air). `GoogleHealthImporter`
 re-reads the last 30 days on every import; the result is folded into the day
-archive and `GoogleHealthSync` mirrors the whole archive to the account (full
-replace).
+archive and `GoogleHealthSync` mirrors the whole archive to the account (the
+api upserts each day and never deletes one). Everything older than those 30
+days is read once by the history backfill, see `docs/HEALTH_HISTORY.md`.
 
 ## Who imports, and when
 
@@ -25,8 +26,12 @@ either isolate imported within their window (UI 15 min, service 30 min).
 
 ## The service never writes the archive
 
-The UI holds the archive in memory and persists it on every live pulse sample,
-so anything the service wrote there would be overwritten within a second. The
+The UI holds the archive in memory and persists it after every import, so
+anything the service wrote there would be overwritten by the next one. (The
+live pulse sample is stored apart, `google_health.latest_hr`, so a beat no
+longer rewrites the archive. `_persist` folds what storage holds under the
+copy in memory first, for the account pull's sake, see
+`docs/HEALTH_HISTORY.md`.) The
 service puts what it read into an inbox (`google_health.background_days`,
 `GoogleHealthHandoff`) instead. The UI folds the inbox in at the start of every
 refresh and when it loads, then empties it, unless the service added to it meanwhile (the next adoption

@@ -111,25 +111,49 @@ class PulseSync {
     ).send(null);
   }
 
-  /// Adopts the account's pulse samples into the local store on sign-in, so a
-  /// returning device can redraw the full curve without Health Connect.
+  /// Adopts the account's pulse samples of the days the store keeps on
+  /// sign-in and cold start, so a returning device can redraw the curve
+  /// without Health Connect. Only that span: the whole curve is half a million
+  /// rows a year, and older days are fetched when they are opened
+  /// ([fetchBetween]).
   Future<void> pull(BuildContext? context) async {
+    final samples = await _find(_store.keepsFrom, DateTime.now(), context);
+    await _store.merge(samples);
+  }
+
+  /// The account's samples in `[from, to]`, ascending, without storing them:
+  /// a day older than the store keeps.
+  Future<List<PulseSample>> fetchBetween(DateTime from, DateTime to) =>
+      _find(from, to, null);
+
+  Future<List<PulseSample>> _find(
+    DateTime from,
+    DateTime to,
+    BuildContext? context,
+  ) async {
     final response = await Request.get(
-      url: '/health/pulse/find/',
+      url:
+          '/health/pulse/find/?from=${from.millisecondsSinceEpoch}'
+          '&to=${to.millisecondsSinceEpoch}',
     ).send(context);
     final body = response.jsonObject;
-    if (body == null) {
-      return;
+    if (body == null || body['success'] != true || body['samples'] is! List) {
+      return const [];
     }
-    if (body['success'] != true || body['samples'] is! List) {
-      return;
-    }
-    await _store.merge([
+    return [
       for (final sample in body['samples'] as List)
-        (
-          at: DateTime.fromMillisecondsSinceEpoch((sample as Map)['t'] as int),
-          bpm: sample['b'] as int,
-        ),
-    ]);
+        if (!_outside(sample as Map, from, to))
+          (
+            at: DateTime.fromMillisecondsSinceEpoch(sample['t'] as int),
+            bpm: sample['b'] as int,
+          ),
+    ];
+  }
+
+  /// Whether [sample] lies outside `[from, to]`: an api without the range
+  /// parameters answers with the whole curve.
+  bool _outside(Map sample, DateTime from, DateTime to) {
+    final at = sample['t'] as int;
+    return at < from.millisecondsSinceEpoch || at > to.millisecondsSinceEpoch;
   }
 }

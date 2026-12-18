@@ -19,8 +19,8 @@ enum HealthImportResult { success, unavailable, denied }
 class HealthImporter {
   final Health _health = Health();
 
-  /// How far back to import. 90 days needs the "read past data" permission
-  /// (anything older than 30 days does).
+  /// How far back the regular import reads. Older days come in once through
+  /// [importHistory] (`HealthHistoryBackfill`, docs/HEALTH_HISTORY.md).
   static const _historyDays = 90;
 
   /// Today and the six days before it are read per source (see
@@ -66,6 +66,24 @@ class HealthImporter {
     _applyToday(activity, archive, now);
     await sport.mergeWeights(await _weights(start, now));
     return HealthImportResult.success;
+  }
+
+  /// One window of the history backfill: the daily totals and weights of
+  /// `[start, end]` merged into the archives, without touching today's tiles.
+  /// Returns how many days and weights Health Connect held there.
+  Future<int> importHistory(
+    DateTime start,
+    DateTime end,
+    SportState sport,
+    SportActivityState activity,
+  ) async {
+    final archive = await _dailyArchive(start, end);
+    final weights = await _weights(start, end);
+    if (archive.isNotEmpty) {
+      await activity.mergeArchive(archive);
+    }
+    await sport.mergeWeights(weights);
+    return archive.length + weights.length;
   }
 
   /// Also apply today to the "Today" tiles (overrides the pedometer estimate).

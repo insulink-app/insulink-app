@@ -760,6 +760,10 @@ the widget cannot drift away from the app on what is in range.
 - `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: the UI's and the
   service's import, the inbox the service hands its read over in, why the
   archive merges per metric, the upload retry, and the morning sleep summary.
+- `docs/HEALTH_HISTORY.md` — how far back the health histories reach: the
+  one-time Health Connect backfill, the "read past data" grant and its notice,
+  the 90-day intraday pulse store with older days from Health Connect or the
+  account, and the account pull the in-memory state used to overwrite.
 - `docs/COMPRESSION_LOWS.md` — the analysis filter for compression lows at night:
   sleep from the pulse, the fast rise that gives them away, and why it never
   reaches an alarm.

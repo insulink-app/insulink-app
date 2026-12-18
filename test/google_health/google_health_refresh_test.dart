@@ -110,4 +110,23 @@ void main() {
     expect(loaded.archive.single.sleepMinutes, 420);
     expect(loaded.archive.single.restingHr, 60);
   });
+
+  test('days the account pull stored survive the next import', () async {
+    const pulled = GoogleHealthDay(dateKey: '2025-03-01', restingHr: 58);
+    final importer = ScriptedImporter(
+      reply: const GoogleHealthImport(
+        GoogleHealthImportResult.success,
+        days: [_night],
+      ),
+    );
+    final state = GoogleHealthState(true, [], null, null, importer: importer);
+    await GoogleHealthState.mergePersisted([pulled]);
+    expect(await state.refreshIfConnected(force: true), isTrue);
+    final stored = await const GoogleHealthHandoff().shownArchive();
+    expect(state.archive.map((day) => day.dateKey), [
+      '2025-03-01',
+      '2026-12-04',
+    ]);
+    expect(stored.map((day) => day.dateKey), ['2025-03-01', '2026-12-04']);
+  });
 }

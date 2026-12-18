@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// One heart-rate sample: a wall-clock time and a bpm.
@@ -10,20 +9,33 @@ typedef PulseSample = ({DateTime at, int bpm});
 /// curve entirely from our own storage (and backend), without Health Connect.
 /// Samples are bucketed to one averaged point per minute and kept per local day
 /// under a key each, so a live append rewrites only today's blob. An index key
-/// tracks the stored days and prunes to the most recent [_keepDays].
+/// tracks the stored days.
+///
+/// Only the last [keepDays] calendar days stay on the phone: a day of minutes
+/// is ~30 KB, and secure storage is read whole at every start. Older days are
+/// not lost: the account and Health Connect keep them, and the pulse page reads
+/// an older day from there (docs/HEALTH_HISTORY.md).
 class IntradayPulseStore {
   static const _prefix = 'gh.pulse.';
   static const _indexKey = 'gh.pulse.index';
-  static const _keepDays = 90;
+  static const keepDays = 90;
   static const _storage = FlutterSecureStorage();
 
   const IntradayPulseStore();
 
+  /// The start of the oldest day the store keeps.
+  DateTime get keepsFrom {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day - keepDays + 1);
+  }
+
   /// Merges samples into the per-day archive (one averaged point per minute),
   /// returning the day keys it touched so the caller can sync just those.
+  /// Samples before [keepsFrom] are left out.
   Future<Set<String>> merge(Iterable<PulseSample> samples) async {
     final byDay = <String, List<PulseSample>>{};
-    for (final sample in samples) {
+    final from = keepsFrom;
+    for (final sample in samples.where((sample) => !sample.at.isBefore(from))) {
       final local = sample.at.toLocal();
       byDay.putIfAbsent(_dayKey(local), () => []).add((
         at: local,
@@ -41,7 +53,6 @@ class IntradayPulseStore {
 
   /// Averages the samples that fall in each minute into a single bpm, keyed by
   /// minute-since-epoch (the wire + storage key for a point).
-  @visibleForTesting
   Map<int, int> bucketByMinute(Iterable<PulseSample> samples) {
     final sums = <int, ({int total, int count})>{};
     for (final sample in samples) {
@@ -111,12 +122,15 @@ class IntradayPulseStore {
     );
   }
 
-  /// Records the touched days in the index and prunes storage to [_keepDays].
+  /// Records the touched days in the index and drops the days before
+  /// [keepsFrom] from storage.
   Future<void> _touchIndex(Iterable<String> days) async {
     final known = {...await _index(), ...days}.toList()..sort();
-    final kept = known.length > _keepDays
-        ? known.sublist(known.length - _keepDays)
-        : known;
+    final oldestKept = _dayKey(keepsFrom);
+    final kept = [
+      for (final day in known)
+        if (day.compareTo(oldestKept) >= 0) day,
+    ];
     for (final stale in known.where((day) => !kept.contains(day))) {
       await _storage.delete(key: '$_prefix$stale');
     }
