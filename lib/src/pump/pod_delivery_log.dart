@@ -144,21 +144,36 @@ extension PodDeliveryLog on PodStore {
   /// a trace. Without it the app would restart with no idea that a dose might be
   /// running, which is the one thing it must never be unaware of.
   PodRunningBolus? get pendingBolus {
+    final json = _pendingJson;
+    return json == null ? null : PodRunningBolus.fromJson(json);
+  }
+
+  /// Whether [pendingBolus] was written by the background service rather than
+  /// by the app's own screen. The app must leave such a record to the service
+  /// while it may still be sending (`BolusDispatcher.resolveStranded`).
+  bool get pendingBolusByService => _pendingJson?['by_service'] == true;
+
+  Map<String, dynamic>? get _pendingJson {
     final encoded = _cache[PodStore._kPendingBolus];
     if (encoded == null || encoded.isEmpty) {
       return null;
     }
     try {
-      return PodRunningBolus.fromJson(
-        jsonDecode(encoded) as Map<String, dynamic>,
-      );
+      return jsonDecode(encoded) as Map<String, dynamic>;
     } on FormatException {
       return null;
     }
   }
 
-  Future<void> startPendingBolus(PodRunningBolus request) =>
-      _set(PodStore._kPendingBolus, jsonEncode(request.toJson()));
+  /// Records [request] as asked for and not yet answered. [byService] names
+  /// the background service as its sender.
+  Future<void> startPendingBolus(
+    PodRunningBolus request, {
+    bool byService = false,
+  }) => _set(
+    PodStore._kPendingBolus,
+    jsonEncode({...request.toJson(), if (byService) 'by_service': true}),
+  );
 
   Future<void> clearPendingBolus() => _remove(PodStore._kPendingBolus);
 

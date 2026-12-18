@@ -47,9 +47,20 @@ class PodMonitor {
   /// automation run chained on the same tick and must not exclude each other,
   /// while both must exclude the UI. No patience, because the service's work is
   /// periodic and coming back later is free.
-  static const PodLinkLease serviceLease = PodLinkLease(
-    'the background service',
+  static const PodLinkLease serviceLease = PodLinkLease(serviceLeaseOwner);
+
+  /// The service's lease for a dose a person asked for: a notification button,
+  /// a split-bolus part. Same owner as [serviceLease], so it never excludes the
+  /// poll or the automation (the service's pod gate keeps those apart), but it
+  /// waits for the app to finish with the link like the app waits for the
+  /// service. Failing at once turned a tap that met the app's own status read
+  /// into "no insulin was delivered".
+  static const PodLinkLease askedDoseLease = PodLinkLease(
+    serviceLeaseOwner,
+    patience: Duration(seconds: 30),
   );
+
+  static const String serviceLeaseOwner = 'the background service';
 
   /// How often the pod is actually contacted. The pod's own beeper is the primary
   /// alarm for anything urgent, so this trades promptness for the pod's battery

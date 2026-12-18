@@ -3,6 +3,7 @@ import 'package:insulink/src/injection/bolus_delivery.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
+import 'package:insulink/src/pump/pod_running_bolus.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 
 /// Carries a bolus to the pod after the sheet that asked for it has closed.
@@ -12,7 +13,7 @@ import 'package:insulink/src/pump/pod_store.dart';
 /// want next is their overview, not a spinner. So the sheet hands the dose over
 /// here and pops, and the overview shows what became of it.
 ///
-/// Lives above the page tree for exactly that reason — it has to outlive the page
+/// Lives above the page tree for exactly that reason: it has to outlive the page
 /// that started the delivery.
 ///
 /// The meal is written BEFORE the pod answers, carrying its carbs and no insulin.
@@ -143,42 +144,58 @@ class BolusDispatcher extends ChangeNotifier {
     );
   }
 
-  /// Whether the service is sending a split-bolus part right now. Its pending
-  /// record is the service's own and not stranded; resolving it would report a
-  /// live dose as lost. Should the service die mid-send, its next run clears
-  /// the mark and the following resume resolves the record as usual.
-  bool get _serviceSendingSplitPart =>
-      controller.store.splitBolus?.sendingSince != null;
+  /// How long a pending record the background service wrote counts as still
+  /// being sent. A service send is at most three connect attempts with a
+  /// backoff between them and a wait for the link, a few minutes at worst. Past
+  /// this the service died mid-send, and the record is resolved like the app's.
+  static const Duration serviceSendGrace = Duration(minutes: 10);
+
+  /// Whether [pending] is the service's own dose and the service may still be
+  /// sending it: a notification dose, a split-bolus part. Resolving it would
+  /// report a live dose as lost and note it as possibly given, and the
+  /// service's confirmation would then count the same insulin a second time.
+  bool _serviceMaySend(PodRunningBolus pending) =>
+      controller.store.pendingBolusByService &&
+      DateTime.now().difference(pending.startedAt) < serviceSendGrace;
 
   /// Resolves a dose the app was still sending when it was killed.
   ///
+  /// Re-reads the store first: this isolate's copy can still hold a record the
+  /// service has long since answered and cleared.
+  ///
   /// Reads the pod: a bolus it reports running is adopted as exactly that, and
   /// anything else is reported as unknown rather than guessed. Under no
-  /// circumstance is the dose written onto a meal here — the app cannot tell how
+  /// circumstance is the dose written onto a meal here. The app cannot tell how
   /// much of it went in, and inventing the number is the one mistake that would
   /// suppress a correction the user needs.
   Future<void> resolveStranded() async {
+    if (_inFlight) {
+      return;
+    }
+    await controller.store.reload();
     final pending = controller.store.pendingBolus;
-    if (pending == null || _inFlight || _serviceSendingSplitPart) {
+    if (pending == null || _inFlight || _serviceMaySend(pending)) {
       return;
     }
     await controller.store.clearPendingBolus();
     await controller.refreshIfStale();
+    await _settleStranded(pending);
+    notifyListeners();
+  }
+
+  /// Adopts [pending] as running when the pod reports a bolus. Otherwise it is
+  /// noted as possibly delivered rather than assumed away: a dose sent before
+  /// the app died has had until now to finish, and a finished bolus leaves the
+  /// pod looking idle.
+  Future<void> _settleStranded(PodRunningBolus pending) async {
     final status = controller.status;
     if (status != null &&
         (status.delivery.isBolusing || status.bolusPulsesRemaining > 0)) {
       await controller.store.startRunningBolus(pending);
       _outcome = null;
-    } else {
-      // The pod is not reporting a bolus, which does NOT mean none was given: a
-      // dose sent before the app died has had until now to finish, and a
-      // finished bolus leaves the pod looking idle. So it is noted as possibly
-      // delivered rather than assumed away.
-      await _noteUnconfirmed(pending.programmedUnits);
-      _outcome = BolusDeliveryResult.unknown(
-        'The app was closed while a bolus was being sent',
-      );
+      return;
     }
-    notifyListeners();
+    await _noteUnconfirmed(pending.programmedUnits);
+    _outcome = const BolusDeliveryResult.unknownBecause('pump.bolus.stranded');
   }
 }

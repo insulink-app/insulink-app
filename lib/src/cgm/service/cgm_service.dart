@@ -25,7 +25,9 @@ import '../../sport/training/activity_recognition_sampler.dart';
 import '../../sport/training/background_location_sampler.dart';
 import '../../sport/training/cardio_detection_runner.dart';
 import '../../profile/prediction/profile_prediction_state.dart';
+import 'advisory_action.dart';
 import 'advisory_action_runner.dart';
+import 'advisory_request_watch.dart';
 import 'split_bolus_runner.dart';
 import 'alarms.dart';
 import '../../analysis/weekly/weekly_summary_notice.dart';
@@ -48,6 +50,7 @@ import '../../google_health/band/band_battery_watch.dart';
 import '../../profile/night/night_mode_detector.dart';
 import '../../activity_mode/activity_pulse_detector.dart';
 import '../../pump/service/pod_monitor.dart';
+import '../../pump/service/pod_work_gate.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/loop/loop_runner.dart';
 import '../../nutrition/meal/meal_store.dart';
@@ -236,7 +239,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
       _activitySampler.start();
     }
     unawaited(_applyTrainingDecisions());
-    unawaited(_applyAdvisoryActions());
+    _advisoryWatch.start();
     // Host the live band the whole time this service runs, so bpm keeps
     // streaming with the app backgrounded OR fully closed — no dependence on the
     // dying UI isolate to hand it over. Known-band-only (never scans), so it is a
@@ -247,6 +250,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     // With no sensor paired the service still runs (samplers + detection above)
     // but has nothing to connect to, so skip the BLE connect.
     await _ensureReady();
+    unawaited(_applyAdvisoryActions());
   }
 
   /// Idempotently bring the isolate to a state where [_links] exists: init the
@@ -630,16 +634,23 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     await sleepImport.tick();
   }
 
-  /// Carry out the countermeasures accepted from a pre-warning notification.
+  /// Carry out the countermeasures accepted from a notification button.
   /// Buffered by the same bare action-tap isolate the training prompt uses, so
-  /// the meal log and the pod are only reachable from here. Runs at service
-  /// start too, so a tap the process died on is not lost until the next tick.
+  /// the meal log and the pod are only reachable from here. Started the moment
+  /// the hand-off file changes ([AdvisoryRequestWatch]), on every tick as the
+  /// fallback, and once the service is up, so a tap the process died on is
+  /// not lost.
+  ///
+  /// Runs under the pod gate, so it waits for a poll or an automation cycle to
+  /// finish instead of opening a second session beside it, and two runs (a
+  /// watch event and a tick) follow each other instead of overlapping. The
+  /// existence check comes first so an idle tick never waits on the pod.
   Future<void> _applyAdvisoryActions() async {
     final alarms = _alarms;
-    if (alarms == null) {
+    if (alarms == null || !const AdvisoryActionStore().hasRequests) {
       return;
     }
-    if (await AdvisoryActionRunner(alarms).run()) {
+    if (await _podGate.hold(() => AdvisoryActionRunner(alarms).run())) {
       // The app has to re-read: a countermeasure it never saw changed the meal
       // log and the pod's delivery record ('meals'), and a delivery has a banner
       // waiting for it (AdvisoryDeliveryStore, read on 'update').
@@ -942,12 +953,19 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
     unawaited(monitor.start(knownOnly: true));
   }
 
-  /// Whether the pod chain from a previous tick is still running.
-  bool _podChainRunning = false;
+  /// Starts [_applyAdvisoryActions] as soon as a notification button writes
+  /// its request, instead of on the next watchdog tick.
+  late final AdvisoryRequestWatch _advisoryWatch = AdvisoryRequestWatch(
+    () => unawaited(_applyAdvisoryActions()),
+  );
+
+  /// One pod session at a time across the chain and a dose asked for from a
+  /// notification ([PodWorkGate]).
+  final PodWorkGate _podGate = PodWorkGate();
 
   /// The watch, a due split-bolus part, then the automation, and never two of
   /// those at once. The part runs here and not beside the chain: it holds a
-  /// real session on the pod under the same lease owner, so only the chain
+  /// real session on the pod under the same lease owner, so only the gate
   /// keeps it from overlapping the other two.
   ///
   /// The watchdog fires every thirty seconds; a poll or a cycle that has to
@@ -958,23 +976,21 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// lease owner ON PURPOSE, so that the watch and the automation can run
   /// chained on one tick. That is what put two sessions on the one pod.
   ///
-  /// A tick that arrives while the last is still going is simply dropped. Both
-  /// halves decide for themselves whether they are due, so nothing is lost by
-  /// skipping one, and the pod is better served by the run in progress finishing
-  /// than by a second one competing with it.
+  /// A tick that arrives while the gate is held (the last chain, or a
+  /// notification dose) is simply dropped. Both halves decide for themselves
+  /// whether they are due, so nothing is lost by skipping one, and the pod is
+  /// better served by the run in progress finishing than by a second one
+  /// competing with it.
   Future<void> _tickPodChain() async {
-    if (_podChainRunning) {
-      _log('pod tick skipped: the previous one is still running');
+    if (_podGate.isHeld) {
+      _log('pod tick skipped: the pod is still busy');
       return;
     }
-    _podChainRunning = true;
-    try {
+    await _podGate.hold(() async {
       await _tickPodMonitor();
       await _giveSplitBolus();
       await _tickPodLoop();
-    } finally {
-      _podChainRunning = false;
-    }
+    });
   }
 
   /// Runs one automated cycle if the automation is on and one is due.
@@ -1166,6 +1182,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
+    await _advisoryWatch.stop();
     _locationTimer?.cancel();
     _locationTimer = null;
     _activitySampler.dispose();

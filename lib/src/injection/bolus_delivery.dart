@@ -65,6 +65,11 @@ class BolusDeliveryResult {
   const BolusDeliveryResult.unknown(String detail)
     : this._(BolusDeliveryStatus.unknown, 0, detail);
 
+  /// Unknown for a reason the user is told in their own language: [key] is a
+  /// locale key. [detail] keeps the technical cause for the log.
+  const BolusDeliveryResult.unknownBecause(String key, {String? detail})
+    : this._(BolusDeliveryStatus.unknown, 0, detail, detailKey: key);
+
   /// Handed to the pump; the sheet is free to close. The meal is written with its
   /// carbs and no insulin, and the dose is added only once the pod names it back.
   const BolusDeliveryResult.handedOver()
@@ -116,6 +121,7 @@ class BolusDelivery {
     required this.maxUnitsPerHour,
     this.queue = const MicroBolusQueue(),
     this.source = PodDeliverySource.app,
+    this.byService = false,
   });
 
   final PodController controller;
@@ -131,6 +137,11 @@ class BolusDelivery {
 
   /// Where the bolus was asked for, stamped on its delivery log entry.
   final PodDeliverySource source;
+
+  /// Whether the background service sends this dose. Stamped on the pending
+  /// record so the app leaves it alone while the service may still be at it
+  /// (`BolusDispatcher.resolveStranded`).
+  final bool byService;
 
   /// Whether this bolus will be sent to a pod rather than only logged.
   bool get usesPump => controller.hasPod;
@@ -167,6 +178,7 @@ class BolusDelivery {
         eighthSecondsBetweenPulses:
             PodProgramBolusCommand.defaultEighthSecondsBetweenPulses,
       ),
+      byService: byService,
     );
     try {
       return await _send(amount, deliveredLastHour);
@@ -184,9 +196,10 @@ class BolusDelivery {
   /// insulin it is allowed to add is computed from what is already on board, and
   /// a loop blind to a dose that did go in would add on top of it.
   Future<BolusDeliveryResult> _unknown(
-    String message,
-    PodBolusAmount amount,
-  ) async {
+    String reasonKey,
+    PodBolusAmount amount, {
+    String? detail,
+  }) async {
     await controller.store.recordUnconfirmedBolus(
       PodDelivery(
         at: DateTime.now(),
@@ -195,7 +208,7 @@ class BolusDelivery {
         source: source,
       ),
     );
-    return BolusDeliveryResult.unknown(message);
+    return BolusDeliveryResult.unknownBecause(reasonKey, detail: detail);
   }
 
   /// Whether the pod's answer actually shows the bolus it was just given.
@@ -261,18 +274,16 @@ class BolusDelivery {
         refuseIf: (status) => _refusalFor(amount, status, deliveredLastHour),
       );
       if (response is PodNakResponse) {
-        return BolusDeliveryResult.refused(
-          'Pod refused it: ${response.error.name}',
+        return BolusDeliveryResult.refusedBecause(
+          'pump.bolus.pod_refused',
+          param: response.error.name,
         );
       }
       if (response is! PodStatusResponse) {
-        return await _unknown('The pod gave an unclear answer', amount);
+        return await _unknown('pump.bolus.unclear_answer', amount);
       }
       if (!_confirmsBolus(response)) {
-        return await _unknown(
-          'The pod answered but does not report a bolus running',
-          amount,
-        );
+        return await _unknown('pump.bolus.not_confirmed', amount);
       }
       // Logged only once the pod has named the bolus back, never before: an entry
       // for a dose that did not run would overstate the insulin on board.
@@ -303,7 +314,7 @@ class BolusDelivery {
       }
       return BolusDeliveryResult.refused(refusal.reason);
     } on PodCommandOutcomeUnknown catch (error) {
-      return _unknown(error.message, amount);
+      return _unknown('pump.bolus.no_answer', amount, detail: error.message);
     } on PodLinkBusy {
       return const BolusDeliveryResult.refusedBecause(linkBusy);
     } on Exception catch (error) {

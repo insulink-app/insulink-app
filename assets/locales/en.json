@@ -679,7 +679,13 @@
       "queued": "Your bolus follows as soon as it has finished.",
       "queue_too_long": "The automation is still giving a micro bolus for # seconds. Try again then.",
       "already_running": "A bolus is still running. Wait until it has finished.",
-      "link_busy": "The pump is busy with another connection. Try again in a moment."
+      "link_busy": "The pump is busy with another connection. Try again in a moment.",
+      "maybe_delivered": "It is unclear whether the bolus was delivered, so no insulin is recorded against the meal. Check the pod before injecting again.",
+      "stranded": "The app was closed while the bolus was being sent.",
+      "unclear_answer": "The pump's answer was unclear.",
+      "not_confirmed": "The pump answered but reports no bolus running.",
+      "no_answer": "The command went out but the pump did not answer.",
+      "pod_refused": "The pod refused it (#)."
     },
     "basal": {
       "out_of_date": "Your basal profile has changed. The pod is still running the old schedule.",
@@ -2039,7 +2045,8 @@
       "bolus_done": "Delivered # U and logged it.",
       "bolus_failed": "No insulin was delivered. Please check in the app.",
       "expired": "That suggestion was out of date. Nothing was applied.",
-      "failed": "The action failed. Please check in the app."
+      "failed": "The action failed. Please check in the app.",
+      "bolus_unknown": "It is unclear whether the insulin was delivered. Please check the pod in the app before injecting again."
     },
     "meal_bolus": {
       "title": "No bolus for your meal yet",

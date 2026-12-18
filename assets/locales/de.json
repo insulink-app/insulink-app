@@ -679,7 +679,13 @@
       "queued": "Dein Bolus folgt, sobald er fertig ist.",
       "queue_too_long": "Die Automatik gibt noch # Sekunden lang einen Mini-Bolus. Versuche es danach noch einmal.",
       "already_running": "Es läuft noch ein Bolus. Warte, bis er fertig ist.",
-      "link_busy": "Die Pumpe ist gerade anderweitig verbunden. Versuche es gleich noch einmal."
+      "link_busy": "Die Pumpe ist gerade anderweitig verbunden. Versuche es gleich noch einmal.",
+      "maybe_delivered": "Ob der Bolus abgegeben wurde, ist unklar. In der Mahlzeit ist deshalb kein Insulin eingetragen. Prüfe den Pod, bevor du nachspritzt.",
+      "stranded": "Die App wurde geschlossen, während der Bolus gesendet wurde.",
+      "unclear_answer": "Die Antwort der Pumpe war unklar.",
+      "not_confirmed": "Die Pumpe hat geantwortet, meldet aber keinen laufenden Bolus.",
+      "no_answer": "Der Befehl ging raus, aber die Pumpe hat nicht geantwortet.",
+      "pod_refused": "Der Pod hat abgelehnt (#)."
     },
     "basal": {
       "out_of_date": "Dein Basalprofil wurde geändert. Der Pod läuft noch mit dem alten Zeitplan.",
@@ -2039,7 +2045,8 @@
       "bolus_done": "# E abgegeben und verbucht.",
       "bolus_failed": "Insulin wurde nicht abgegeben. Bitte in der App prüfen.",
       "expired": "Der Vorschlag war nicht mehr aktuell. Es wurde nichts übernommen.",
-      "failed": "Aktion fehlgeschlagen. Bitte in der App prüfen."
+      "failed": "Aktion fehlgeschlagen. Bitte in der App prüfen.",
+      "bolus_unknown": "Ob das Insulin abgegeben wurde, ist unklar. Bitte den Pod in der App prüfen, bevor du nachspritzt."
     },
     "meal_bolus": {
       "title": "Noch kein Bolus zum Essen",

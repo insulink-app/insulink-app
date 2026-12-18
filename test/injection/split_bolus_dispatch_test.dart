@@ -122,6 +122,7 @@ void main() {
         pulses: 10,
         eighthSecondsBetweenPulses: 16,
       ),
+      byService: true,
     );
 
     await dispatcher.resolveStranded();

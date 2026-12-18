@@ -460,12 +460,41 @@ watching it launch before anything happens. Three hops:
    carries the writable *path*: the action isolate cannot resolve its own temp
    dir reliably, so the service isolate resolves it when it posts the
    notification. Payload is `amount\nglucoseMgdl\nfilePath`.
-3. **The work** happens on the next 30 s watchdog tick and at service start, in
-   the service isolate (`AdvisoryActionRunner`): the carbs become a `Meal` in
-   `MealStore`; the bolus goes through the same `BolusDelivery` the injection
-   sheet uses, on `PodMonitor.serviceLease` so it cannot connect while the pod
-   poll or the automation holds the link, and capped by the same
-   `ProfileBolusState` ceilings.
+3. **The work** starts the moment the file changes (`AdvisoryRequestWatch`, a
+   file-system watch on the hand-off file's folder), with the 30 s watchdog
+   tick and service start as the fallback, in the service isolate
+   (`AdvisoryActionRunner`): the carbs become a `Meal` in `MealStore`; the
+   bolus goes through the same `BolusDelivery` the injection sheet uses, capped
+   by the same `ProfileBolusState` ceilings. Waiting for the tick made a tapped
+   bolus sit for up to half a minute.
+
+How a notification dose reaches the pod, and why each piece is there:
+
+- **The service's pod gate** (`PodWorkGate`). The poll, the split bolus, the
+  automation and the notification dose share ONE lease owner, so the lease
+  cannot keep them apart inside the service. The dose therefore runs under
+  the gate and waits for a poll or cycle in progress; the chain skips its tick
+  while a dose holds it. Two runs (a watch event and a tick) follow each other
+  instead of both opening a session.
+- **A patient lease** (`PodMonitor.askedDoseLease`, 30 s). The service's
+  periodic work gives up at once when the app holds the link; a dose somebody
+  asked for waits like the app waits for the service. Failing at once turned a
+  tap that met the app's own status read (on unlock) into "not delivered".
+- **The pending record names its sender** (`startPendingBolus(byService:)`).
+  The app resolves a pending record it is not sending itself as stranded by a
+  killed app (`BolusDispatcher.resolveStranded`). It used to do that to the
+  service's live notification dose as well: it showed "not delivered, the app
+  was closed", noted the dose as possibly given, and the service's
+  confirmation then counted the same insulin a second time. A service record
+  is now left alone for `BolusDispatcher.serviceSendGrace` (10 min, well past
+  the longest send), and resolved as usual after that, for a service that died
+  mid-send. The app also re-reads the store first, so a record the service
+  already answered is never resolved from a stale copy.
+- **An unknown outcome is not "not delivered".** A command that went out
+  unanswered gets `alarm.advisory.bolus_unknown` ("unclear, check the pod
+  before injecting again") and the overview says the same
+  (`pump.bolus.maybe_delivered`). Saying "no insulin was delivered" there could
+  lead to a second dose.
 
 Four rules that are load-bearing, each of them a bug that got here first:
 

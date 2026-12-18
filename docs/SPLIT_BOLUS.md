@@ -56,8 +56,9 @@ So the rest goes out as **ordinary boluses every 15 minutes**
   cancel, or a new plan started meanwhile, is left alone; a dose that went in
   is logged either way.
 - **The app does not resolve the service's in-flight part as stranded**
-  (`BolusDispatcher.resolveStranded`): while the plan carries the send mark, the
-  pending bolus record is the service's own.
+  (`BolusDispatcher.resolveStranded`): the service writes its pending bolus
+  record with `byService`, and the app leaves such a record alone for
+  `serviceSendGrace` (`docs/ALARMS.md`, notification doses use the same rule).
 - **"Not now" is retried, everything else ends the plan and says so.** The pod
   bolusing, a micro bolus queue that is too long, or the link held by the app
   (`pump.bolus.link_busy`) wait for the next tick. A refusal, an unknown
