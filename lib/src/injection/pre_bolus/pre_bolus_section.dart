@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview.dart';
 import 'package:insulink/src/injection/pre_bolus/routine_overview_section.dart';
+import 'package:insulink/src/injection/pre_bolus/routine_overview_skeleton.dart';
 import 'package:insulink/src/profile/notifications/notification_threshold_card.dart';
 import 'package:insulink/src/profile/notifications/notification_toggle.dart';
 
@@ -44,8 +45,13 @@ class _PreBolusSectionState extends State<PreBolusSection> {
           const SizedBox(height: 10),
           NotificationThresholdCard(threshold, onSaved: _reload),
         ],
-        if (_overview case final overview?)
-          RoutineOverviewSection(overview, onChanged: _reload),
+        switch (_overview) {
+          final overview? => RoutineOverviewSection(
+            overview,
+            onChanged: _reload,
+          ),
+          null => const RoutineOverviewSkeleton(),
+        },
       ],
     );
   }
