@@ -5,7 +5,7 @@ import 'package:insulink/src/profile/glucose/glucose_stepper_row.dart';
 import 'package:insulink/src/sport/sport_editable_number.dart';
 import 'package:provider/provider.dart';
 
-/// The three daily nutrition goals (carbs, protein, water) that feed the
+/// The four daily nutrition goals (carbs, protein, kcal, water) that feed the
 /// progress bars on the nutrition tiles. Shared by the nutrition settings sheet
 /// and the profile "Nutrition goals" topic page — both read/write the same
 /// [NutritionState], which persists locally; the backend sync piggybacks on the
@@ -16,6 +16,7 @@ class NutritionGoalsEditor extends StatelessWidget {
   static const _waterStep = 0.25;
   static const _carbsStep = 10.0;
   static const _proteinStep = 5.0;
+  static const _kcalStep = 100.0;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +28,8 @@ class NutritionGoalsEditor extends StatelessWidget {
         _carbsRow(state, accent),
         const SizedBox(height: 16),
         _proteinRow(state, accent),
+        const SizedBox(height: 16),
+        _kcalRow(state, accent),
         const SizedBox(height: 16),
         _waterRow(state, accent),
       ],
@@ -63,6 +66,23 @@ class NutritionGoalsEditor extends StatelessWidget {
         min: 10,
         max: 400,
         onSubmit: state.setProteinGoalG,
+      ),
+    );
+  }
+
+  Widget _kcalRow(NutritionState state, Color accent) {
+    return GlucoseStepperRow(
+      labelKey: 'nutrition.kcal_goal',
+      valueText: '${state.kcalGoal} kcal',
+      accent: accent,
+      onMinus: () => state.setKcalGoal(state.kcalGoal - _kcalStep),
+      onPlus: () => state.setKcalGoal(state.kcalGoal + _kcalStep),
+      valueChild: SportEditableNumber(
+        valueText: '${state.kcalGoal} kcal',
+        initial: state.kcalGoal.toDouble(),
+        min: 500,
+        max: 6000,
+        onSubmit: state.setKcalGoal,
       ),
     );
   }

@@ -6,15 +6,16 @@ import '../nutrition_sync.dart';
 import 'nutrition_models.dart';
 import 'nutrition_store.dart';
 
-/// Hydration tracking state: the daily goal and today's logged drinks. Pattern
-/// like [SportState] — static [load], setters mutate → [notifyListeners] →
-/// persist.
+/// Hydration tracking state plus the daily nutrition goals: water, carbs,
+/// protein and kcal. Pattern like [SportState]: static [load], setters mutate,
+/// [notifyListeners], persist.
 class NutritionState extends ChangeNotifier {
   final NutritionStore _store;
   final List<DrinkEntry> _entries;
   int _goalMl;
   int _carbsGoalG;
   int _proteinGoalG;
+  int _kcalGoal;
 
   NutritionState(
     this._store,
@@ -22,6 +23,7 @@ class NutritionState extends ChangeNotifier {
     this._goalMl,
     this._carbsGoalG,
     this._proteinGoalG,
+    this._kcalGoal,
   );
 
   static Future<NutritionState> load() async {
@@ -32,6 +34,7 @@ class NutritionState extends ChangeNotifier {
       await store.loadGoalMl(),
       await store.loadCarbsGoalG(),
       await store.loadProteinGoalG(),
+      await store.loadKcalGoal(),
     );
   }
 
@@ -45,6 +48,7 @@ class NutritionState extends ChangeNotifier {
     _goalMl = fresh._goalMl;
     _carbsGoalG = fresh._carbsGoalG;
     _proteinGoalG = fresh._proteinGoalG;
+    _kcalGoal = fresh._kcalGoal;
     notifyListeners();
   }
 
@@ -56,6 +60,9 @@ class NutritionState extends ChangeNotifier {
 
   /// Daily protein goal in grams.
   int get proteinGoalG => _proteinGoalG;
+
+  /// Daily energy goal in kcal.
+  int get kcalGoal => _kcalGoal;
 
   /// All logged drinks (for the water history/detail page).
   List<DrinkEntry> get entries => List.unmodifiable(_entries);
@@ -137,5 +144,15 @@ class NutritionState extends ChangeNotifier {
     _proteinGoalG = rounded;
     notifyListeners();
     await _store.saveProteinGoalG(rounded);
+  }
+
+  Future<void> setKcalGoal(double kcal) async {
+    final rounded = kcal.clamp(500, 6000).round();
+    if (rounded == _kcalGoal) {
+      return;
+    }
+    _kcalGoal = rounded;
+    notifyListeners();
+    await _store.saveKcalGoal(rounded);
   }
 }

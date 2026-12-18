@@ -1029,6 +1029,7 @@
     "settings": "Goals",
     "carbs_goal": "Carb goal",
     "protein_goal": "Protein goal",
+    "kcal_goal": "Calorie goal",
     "stats": {
       "carbs": "Carbs",
       "protein": "Protein",

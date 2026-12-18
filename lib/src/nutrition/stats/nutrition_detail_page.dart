@@ -12,9 +12,9 @@ import 'package:provider/provider.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// History of a nutrition box (carbs, protein, fat, kcal, bolus, water, meals) in the
-/// shared daily-history layout. Carbs, protein and water are measured against
-/// their goals from the nutrition settings; bolus and meals have none. Reached
-/// by tapping a stat box.
+/// shared daily-history layout. Carbs, protein, kcal and water are measured
+/// against their goals from the nutrition settings; fat, bolus and meals have
+/// none. Reached by tapping a stat box.
 class NutritionDetailPage extends StatelessWidget {
   const NutritionDetailPage({super.key, required this.tile});
 
@@ -67,11 +67,9 @@ class NutritionDetailPage extends StatelessWidget {
     goal: switch (tile) {
       NutritionTile.carbs => goals.carbsGoalG.toDouble(),
       NutritionTile.protein => goals.proteinGoalG.toDouble(),
+      NutritionTile.kcal => goals.kcalGoal.toDouble(),
       NutritionTile.water => goals.goalLitres,
-      NutritionTile.bolus ||
-      NutritionTile.meals ||
-      NutritionTile.kcal ||
-      NutritionTile.fat => null,
+      NutritionTile.bolus || NutritionTile.meals || NutritionTile.fat => null,
     },
   );
 

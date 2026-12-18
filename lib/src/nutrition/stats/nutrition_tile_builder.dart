@@ -65,6 +65,7 @@ class NutritionTileBuilder {
           labelKey: labelKey,
           value: sportDecimal(meals.todayKcal, 0),
           unit: 'kcal',
+          progress: _progress(meals.todayKcal, hydration.kcalGoal),
           onTap: openDetail,
         );
       case NutritionTile.fat:
