@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:insulink/src/analysis/account_glucose_range.dart';
 import 'package:insulink/src/cgm/service/service_presence.dart';
 import 'package:insulink/src/injection/background_estimate/meal_estimate_service.dart';
 import 'package:insulink/src/base/device_lifespan.dart';
@@ -378,17 +379,33 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
     _statsPreset = window;
     _statsCustomFrom = null;
     _statsCustomTo = null;
+    _accountGlucose.clear();
     notifyListeners();
   }
 
+  /// Selects a custom window. One that starts before the phone's archive has
+  /// its older readings read from the account, and the views redraw once they
+  /// arrived.
   void setStatsCustomRange(DateTime from, DateTime to) {
     _statsCustomFrom = from;
     _statsCustomTo = to;
     notifyListeners();
+    _accountGlucose.load(from, to).then(_redrawWithAccountGlucose);
   }
 
+  void _redrawWithAccountGlucose(bool arrived) {
+    if (arrived) {
+      notifyListeners();
+    }
+  }
+
+  /// The account's glucose for a custom window older than the phone keeps.
+  final AccountGlucoseRange _accountGlucose = AccountGlucoseRange();
+
   /// The archive over the currently selected analysis window — the single
-  /// source the analysis views read so the range selector drives them all.
+  /// source the analysis views read so the range selector drives them all. A
+  /// custom window reaching past the phone's archive gets the account's
+  /// readings beneath the phone's.
   SplayTreeMap<int, int> get statsArchive {
     final from = _statsCustomFrom;
     final to = _statsCustomTo;
@@ -397,7 +414,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
       if (store == null) {
         return SplayTreeMap<int, int>();
       }
-      return store.archiveRange(from, to);
+      return _accountGlucose.mergedWith(store.archiveRange(from, to));
     }
     return archiveSince(_statsPreset);
   }
