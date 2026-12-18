@@ -30,7 +30,7 @@ minutes in the readings. The units include the later parts of a split bolus.
 
 ## Limits
 
-- The phone's meal log keeps 200 entries, so the memory reaches back as far as
+- The phone's meal log keeps 5000 entries, so the memory reaches back as far as
   those do.
 - One meal is an anecdote. Exercise, insulin still active and corrections in
   between are not taken into account.

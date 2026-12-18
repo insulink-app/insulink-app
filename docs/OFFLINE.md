@@ -58,7 +58,8 @@ Two more ways a meal change went missing:
   the meals the store has and it lacks before each change
   (`test/nutrition/meal_state_service_write_test.dart`).
 
-The meal log keeps only the newest 200 meals on the phone (`MealStore.cap`,
+The meal log keeps the newest 5000 meals on the phone (`MealStore.cap`, years;
+it was 200, about two weeks, which cut the nutrition statistics short;
 applied on every save, pulls included); the account keeps the older ones. A
 deleted meal is therefore not told to the account by its absence: `MealStore`
 keeps its log key (`nutrition.meals_removed`) until a push carrying it as

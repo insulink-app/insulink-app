@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
+import 'package:insulink/src/nutrition/meal/meal_store.dart';
 
 import '../support/secure_storage_mock.dart';
 
@@ -117,15 +118,21 @@ void main() {
   });
 
   test('the log is capped, dropping the oldest meals', () async {
+    await const MealStore().saveMeals([
+      for (var index = 0; index < MealStore.cap; index++)
+        mealAt(DateTime(2026, 1, 1).add(Duration(hours: index))),
+    ]);
     final state = await MealState.load();
 
-    for (var index = 0; index < 205; index++) {
+    for (var index = 0; index < 5; index++) {
       await state.addMeal(
-        mealAt(DateTime(2026, 1, 1).add(Duration(hours: index))),
+        mealAt(
+          DateTime(2026, 1, 1).add(Duration(hours: MealStore.cap + index)),
+        ),
       );
     }
 
-    expect(state.meals.length, 200);
+    expect(state.meals.length, MealStore.cap);
     expect(state.meals.last.time, DateTime(2026, 1, 1, 5));
   });
 }

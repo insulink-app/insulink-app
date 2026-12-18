@@ -7,12 +7,17 @@ import 'meal.dart';
 /// Persistence for the meal log: a JSON list in secure storage, loaded once into
 /// [MealState]. Same shape as the food-product store.
 ///
-/// Holds only the newest [cap] meals; the account keeps the older ones, since a
-/// meal sync touches only the meals it names. A deleted meal is therefore not
+/// Holds the newest [cap] meals, years of them, so the nutrition statistics and
+/// everything else that reads the log reach back that far. The account keeps
+/// any older ones, since a meal sync touches only the meals it names.
+///
+/// ponytail: the whole log is one secure-storage value, about 0.4 KB a meal,
+/// so the cap is ~2 MB rewritten on every save; move it to a file or read old
+/// ranges from the account if that ever shows up as lag. A deleted meal is therefore not
 /// told to the account by its absence: its [Meal.logKey] waits in the removed
 /// keys until a push that carried it is accepted.
 class MealStore {
-  static const cap = 200;
+  static const cap = 5000;
   static const _kMeals = 'nutrition.meals';
   static const _kRemoved = 'nutrition.meals_removed';
 
