@@ -12,13 +12,16 @@ enum GoogleHealthImportResult { success, unavailable, denied }
 ///
 /// [sleepReadFailed] marks a read whose sleep part threw (Health Connect's
 /// rate limit, most often): its [days] lack sleep for that reason, not
-/// because there was none, so it must not count as an import.
+/// because there was none, so it must not count as an import. [readFailed]
+/// marks a read where any part threw, so an empty result is not mistaken for
+/// a span without data.
 class GoogleHealthImport {
   final GoogleHealthImportResult result;
   final List<GoogleHealthDay> days;
   final int? latestHr;
   final int? latestHrAtMs;
   final bool sleepReadFailed;
+  final bool readFailed;
 
   const GoogleHealthImport(
     this.result, {
@@ -26,18 +29,22 @@ class GoogleHealthImport {
     this.latestHr,
     this.latestHrAtMs,
     this.sleepReadFailed = false,
+    this.readFailed = false,
   });
 }
 
 /// Reads the Google Health-specific metrics from Google Health (Health Connect):
 /// resting heart rate, sleep, respiratory rate (daily) and the latest heart rate.
 /// The Google Health app syncs these into Health Connect, so this reuses the same
-/// `health` plugin as HealthImporter — no BLE, no Google Health Web API. 30-day window
-/// (tiles need only the latest day; leaves room for a future history chart).
+/// `health` plugin as HealthImporter, no BLE, no Google Health Web API. The
+/// regular import reads the last [recentWindow]; everything older comes in once
+/// through [importBetween] (`HealthHistoryBackfill`, docs/HEALTH_HISTORY.md).
 class GoogleHealthImporter {
   final Health _health = Health();
 
-  static const _historyDays = 30;
+  /// What every regular import reads again: long enough to pick up nights the
+  /// band synced late, short enough to stay cheap every 15 minutes.
+  static const recentWindow = Duration(days: 30);
 
   /// Sleep-stage types, in the SAME order as the [SleepStage] enum — the index
   /// into this list is the stage's enum index. Append only (see [SleepStage]).
@@ -63,14 +70,25 @@ class GoogleHealthImporter {
   /// Reads what has ALREADY been granted — never prompts. The Sport page
   /// refreshes these on open and every 5 min, so prompting here would ambush the
   /// user; asking is [HealthPermissions]' job, from the connect button.
-  Future<GoogleHealthImport> import() =>
-      _import(const Duration(days: _historyDays), withLatestHr: true);
+  Future<GoogleHealthImport> import() {
+    final now = DateTime.now();
+    return _import(now.subtract(recentWindow), now, withLatestHr: true);
+  }
+
+  /// The day metrics of `[start, end]` without the pulse: one window of the
+  /// history backfill.
+  Future<GoogleHealthImport> importBetween(DateTime start, DateTime end) =>
+      _import(start, end, withLatestHr: false);
 
   /// The last nights only, without the pulse: what the service's background
   /// import needs, at a fraction of the reads. Days before yesterday are
   /// dropped, since a night cut by the window start would look partial.
   Future<GoogleHealthImport> importRecent() async {
-    final data = await _import(const Duration(days: 3), withLatestHr: false);
+    final now = DateTime.now();
+    final data = await importBetween(
+      now.subtract(const Duration(days: 3)),
+      now,
+    );
     final since = _dateKey(DateTime.now().subtract(const Duration(days: 1)));
     return GoogleHealthImport(
       data.result,
@@ -83,7 +101,8 @@ class GoogleHealthImporter {
   }
 
   Future<GoogleHealthImport> _import(
-    Duration window, {
+    DateTime start,
+    DateTime now, {
     required bool withLatestHr,
   }) async {
     await _health.configure();
@@ -94,8 +113,6 @@ class GoogleHealthImporter {
     if (await _health.hasPermissions(types, permissions: _read) != true) {
       return const GoogleHealthImport(GoogleHealthImportResult.denied);
     }
-    final now = DateTime.now();
-    final start = now.subtract(window);
     final resting = await _dailyLast(
       HealthDataType.RESTING_HEART_RATE,
       start,
@@ -114,14 +131,15 @@ class GoogleHealthImporter {
     return GoogleHealthImport(
       GoogleHealthImportResult.success,
       days: _mergeDays(
-        resting,
+        resting ?? const {},
         sleep ?? const {},
-        respiratory,
+        respiratory ?? const {},
         segments ?? const {},
       ),
       latestHr: latest.hr,
       latestHrAtMs: latest.atMs,
       sleepReadFailed: sleep == null || segments == null,
+      readFailed: [resting, respiratory, sleep, segments].contains(null),
     );
   }
 
@@ -137,8 +155,24 @@ class GoogleHealthImporter {
     }
   }
 
-  // Per-day last numeric value of an instantaneous type (resting HR, breaths).
-  Future<Map<String, int>> _dailyLast(
+  /// Whether Health Connect offers the "read past data" grant but this app
+  /// does not hold it: without it every read stops 30 days before the first
+  /// grant. False where the feature does not exist.
+  Future<bool> historyReadsMissing() async {
+    try {
+      return await _health.isHealthDataHistoryAvailable() &&
+          !await _health.isHealthDataHistoryAuthorized();
+    } catch (error) {
+      debugPrint('[gh-import] history access check failed: $error');
+      return false;
+    }
+  }
+
+  /// Per-day last numeric value of an instantaneous type (resting HR,
+  /// breaths). Null when the read threw an error worth retrying (the rate
+  /// limit); any other failure is a type Health Connect cannot serve, which is
+  /// skipped while the others still read.
+  Future<Map<String, int>?> _dailyLast(
     HealthDataType type,
     DateTime start,
     DateTime end,
@@ -157,8 +191,8 @@ class GoogleHealthImporter {
         }
       }
     } catch (error) {
-      // ponytail: a type Health Connect can't serve is skipped, others still read.
       debugPrint('[gh-import] ${type.name} read failed: $error');
+      return error is HealthException && error.isRetryable ? null : out;
     }
     return out;
   }

@@ -20,6 +20,7 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
 import 'package:insulink/src/base/bouncy_scroll_behavior.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
+import 'package:insulink/src/google_health/health_history_backfill.dart';
 import 'package:insulink/src/google_health/sleep/sleep_notification_tap.dart';
 import 'package:insulink/src/google_health/sleep/sleep_page.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
@@ -44,6 +45,7 @@ import 'package:insulink/src/nutrition/food/food_state.dart';
 import 'package:insulink/src/nutrition/hydration/nutrition_state.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_layout_state.dart';
+import 'package:insulink/src/sport/activity/activity_history_source.dart';
 import 'package:insulink/src/sport/activity/health_importer.dart';
 import 'package:insulink/src/sport/activity/sport_activity_state.dart';
 import 'package:insulink/src/sport/activity/today_layout.dart';
@@ -617,7 +619,8 @@ class _AppLifecycleState extends State<_AppLifecycle>
   /// The metrics refresh is throttled + shared inside [GoogleHealthState] (a full
   /// import froze the UI thread on open — see there). It returns false on a
   /// throttled no-op, so today's steps import only runs when metrics actually
-  /// refreshed.
+  /// refreshed. Last, the history older than both windows is read once
+  /// ([HealthHistoryBackfill], docs/HEALTH_HISTORY.md).
   Future<void> _refreshHealth() async {
     final health = context.read<GoogleHealthState>();
     if (!await health.refreshIfConnected()) {
@@ -626,10 +629,13 @@ class _AppLifecycleState extends State<_AppLifecycle>
     if (!mounted) {
       return;
     }
-    await HealthImporter().import(
-      context.read<SportState>(),
-      context.read<SportActivityState>(),
-    );
+    final sport = context.read<SportState>();
+    final activity = context.read<SportActivityState>();
+    await HealthImporter().import(sport, activity);
+    await HealthHistoryBackfill([
+      health,
+      ActivityHistorySource(sport, activity),
+    ]).run();
   }
 
   @override

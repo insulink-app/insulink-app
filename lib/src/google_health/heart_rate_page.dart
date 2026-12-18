@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:insulink/src/google_health/google_health_importer.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
+import 'package:insulink/src/google_health/heart_rate_day_source.dart';
 import 'package:insulink/src/google_health/intraday_pulse_store.dart';
-import 'package:insulink/src/google_health/pulse_sync.dart';
 import 'package:insulink/src/google_health/heart_rate_chart.dart';
 import 'package:insulink/src/base/pinch_zoom_listener.dart';
 import 'package:insulink/src/google_health/heart_rate_zones.dart';
@@ -23,8 +22,9 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 
 /// Intraday heart-rate curve for a single day (pulse over the day) with a day
 /// picker, a 24 / 12 / 6 h window selector (like the glucose chart) and a
-/// Ø / Min / Max header computed over the visible window. Samples are read live
-/// from Health Connect (see [GoogleHealthImporter.heartRateBetween]).
+/// Ø / Min / Max header computed over the visible window. Samples come from
+/// [HeartRateDaySource]: the local store, Health Connect or the account, so
+/// the pager reaches every past day.
 class HeartRatePage extends StatefulWidget {
   const HeartRatePage({super.key});
 
@@ -114,22 +114,9 @@ class _HeartRatePageState extends State<HeartRatePage> {
     }
   }
 
-  /// Ingests fresh Health Connect samples into [_pulseStore] (and syncs them),
-  /// then reads the window back FROM the store — the store, not Health Connect,
-  /// is the source of truth, so the curve also draws from backend-pulled data on
-  /// a device without Health Connect. A Health Connect failure still answers
-  /// with what the store holds.
+  /// The window's curve from [HeartRateDaySource], cached for the day.
   Future<List<HrSample>> _refresh(DateTime day) async {
-    final from = _from;
-    final end = _end;
-    try {
-      final fresh = await GoogleHealthImporter().heartRateBetween(from, end);
-      if (fresh.isNotEmpty) {
-        final touched = await _pulseStore.merge(fresh);
-        PulseSync().push(touched);
-      }
-    } catch (_) {}
-    final curve = await _pulseStore.rangeCurve(from, end);
+    final curve = await const HeartRateDaySource().curve(_from, _end);
     _memory[day] = curve;
     return curve;
   }

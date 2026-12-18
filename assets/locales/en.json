@@ -857,6 +857,7 @@
     },
     "access": {
       "denied": "Health Connect no longer shares everything Insulink reads. Sleep and pulse stay as they are until you allow it again.",
+      "history": "Allow Health Connect to share past data. Otherwise the history of pulse, sleep, steps and weight ends one month before you first allowed access.",
       "background": "Allow access in the background so last night arrives while Insulink is closed.",
       "allow": "Allow"
     }

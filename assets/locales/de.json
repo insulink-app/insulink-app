@@ -857,6 +857,7 @@
     },
     "access": {
       "denied": "Health Connect gibt nicht mehr alles frei, was Insulink liest. Schlaf und Puls bleiben stehen, bis du es wieder erlaubst.",
+      "history": "Erlaube Health Connect, ältere Daten freizugeben. Sonst endet der Verlauf von Puls, Schlaf, Schritten und Gewicht einen Monat vor deiner ersten Freigabe.",
       "background": "Erlaube den Zugriff im Hintergrund, damit die letzte Nacht auch bei geschlossenem Insulink ankommt.",
       "allow": "Erlauben"
     }
