@@ -49,6 +49,10 @@
       "title": "Bluetooth",
       "body": "Insulink connects to your Dexcom G7 over Bluetooth to read your glucose. Without it the app can't find your sensor."
     },
+    "location_always": {
+      "title": "Location all the time",
+      "body": "Choose \"Allow all the time\" on the next screen. Only then does Insulink know where you are with the phone in your pocket: for the pre-bolus before your usual meals, your places and detecting workouts. Your location goes only to your Insulink account."
+    },
     "notification": {
       "title": "Notifications",
       "body": "Glucose alarms warn you about highs and lows, even when the app is closed. Allow notifications so you don't miss them."

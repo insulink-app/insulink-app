@@ -54,6 +54,14 @@ class _PermissionOnboardingState extends State<PermissionOnboarding> {
       },
     ),
     (
+      icon: PhosphorIconsBold.mapPin,
+      titleKey: 'permission.location_always.title',
+      bodyKey: 'permission.location_always.body',
+      request: () async {
+        await Permission.locationAlways.request();
+      },
+    ),
+    (
       icon: PhosphorIconsFill.bellRinging,
       titleKey: 'permission.notification.title',
       bodyKey: 'permission.notification.body',
