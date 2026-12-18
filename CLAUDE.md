@@ -721,6 +721,9 @@ the widget cannot drift away from the app on what is in range.
   of day learned from the places (away or at home, never Monday to Friday),
   the glucose limits on the offer, and
   why the calculator has to take a given pre-bolus off the meal it was for.
+- `docs/BOLUS_HISTORY.md` — the **bolus history** on the nutrition page: the
+  meal log plus the account's pump boluses no meal carries, and the matching
+  rule that keeps a dose from counting twice.
 - `docs/MEAL_MEMORY.md` — the **note on how glucose went after a similar meal**:
   what counts as similar, where the window ends, why it never touches the dose.
 - `docs/EAT_TIMER.md` — the **wait between a meal bolus and the first bite**:
