@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_settings.dart';
 import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
+import 'package:insulink/src/injection/pre_bolus/switched_off_routines.dart';
 import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/analysis/compression/night_compression_state.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_day.dart';
@@ -174,7 +175,8 @@ class ProfileSettings {
   }
 
   /// The settings that used to stay on the phone: the fingerprint gates, each
-  /// alarm's tone, the lock-screen and pre-warning notifications, night mode,
+  /// alarm's tone, the lock-screen and pre-warning notifications, the meal
+  /// routines switched off, night mode,
   /// the compression low filter, the heart-rate zones, and language and theme. A new phone signing in starts with all of
   /// them. Language and theme are left out until the user picks one, so a pull
   /// never pins a device that still follows the system.
@@ -204,6 +206,7 @@ class ProfileSettings {
         NightMode.pulseThreshold,
       ])
         threshold.storageKey: "${await threshold.load()}",
+      SwitchedOffRoutines.storageKey: await SwitchedOffRoutines.loadRaw(),
       NightMode.choiceKey: (await const NightMode().loadChoice()).name,
       HeartRateZones.elevatedKey: "${zones.elevated}",
       HeartRateZones.highKey: "${zones.high}",

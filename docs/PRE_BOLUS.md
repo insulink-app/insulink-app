@@ -158,9 +158,41 @@ UI isolate and writes nothing, because the service owns the histories.
 
 A place shows the name the user gave it (`docs/PLACES.md`). Without one, home is
 where the user spends most of midnight to five (`PlaceHistory.home`) and anywhere
-else is its distance from there. Tapping a row names the place. The list itself
+else is its distance from there. Tapping a row opens its sheet (`RoutineSheet`):
+the switch for its offer, and the button on to its place. The list itself
 shows no map and looks up no address: either would hand the places to somebody
 else's server without being asked.
+
+### Switched off (`SwitchedOffRoutines`)
+
+A routine is learned, so deleting it would not last: the next hourly search
+finds it again. "Delete" and "switch off" are therefore one thing. A switched-off
+routine brings no offer and stays in the list, dimmed and marked "Aus", so it can
+be switched on again from the same sheet. The finder keeps learning it, so its
+time and place stay current while it is off.
+
+Nothing about a routine stays the same between two searches, so it has no id.
+The entry keeps what identifies it instead, and a routine found again matches
+when all three hold:
+
+- the same place: the same named place, or within 250 m of the stored
+  coordinates, so it still matches after the place is named and on a phone
+  that does not know the name;
+- the same anchor: on the clock, or counted from getting up;
+- about the same time: the clock minute, or the minutes after getting up,
+  at most 30 min apart, as far as the meals of one routine lie apart.
+
+The day kind is not part of it: switching off breakfast at home switches it off
+on every day. A routine that moves more than 30 min, or to another place, is a
+new one and offers again.
+
+`RoutineSource` reads the list fresh on every tick, so the switch acts without a
+service restart. It is stored under `pre_bolus_routines_off` and rides the
+account's settings blob with the other settings (`ProfileSettings`), so it
+survives a reinstall. It holds the place's coordinates, which the account's
+location log already keeps; the name of a named place stays on the phone. An
+offer put off before the switch (`PreBolusSnooze`) still comes back once: the
+user asked for that one.
 
 ## When the offer goes up (`PreBolusPlanner`, `PreBolusCheck`)
 

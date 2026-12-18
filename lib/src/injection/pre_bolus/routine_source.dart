@@ -5,6 +5,7 @@ import 'eating_log.dart';
 import '../../place/geo_place.dart';
 import 'meal_routine.dart';
 import 'meal_routine_finder.dart';
+import 'switched_off_routines.dart';
 import '../../place/place_history.dart';
 import '../../place/place_now.dart';
 import 'wake_up_source.dart';
@@ -24,14 +25,24 @@ class RoutineSource {
   static const Duration _refresh = Duration(hours: 1);
 
   /// The routines as they stand today: one that follows the wake-up at
-  /// today's wake-up, or left out until the user is up.
+  /// today's wake-up, or left out until the user is up. One the user switched
+  /// off is left out, read fresh on every call so the switch acts at once.
   Future<List<MealRoutine>> routines(
     List<Meal> meals, {
     required Duration lead,
     required Duration window,
     required DateTime now,
   }) async {
-    final learned = await _learned(meals, lead: lead, window: window, now: now);
+    final off = await SwitchedOffRoutines.load();
+    final learned = [
+      for (final routine in await _learned(
+        meals,
+        lead: lead,
+        window: window,
+        now: now,
+      ))
+        if (!off.isOff(routine)) routine,
+    ];
     final wake = learned.any((routine) => routine.followsWakeUp)
         ? await _wakeUps.today(now)
         : null;
