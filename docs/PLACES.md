@@ -31,6 +31,14 @@ a long timeout and parsed in an isolate of its own). The service isolate is the
 only writer of the history; the settings pages read the same sources and keep
 the result to themselves.
 
+**Location all the time is asked for during setup.** The Bluetooth page grants
+location only while in use. With that alone the service gets no fixes once the
+phone sits in a pocket, so places, the pre-bolus offer and training detection
+went blind exactly when they mattered. The onboarding's next page explains why
+and asks for "Allow all the time" (`Permission.locationAlways`, which on
+Android 11+ opens the app's location setting). Declining it still finishes the
+onboarding.
+
 ## Suggestions (`PlaceSuggestionFinder`)
 
 Unnamed places with visits of at least half an hour on three days and two hours
