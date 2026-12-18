@@ -33,6 +33,8 @@ import '../cgm_store.dart';
 import '../glucose_prediction.dart';
 import 'advisory_action.dart';
 import '../../injection/eat_timer/eat_timer.dart';
+import '../../injection/eat_timer/eat_timer_shade.dart';
+import 'package:intl/intl.dart';
 import '../../injection/pre_bolus/pre_bolus_planner.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../injection/pre_bolus/pre_bolus_settings.dart';
@@ -255,9 +257,6 @@ class G7AlarmManager {
   /// The pre-bolus offer and its "no meal yet" warning (`docs/PRE_BOLUS.md`).
   static const _preBolusOfferId = 140;
   static const _preBolusUnmatchedId = 141;
-
-  /// "Eat now" after a meal bolus (`docs/EAT_TIMER.md`).
-  static const _eatNowId = 142;
 
   /// Notification id for the morning "last night you slept …" summary. Public
   /// because a tap on it opens the sleep page ([SleepNotificationTap.start]).
@@ -1005,7 +1004,7 @@ class G7AlarmManager {
   /// acting and they are waiting for this.
   Future<void> notifyEatNow(LoopGlucose glucose, {required bool early}) async {
     await _plugin.show(
-      id: _eatNowId,
+      id: EatTimerShade.notificationId,
       title: await _strings.get('alarm.eat_now.title'),
       body: await _eatNowBody(glucose, early: early),
       notificationDetails: NotificationDetails(
@@ -1013,6 +1012,33 @@ class G7AlarmManager {
       ),
     );
   }
+
+  /// Tell the user to hold off eating until [timer] ends (`docs/EAT_TIMER.md`,
+  /// The notification). Android counts the time down by itself
+  /// (`usesChronometer`), so no tick has to refresh it. Ongoing, so a swipe
+  /// cannot lose it while waiting; "eat now" replaces it under the same id.
+  /// Should no service be left to do that, Android withdraws it by itself
+  /// once the overview card would be gone too.
+  Future<void> notifyEatWait(EatTimer timer, DateTime now) async {
+    await _plugin.show(
+      id: EatTimerShade.notificationId,
+      title: await _strings.get('alarm.eat_wait.title'),
+      body: await _strings.format(
+        'alarm.eat_wait.body',
+        DateFormat('HH:mm').format(timer.eatAt),
+      ),
+      notificationDetails: NotificationDetails(
+        android: await _warningChannel(
+          countdownTo: timer.eatAt,
+          clearAfter: timer.eatAt.difference(now) + EatTimer.openFor,
+        ),
+      ),
+    );
+  }
+
+  /// Withdraw the wait or "eat now" once the timer is gone.
+  Future<void> clearEatTimer() =>
+      _plugin.cancel(id: EatTimerShade.notificationId);
 
   Future<String> _eatNowBody(LoopGlucose glucose, {required bool early}) async {
     if (!glucose.isUsable) {
@@ -1359,7 +1385,8 @@ class G7AlarmManager {
   }
 
   /// Plain channel for the non-glucose warnings (connection lost / expiry):
-  /// default sound, no direction.
+  /// default sound, no direction. With [countdownTo] the notification counts
+  /// down to it and stays until replaced or withdrawn.
   ///
   /// While the user mutes tones there is a SECOND, muted channel instead of a
   /// `playSound: false` on this one — Android freezes a channel's sound at
@@ -1368,8 +1395,10 @@ class G7AlarmManager {
     AndroidNotificationAction? action,
     AndroidNotificationAction? second,
     Duration? clearAfter,
+    DateTime? countdownTo,
   }) async {
     final quiet = (await ProfileSilentState.load()).mutesSound;
+    final counting = countdownTo != null;
     final slug = quiet ? 'warning_silent' : 'warning';
     return AndroidNotificationDetails(
       'insulink_alarm_$slug',
@@ -1382,6 +1411,12 @@ class G7AlarmManager {
       enableVibration: true,
       timeoutAfter: clearAfter?.inMilliseconds,
       actions: action == null ? null : [action, ?second],
+      ongoing: counting,
+      autoCancel: !counting,
+      onlyAlertOnce: counting,
+      usesChronometer: counting,
+      chronometerCountDown: counting,
+      when: countdownTo?.millisecondsSinceEpoch,
     );
   }
 

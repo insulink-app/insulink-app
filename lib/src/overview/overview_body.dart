@@ -106,9 +106,9 @@ class OverviewBodyContent extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: Column(
         children: [
+          const EatTimerCard(),
           const OverviewRunningBolus(),
           const SplitBolusCard(),
-          const EatTimerCard(),
           const AdvisoryBolusNotice(),
           const OverviewPodWarnings(),
           if (controller.stuckValue case final run?) ...[

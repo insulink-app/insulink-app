@@ -110,11 +110,15 @@
   },
   "overview": {
     "eat_timer": {
-      "waiting": "# min until you eat",
+      "label_waiting": "Hold off eating",
+      "label_now": "Time to eat",
+      "waiting": "# min to go",
       "waiting_detail": "Your bolus is starting to act. Eat at #.",
       "now": "Eat now",
       "now_detail": "Your bolus is already acting.",
-      "eating": "I'm eating"
+      "eating": "I'm eating",
+      "open": "Show the meal",
+      "prompt": "Wait # min before eating"
     },
     "label": "Overview",
     "chart": {
@@ -1983,6 +1987,10 @@
     "glucose": "Current glucose value"
   },
   "alarm": {
+    "eat_wait": {
+      "title": "Hold off eating",
+      "body": "Eat at #. Your bolus is starting to act."
+    },
     "eat_now": {
       "title": "Eat now",
       "body": "Your bolus had time to act. Now #.",
