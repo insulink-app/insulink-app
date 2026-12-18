@@ -27,6 +27,10 @@ Every doubt ends in **eat now**, which is what happens without the feature:
   the carbs. On 20 days of one user's data (97 meals) glucose went under 75
   within 4 h after 27 % of the meals from 90 g, against 6 % of the smaller ones
 
+"Eat now" without a wait is not shown anywhere, no card, no notification: it is
+what the user does anyway. Such a meal only ends a timer still running for an
+earlier one.
+
 ## Before the bolus
 
 The bolus page already says the wait under the dose (`EatWaitPreview`), with

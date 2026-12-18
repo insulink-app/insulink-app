@@ -131,12 +131,13 @@ void main() {
     expect(sent, [EatTimerShade.message]);
   });
 
-  test('a low reading says eat now without a wait', () async {
+  test('no wait shows nothing, and ends the last meal\'s timer', () async {
     await EatTimerSettings.enabled.save(true);
+    await store.save(EatTimer(eatAt: now.add(const Duration(minutes: 10))));
 
     await start(mgdl: 90).begin();
 
-    expect((await store.load())!.announced, isTrue);
+    expect(await store.load(), isNull);
     expect(sent, isEmpty);
   });
 
