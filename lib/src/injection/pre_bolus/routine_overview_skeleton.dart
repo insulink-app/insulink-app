@@ -24,7 +24,19 @@ class _RoutineOverviewSkeletonState extends State<RoutineOverviewSkeleton>
     vsync: this,
     duration: const Duration(milliseconds: 900),
     lowerBound: 0.45,
-  )..repeat(reverse: true);
+  );
+
+  /// Pulses only while the system allows motion, so a page asked to hold still
+  /// has no ticker running behind it.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+    } else {
+      _pulse.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
