@@ -102,8 +102,9 @@ class AdvisoryRequest {
 /// Hand-off for pre-warning action taps, exactly like
 /// `SportStore.recordTrainingDecision`: the isolate `flutter_local_notifications`
 /// spawns for an action tap has no secure storage and no plugins, so it can only
-/// append a line to a plain file. The service isolate drains it on its next
-/// watchdog tick and does the real work ([AdvisoryActionRunner]).
+/// append a line to a plain file. The service isolate drains it as soon as the
+/// file changes ([AdvisoryRequestWatch]), and on every watchdog tick as a
+/// fallback, and does the real work ([AdvisoryActionRunner]).
 ///
 /// This is what lets the buttons work on a locked phone. The alternative, an
 /// action that brings the app to the front, means unlocking the device and
@@ -138,6 +139,10 @@ class AdvisoryActionStore {
       flush: true,
     );
   }
+
+  /// Whether a tap is waiting to be carried out. One existence check, cheap
+  /// enough to ask on every tick before anything heavier is started.
+  bool get hasRequests => _requestFile.existsSync();
 
   /// Everything buffered since the last drain, clearing the file first so a
   /// request cannot be carried out twice if applying it throws.

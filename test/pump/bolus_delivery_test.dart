@@ -266,7 +266,8 @@ void main() {
       ).deliver(2.0, deliveredLastHour: 0);
       expect(outcome.status, BolusDeliveryStatus.refused);
       expect(outcome.recordedUnits, 0);
-      expect(outcome.detail, contains('illegalParameter'));
+      expect(outcome.detailKey, 'pump.bolus.pod_refused');
+      expect(outcome.detailParam, contains('illegalParameter'));
     });
 
     /// The case that decides whether the log can be trusted: the command may have
@@ -284,6 +285,7 @@ void main() {
         expect(outcome.recordedUnits, 0);
         expect(outcome.needsAttention, isTrue);
         expect(outcome.byPump, isFalse);
+        expect(outcome.detailKey, 'pump.bolus.no_answer');
         expect(outcome.detail, contains('confirmation lost'));
       },
     );

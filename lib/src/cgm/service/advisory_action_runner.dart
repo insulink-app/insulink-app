@@ -18,8 +18,9 @@ import 'advisory_delivery.dart';
 import 'alarms.dart';
 
 /// Carries out the countermeasures the user accepted from a pre-warning
-/// notification. Runs in the service isolate on the watchdog tick, because the
-/// action-tap isolate that took the tap has neither storage nor a radio.
+/// notification. Runs in the service isolate as soon as the tap lands
+/// (`AdvisoryRequestWatch`), because the action-tap isolate that took the tap
+/// has neither storage nor a radio.
 ///
 /// **Every outcome is reported back as a notification, including the failures.**
 /// The user tapped a button on a locked phone and will see nothing else; a tap
@@ -30,7 +31,7 @@ class AdvisoryActionRunner {
 
   final G7AlarmManager _alarms;
 
-  /// Apply everything buffered since the last tick. Cheap (one existence check)
+  /// Apply everything buffered since the last run. Cheap (one existence check)
   /// when nothing was tapped.
   ///
   /// A lapsed offer ([AdvisoryRequest.isStale]) is refused and SAID so. The
@@ -169,10 +170,7 @@ class AdvisoryActionRunner {
       deliveredLastHour: store.bolusUnitsWithin(const Duration(hours: 1)),
     );
     if (outcome.recordedUnits <= 0) {
-      await _alarms.notifyAdvisoryOutcome(
-        'alarm.advisory.bolus_failed',
-        const [],
-      );
+      await _alarms.notifyAdvisoryOutcome(_failureKey(outcome), const []);
       return null;
     }
     final logged = await _logMeal(
@@ -190,10 +188,20 @@ class AdvisoryActionRunner {
     return logged;
   }
 
-  /// The delivery path, wired to the SERVICE lease so it cannot connect while
-  /// the pod poll or the automation holds the link, and capped by the same
-  /// [ProfileBolusState] ceilings the injection sheet enforces. [source] is
-  /// where the dose was asked for, stamped on its delivery log entry.
+  /// A refusal says no insulin went in; an unknown outcome must NOT say that.
+  /// The dose may be in the body, and a user told otherwise could give it a
+  /// second time.
+  String _failureKey(BolusDeliveryResult outcome) =>
+      outcome.status == BolusDeliveryStatus.unknown
+      ? 'alarm.advisory.bolus_unknown'
+      : 'alarm.advisory.bolus_failed';
+
+  /// The delivery path, wired to the service's patient lease
+  /// ([PodMonitor.askedDoseLease]) so it waits for the app to let go of the
+  /// link, and capped by the same [ProfileBolusState] ceilings the injection
+  /// sheet enforces. [source] is where the dose was asked for, stamped on its
+  /// delivery log entry. The caller holds the service's pod gate, which keeps
+  /// it apart from the poll and the automation.
   Future<BolusDelivery> serviceDelivery(
     PodStore store, {
     PodDeliverySource source = PodDeliverySource.notification,
@@ -202,11 +210,15 @@ class AdvisoryActionRunner {
     return BolusDelivery(
       controller: PodController(
         store: store,
-        connection: PodConnection(store: store, lease: PodMonitor.serviceLease),
+        connection: PodConnection(
+          store: store,
+          lease: PodMonitor.askedDoseLease,
+        ),
       ),
       maxBolusUnits: bolus.maxBolus.toDouble(),
       maxUnitsPerHour: bolus.maxBolus.toDouble(),
       source: source,
+      byService: true,
     );
   }
 

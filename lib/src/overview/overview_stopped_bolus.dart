@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/injection/bolus_delivery.dart';
 import 'package:insulink/src/injection/bolus_delivery_text.dart';
 import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -55,9 +56,16 @@ class StoppedBolusNotice extends StatelessWidget {
       return null;
     }
     final reason = failure.detailText(context);
-    return '${Locales.string(context, 'pump.bolus.not_delivered')}'
+    return '${Locales.string(context, _leadKey(failure))}'
         '${reason == null ? '' : ' $reason'}';
   }
+
+  /// A refusal says no insulin went in; an unknown outcome must not say that.
+  /// The dose may be in the body, and a user told otherwise could give it again.
+  String _leadKey(BolusDeliveryResult failure) =>
+      failure.status == BolusDeliveryStatus.unknown
+      ? 'pump.bolus.maybe_delivered'
+      : 'pump.bolus.not_delivered';
 
   void _dismiss() {
     controller.clearCancelledBolus();
