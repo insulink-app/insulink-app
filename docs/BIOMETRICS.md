@@ -21,7 +21,7 @@ prompt that cannot be shown is one nobody can pass.
 | `cannula` | `CannulaConfirmation` (pod activation) | on | no |
 | `loop` | `LoopModeCard` | on | yes |
 | `pump` | deactivate / forget a pod | on | yes |
-| `sensor` | forget a sensor | on | yes |
+| `sensor` | forget a sensor, calibrate it (`CalibrationSheet`) | on | yes |
 | `silent` | mute everything | on | yes |
 | `battery` | battery saver on | on | yes |
 

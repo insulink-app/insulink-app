@@ -32,6 +32,35 @@ Parts under AGPL-3.0
 | `lib/src/pump/` — the whole Omnipod DASH driver: protocol layout, magic constants, and the known-answer test vectors under `test/pump/` | [AndroidAPS](https://github.com/nightscout/AndroidAPS) (`pump/omnipod/common/bledriver`) | AGPL-3.0 |
 | `rust/src/api/x25519.rs` — X25519 for the pod pairing handshake | AndroidAPS (`X25519KeyGenerator.kt`, `KeyExchange.kt`) | AGPL-3.0 |
 
+Parts ported from MIT-licensed code
+-----------------------------------
+
+| Component | Derived from | Licence |
+|-----------|--------------|---------|
+| `lib/src/cgm/protocol/calibration.dart`, `lib/src/cgm/protocol/calibration_bounds.dart` — the Dexcom G7 `0x34` calibrate frame, its reply and the `0x32` byte meanings | [LoopKit/G7SensorKit](https://github.com/LoopKit/G7SensorKit) branch `dev` (`G7CalibrationMessage.swift`) | MIT |
+
+MIT notice for G7SensorKit:
+
+    Copyright (c) 2022 LoopKit Authors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
 Third-party library with its own notices
 ----------------------------------------
 
@@ -64,5 +93,6 @@ taken: the [openomni wiki](https://github.com/openaps/openomni/wiki) (the
 Eros-level message layer that DASH reuses), [Loop's
 OmniBLE](https://github.com/LoopKit/OmniBLE),
 [DiaBLE](https://github.com/gui-dos/DiaBLE),
-[LoopKit/G7SensorKit](https://github.com/LoopKit/G7SensorKit) and
-[xDrip+](https://github.com/NightscoutFoundation/xDrip).
+[LoopKit/G7SensorKit](https://github.com/LoopKit/G7SensorKit) (apart from the
+calibration code listed above), [xDrip+](https://github.com/NightscoutFoundation/xDrip)
+and xDrip4iOS (the G7 calibration reply tables).

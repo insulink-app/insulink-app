@@ -22,7 +22,7 @@ two-party handshake also confirms both sides derive the same key.
 
 | Short | Role |
 |---|---|
-| `3534` | **Control** — glucose `0x4E`, backfill cmd `0x59`, version `0x4A`/`0x52`, calibration bounds `0x32` |
+| `3534` | **Control** — glucose `0x4E`, backfill cmd `0x59`, version `0x4A`/`0x52`, calibration bounds `0x32`, calibrate `0x34` |
 | `3535` | **Authentication** — short opcode commands (our target `f8083535-…`) |
 | `3536` | **Backfill** (notify) |
 | `3538` | **J-PAKE / cert bulk data** — large payloads, `WRITE_NO_RESPONSE` |
@@ -101,24 +101,64 @@ notify 3535  08 01            ; RequestBondResponse -> OS createBond
 
 ## Calibration (G7 = G6 opcodes `0x32` / `0x34`)
 
-Optional BG calibration reuses the G6 opcodes (confirmed in DiaBLE's `DexcomG7`
-opcode enum):
+Optional BG calibration reuses the G6 opcodes. Both go on the Control
+characteristic `3534` after auth, write with response; the replies are notified
+on `3534`. The flow around them (when the app sends, what the page shows) is
+`docs/CALIBRATION.md`.
 
-- **`0x32` calibrationBounds** — READ. Phone writes `{0x32}`; sensor notifies a
-  20-byte status. Layout (verified vs DiaBLE): `32 ‖ status ‖ sessionNumber ‖
-  sessionSignature(LE32) ‖ lastBGValue(LE16) ‖ lastCalibrationTime(LE32) ‖
-  processingStatus ‖ calibrationsPermitted(bool) ‖ lastBGDisplay ‖
-  lastProcessingUpdateTime(LE32)`. Implemented (read-only) in
-  `device_info.dart` / requested in `connection.dart`. Example "no calibration"
-  reply: `32 00 01 4E000000 0000 00000000 01 01 00 E4000000`.
-- **`0x34` calibrate** — WRITE (NOT IMPLEMENTED). The opcode is confirmed, but no
-  open client actually constructs/sends it: DiaBLE stubs it, G7SensorKit omits
-  it, Juggluco refuses on purpose (app-side calibration instead), xDrip delegates
-  G7 to a closed plugin. The G6 analogy is `34 ‖ glucose(LE16) ‖ timestamp(LE32)
-  ‖ CRC16` (9 B), but this is UNVERIFIED for G7 — and the `0x32` reply shows G7
-  commands carry `sessionNumber`/`sessionSignature`, so the write may need more.
-  **Do not send a guessed `0x34`** — verify the exact frame from a real BLE HCI
-  snoop capture of the official app calibrating first.
+- **`0x32` calibrationBounds**: phone writes `{0x32}`; the sensor notifies a
+  20-byte status: `32 ‖ status ‖ sessionNumber ‖ sessionSignature(LE32) ‖
+  lastBGValue(LE16) ‖ lastCalibrationTime(LE32) ‖ processingStatus ‖
+  calibrationsPermitted(bool) ‖ lastBGDisplay ‖ lastProcessingUpdateTime(LE32)`,
+  times in sensor seconds. Parsed in `device_info.dart`, byte meanings in
+  `calibration_bounds.dart`, requested on every connect in `connection.dart`.
+  Example "no calibration" reply: `32 00 01 4E000000 0000 00000000 01 01 00
+  E4000000`.
+  - byte 13 processing: 0 none, 1 factory calibrated, 2 in progress, 3 complete
+    (high confidence), 4 complete (low confidence). An accepted value reads 2
+    for about ten minutes (two readings), then 3 or 4.
+  - byte 14 calibrationsPermitted: 0 means a calibrate write is rejected
+    (detail 7 or 8).
+  - byte 15 display that entered the last calibration: 0 unknown, 1 medical,
+    2 phone, 3 watch, 4 receiver, 5 pump, 6 reader, 7 tool, 8 other,
+    9 transmitter.
+  - lastBGValue/lastCalibrationTime are the newest calibration from ANY display;
+    right after an acceptance they may still show the previous one for a moment.
+- **`0x34` calibrate**: 7 bytes, `34 ‖ glucose mg/dL (LE16) ‖ time (LE32)`. No
+  CRC, no sessionNumber/signature. `time` is when the fingerstick was taken, on
+  the SENSOR clock: seconds since activation, the same clock as the EGV message
+  timestamp, so `time = egv.secsSinceStart − (receivedAt − takenAt)`. Never in
+  the future, sent within ~5 min of the fingerstick, glucose 40 to 400 mg/dL.
+  Vectors: 120 mg/dL at `0x00010203` → `34 7800 03020100` (G7SensorKit);
+  145 mg/dL at 901259 → `34 9100 8bc00d00` (AndroidAPS PR #5397). The G6
+  9-byte form with a CRC16-XModem tail (xDrip4iOS, xDrip+ `CalibrateTxMessage`)
+  is accepted by some sensors, but a G7 ONE+ rejected it, so we send 7 bytes.
+  Calibration is permanent on the sensor. A Stelo accepts and ignores it.
+- **`0x34` reply**, 4 bytes: `34 ‖ txResponse ‖ result ‖ detail`.
+
+  | result | meaning |
+  |---|---|
+  | 0 | accepted, high confidence |
+  | 1 | accepted, low confidence |
+  | 2 | rejected, reason in detail |
+  | 3 | factory calibrated, not taken |
+
+  Accepted only when result ≤ 1 AND detail = 0; result 0/1 with detail 1 or 2
+  is an acceptance error. Rejection details: 0 unspecified, 1 outside range,
+  2 timestamp in future, 3 duplicate, 4 earlier than session start, 5 not in
+  order, 6 already entered, 7 disabled, 8 not permitted, 9 calibration bounds
+  failed, 10 extreme outlier, 11 stale. Observed: `34 00 01 00` for an accepted
+  value (G7SensorKit test, 2026-09-15).
+
+Sources (code ported into `lib/src/cgm/protocol/calibration.dart`, MIT, see
+`NOTICE`): LoopKit G7SensorKit branch `dev`,
+`G7SensorKit/Messages/G7CalibrationMessage.swift` (frame, reply, bounds layout,
+test vectors) and `G7SensorKit/G7CGMManager/G7Sensor.swift` (send after the
+reading reply, drop after 5 min, re-request `0x32` after the reply). Reply
+tables also in xDrip4iOS `DexcomG7CalibrationMessages.swift`; the AndroidAPS G7
+driver test (PR #5397) carries the second vector. Earlier notes here said no
+open client builds `0x34`; that was true until G7SensorKit's `dev` branch
+added it in 2026-09/10.
 
 ## Still not fully open
 

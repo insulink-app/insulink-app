@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import '../calibration/calibration_sender.dart';
 import 'auth_session.dart';
 import 'ble_transport.dart';
 import 'device_info.dart';
@@ -83,6 +84,15 @@ class G7Connection implements CgmConnection {
   DateTime? _sensorStart;
   bool _backfillAsked = false;
   bool _connecting = false;
+
+  /// When this connect's live EGV arrived; null until it has. A waiting
+  /// calibration is only sent once it has, timed on that EGV's sensor clock.
+  DateTime? _liveReceivedAt;
+
+  late final G7CalibrationSender _calibration = G7CalibrationSender(
+    log: _log,
+    onChanged: () => onUpdate?.call(),
+  );
 
   /// Key all cached data is stored under: the user serial, or the sensor's BLE
   /// id when none was entered. Set in [connect] once a device is found.
@@ -294,6 +304,7 @@ class G7Connection implements CgmConnection {
     _connecting = true;
     await _teardownTransport();
     _backfillAsked = false;
+    _liveReceivedAt = null;
 
     final generation = _generation;
     bool abandoned() => generation != _generation;
@@ -409,6 +420,7 @@ class G7Connection implements CgmConnection {
         await store.saveDeviceId(_persistKey, device.remoteId.str);
       }
       _log('session established');
+      _calibration.prepare(_persistKey);
 
       final boundTransport = transport;
       _controlSub = boundTransport.controlStream.listen(
@@ -451,7 +463,7 @@ class G7Connection implements CgmConnection {
       await boundTransport.writeControl([0x22]); // battery status
       await boundTransport.writeControl([
         0x32,
-      ]); // calibration bounds (read-only)
+      ]); // calibration bounds (gates and follows a calibration)
 
       // Torn down while we authenticated: the teardown already disconnected this
       // transport, so leave `transport` non-null and let the finally close it
@@ -535,9 +547,13 @@ class G7Connection implements CgmConnection {
   void _onControl(BleTransport transport, Uint8List bytes) {
     // Non-EGV control responses carry device metadata (version/battery).
     if (bytes.isNotEmpty && bytes[0] != 0x4E) {
+      if (_calibration.handleReply(bytes, transport.writeControl)) {
+        return;
+      }
       if (_info.applyControl(bytes)) {
         _persistInfo();
         onUpdate?.call();
+        _offerCalibration(transport);
       }
       return;
     }
@@ -569,6 +585,28 @@ class G7Connection implements CgmConnection {
       _backfillAsked = true;
       _requestBackfill(transport, reading.secsSinceStart, priorMax);
     }
+    _liveReceivedAt = DateTime.now();
+    _offerCalibration(transport);
+  }
+
+  /// Hands a waiting fingerstick calibration to the sensor in this connect's
+  /// window, right after its glucose reply (`docs/CALIBRATION.md`). Offered
+  /// again when fresh `0x32` state arrives, since the decision rests on it;
+  /// the sender sends at most once per connect.
+  void _offerCalibration(BleTransport transport) {
+    final receivedAt = _liveReceivedAt;
+    final live = _latest;
+    if (receivedAt == null || live == null) {
+      return;
+    }
+    unawaited(
+      _calibration.offer(
+        write: transport.writeControl,
+        info: _info,
+        sensorNowSec: live.secsSinceStart,
+        receivedAt: receivedAt,
+      ),
+    );
   }
 
   /// How often to sweep the full last 24 h instead of only the gap-since-newest.

@@ -118,7 +118,9 @@ void main() {
   test('calibration rows appear only once bounds were read', () {
     final withBounds = G7DeviceInfo()
       ..calibrationsPermitted = true
-      ..lastCalBgValue = 118;
+      ..lastCalBgValue = 118
+      ..calProcessingStatus = 3
+      ..calDisplay = 2;
 
     final rows = rowsOf(
       SensorAttributes(
@@ -134,6 +136,14 @@ void main() {
 
     expect(rows['sensor.field.calibration'], 'sensor.value.cal_allowed');
     expect(rows['sensor.field.last_cal_bg'], '118 mg/dL');
+    expect(
+      rows['sensor.field.cal_processing'],
+      'sensor.calibration.processing.complete_high',
+    );
+    expect(
+      rows['sensor.field.last_cal_by'],
+      'sensor.calibration.display.phone',
+    );
   });
 
   test('the battery section is skipped without a voltage reading', () {
