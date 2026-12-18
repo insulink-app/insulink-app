@@ -480,9 +480,7 @@
       "make_primary_confirm": "Wechseln"
     },
     "calibration": {
-      "_": "Kalibrierung",
       "action": "Kalibrieren",
-      "hint": "Nur bei stabilem Wert und mit einer frischen Messung aus der Fingerkuppe.",
       "not_permitted": "Der Sensor nimmt gerade keine Kalibrierung an.",
       "busy": "Der Sensor verarbeitet gerade eine Kalibrierung.",
       "warning": "Eine Kalibrierung bleibt dauerhaft im Sensor und verschiebt alle folgenden Werte. Kalibriere nur, wenn dein Wert stabil ist, mit einer frischen Messung aus der Fingerkuppe und mit sauberen Händen.",

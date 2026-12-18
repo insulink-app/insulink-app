@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insulink/src/base/empty_state.dart';
 
 import 'sensor_attributes.dart';
+
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/base/key_value_row.dart';

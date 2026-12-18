@@ -61,7 +61,8 @@ primary.
 
 ## What the page shows
 
-`SensorCalibrationSection` is a single row under the sensor data, G7 only
+`SensorCalibrationRow` is the first row of the sensor actions, next to ending
+the session and stopping the sensor, G7 only
 (hidden for the Libre 3). Its subtitle is the status; `CalibrationProgress`
 derives it from the stored stage and the sensor's latest `0x32`:
 

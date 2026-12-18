@@ -47,9 +47,10 @@ class SensorCompanionRow extends StatelessWidget {
     );
   }
 
-  Color _zoneColor(BuildContext context, int mgdl) => Theme.of(context)
-      .extension<GlucoseColors>()!
-      .forValue(mgdl, context.watch<ProfileGlucoseState>());
+  Color _zoneColor(BuildContext context, int mgdl) =>
+      Theme.of(context)
+          .extension<GlucoseColors>()!
+          .forValue(mgdl, context.watch<ProfileGlucoseState>());
 
   IconData get _typeIcon => slot.type == SensorType.abbottLibre3
       ? PhosphorIconsBold.broadcast
