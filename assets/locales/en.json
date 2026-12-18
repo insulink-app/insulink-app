@@ -1864,6 +1864,7 @@
       "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. If you wear a Fitbit, it also reads from your pulse when you get up and finds meals that follow it. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them.",
       "routines": {
         "title": "Patterns found",
+        "loading": "Looking for routines",
         "home": "Home",
         "away": "# km from home",
         "same_place": "At the same place",

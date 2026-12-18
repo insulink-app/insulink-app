@@ -1864,6 +1864,7 @@
       "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Trägst du ein Fitbit, erkennt sie am Puls auch, wann du aufstehst, und findet so Mahlzeiten, die sich danach richten. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür.",
       "routines": {
         "title": "Erkannte Muster",
+        "loading": "Muster werden gesucht",
         "home": "Zuhause",
         "away": "# km von zuhause",
         "same_place": "Am gleichen Ort",
