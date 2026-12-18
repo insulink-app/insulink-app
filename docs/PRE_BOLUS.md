@@ -220,6 +220,28 @@ logged, and comes for a pre-bolus already given even after the offer was turned
 off. Until a meal links it, the loop sees it as uncovered insulin and holds back
 accordingly.
 
+## Marked by hand (`PreBolusMark`)
+
+A bolus typed on the calculator can be a pre-bolus too, for a meal no routine
+knows about. With no carbs entered and a bolus above zero, the bolus card shows
+a segment switch under the active insulin line: "Korrektur" (the default) or
+"Vorbolus". Marked, the line under it says the next meal takes it off.
+
+Confirmed, the dose is logged as the usual carb-free entry, so insulin on board
+counts it as any bolus, and once it is known to be in (the pod confirmed it, or
+it was only logged) the same `OpenPreBolus` record the offer leaves is written
+for that entry. Everything after that is the offer's path: the next meal's
+calculator moves it out of insulin on board and takes it off the whole dose,
+links it by `split_of`, the warning comes after 30 min without a meal, and it
+lapses after 2 h. A pod dose that fails leaves no record, so nothing is taken
+off a meal that never got the insulin.
+
+The switch is not offered for a split dose, which is not given ahead, nor while
+another pre-bolus still waits: there is one record, and replacing it would
+turn the first dose into plain insulin on board, which the calculator never
+takes off a meal's carbs, so the meal would get those units a second time. No
+eat timer starts for it: without carbs there is nothing to wait for.
+
 ## Ceilings
 
 - Without a fresh location fix (battery saver, location off) there is no offer.

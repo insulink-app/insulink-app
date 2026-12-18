@@ -2033,7 +2033,13 @@
     },
     "active_insulin_planned": "davon # E noch geplant, verzögerter Bolus",
     "pre_bolus": "Vorbolus: # E abgezogen",
-    "eat_wait": "Nach diesem Bolus noch # min mit dem Essen warten"
+    "eat_wait": "Nach diesem Bolus noch # min mit dem Essen warten",
+    "purpose": {
+      "_": "Wofür ist der Bolus",
+      "correction": "Korrektur",
+      "pre_bolus": "Vorbolus",
+      "pre_bolus_note": "Wird von deiner nächsten Mahlzeit abgezogen."
+    }
   },
   "service": {
     "connecting": "Verbinde…",

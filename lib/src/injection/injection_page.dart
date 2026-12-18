@@ -19,6 +19,8 @@ import 'package:insulink/src/injection/eat_timer/eat_timer_prompt.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_start.dart';
 import 'package:insulink/src/injection/eat_timer/eat_wait_preview.dart';
 import 'package:insulink/src/injection/pre_bolus/open_pre_bolus.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_mark.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_mark_switch.dart';
 import 'package:insulink/src/injection/photo_meal_leave_guard.dart';
 import 'package:insulink/src/injection/injection_products_tab.dart';
 import 'package:insulink/src/localization/locale_text.dart';
@@ -110,6 +112,9 @@ class _InjectionPageState extends State<InjectionPage> {
   /// The cut after a long endurance bout, read once when the sheet opens.
   RecoveryBolus _recoveryBolus = const RecoveryBolus.none();
   OpenPreBolus? _openPreBolus;
+
+  /// Whether the user chose to give this carb-free dose as a pre-bolus.
+  bool _asPreBolus = false;
 
   @override
   void initState() {
@@ -256,6 +261,21 @@ class _InjectionPageState extends State<InjectionPage> {
     context.read<ProfileBolusState>().insulinDuration,
   );
 
+  /// Whether this dose could be kept as a pre-bolus for the next meal.
+  PreBolusMark get _preBolusMark => PreBolusMark(
+    carbs: _carbs,
+    units: _bolus ?? 0,
+    split: _effectiveSplit.enabled,
+    open: _openPreBolus,
+    meals: context.read<MealState>().meals,
+  );
+
+  /// The mark as it stands: only while the switch is on screen.
+  PreBolusMark? get _chosenPreBolusMark {
+    final mark = _preBolusMark;
+    return _asPreBolus && mark.allowed ? mark : null;
+  }
+
   /// Bolus units the pod actually put out within the past hour.
   ///
   /// What the delivery guard's rolling ceiling is about, and NOT the same as
@@ -387,19 +407,34 @@ class _InjectionPageState extends State<InjectionPage> {
       return;
     }
     final preBolus = _preBolus;
+    final mark = _chosenPreBolusMark;
     final meal = await _record(context.read<MealState>(), glucose, outcome);
     await _claimPreBolus(preBolus, meal);
-    final eatTimer = preBolus.entry == null ? _eatTimerFor(meal) : null;
+    final afterDelivery = _afterDelivery(mark, preBolus, meal);
     final handedOver = outcome.isPending && mounted;
     if (handedOver) {
-      await _handOver(bolus, split, meal, eatTimer);
+      await _handOver(bolus, split, meal, afterDelivery);
     }
     if (mounted) {
       navigator.pop();
     }
     if (!handedOver && outcome.recordedUnits > 0) {
-      await eatTimer?.begin();
+      await afterDelivery?.call();
     }
+  }
+
+  /// What runs once the dose is known to be in: for a dose marked as a
+  /// pre-bolus the record the next meal takes it off by, otherwise the eat
+  /// timer, which a meal with a pre-bolus taken off does not get.
+  Future<void> Function()? _afterDelivery(
+    PreBolusMark? mark,
+    PreBolusCredit preBolus,
+    Meal meal,
+  ) {
+    if (mark != null) {
+      return () => mark.keep(meal);
+    }
+    return preBolus.entry == null ? _eatTimerFor(meal)?.begin : null;
   }
 
   /// The wait before [meal]. None after a pre-bolus, which had its head start
@@ -500,13 +535,13 @@ class _InjectionPageState extends State<InjectionPage> {
 
   /// Plans the later parts of a split dose, then sends what goes out now. The
   /// plan goes first, so the insulin it promises is on board before anything
-  /// else can be dosed against it. A split holds insulin back on purpose, so it
-  /// starts no [eatTimer].
+  /// else can be dosed against it. A split holds insulin back on purpose, so
+  /// nothing waits on [onDelivered] for it.
   Future<void> _handOver(
     double bolus,
     SplitBolusChoice split,
     Meal meal,
-    EatTimerStart? eatTimer,
+    Future<void> Function()? onDelivered,
   ) async {
     final dispatcher = context.read<BolusDispatcher>();
     final delivery = _delivery;
@@ -524,7 +559,7 @@ class _InjectionPageState extends State<InjectionPage> {
         deliveredLastHour: deliveredLastHour,
         meal: meal,
         opensSplit: plan != null,
-        onDelivered: plan == null ? eatTimer?.begin : null,
+        onDelivered: plan == null ? onDelivered : null,
       );
     }
   }
@@ -726,6 +761,11 @@ class _InjectionPageState extends State<InjectionPage> {
               : null,
         ),
         _activeInsulinNote(),
+        PreBolusMarkSwitch(
+          offered: _preBolusMark.allowed,
+          marked: _asPreBolus,
+          onChanged: (marked) => setState(() => _asPreBolus = marked),
+        ),
         _preBolusNote(),
         if (_pumpBusy(usesPump))
           _bolusNote(Locales.string(context, 'pump.bolus.already_running')),
