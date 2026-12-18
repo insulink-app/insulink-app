@@ -1,10 +1,8 @@
-import 'eating_log.dart';
 import '../../place/geo_place.dart';
-import '../../place/place_history.dart';
-import 'place_routines.dart';
 
 /// A meal the user keeps eating around the same time when they are at the same
-/// place (`docs/PRE_BOLUS.md`).
+/// place (`docs/PRE_BOLUS.md`). The time is either on the clock or counted from
+/// getting up ([afterWakeMinutes]).
 class MealRoutine {
   const MealRoutine({
     required this.minuteOfDay,
@@ -12,9 +10,13 @@ class MealRoutine {
     required this.place,
     this.eatenDays = 0,
     this.askedDays = 0,
+    this.afterWakeMinutes,
+    this.wakeSpan,
   });
 
-  /// The usual start, minutes after local midnight (median of the meals).
+  /// The usual start, minutes after local midnight (median of the meals). For a
+  /// routine that follows the wake-up, the start on the day it was placed on
+  /// ([on]), or the median of the meals while it is not.
   final int minuteOfDay;
 
   /// The usual size in grams (median of the meals).
@@ -28,68 +30,52 @@ class MealRoutine {
   final int eatenDays;
   final int askedDays;
 
+  /// How many minutes after getting up the meal comes, null on the clock.
+  final int? afterWakeMinutes;
+
+  /// The earliest and latest wake-up, in minutes after midnight, the meal was
+  /// seen after.
+  final ({int from, int to})? wakeSpan;
+
+  /// How far outside [wakeSpan] a wake-up may lie and still lead to the meal.
+  static const int wakeSlackMinutes = 30;
+
+  bool get followsWakeUp => afterWakeMinutes != null;
+
   /// The moment the offer opens on the day of [day].
   DateTime offerOn(DateTime day, Duration lead) =>
       DateTime(day.year, day.month, day.day, 0, minuteOfDay - lead.inMinutes);
-}
 
-/// One meal start and where the user was when its offer would have come.
-class RoutineSample {
-  const RoutineSample(this.meal, this.place);
-
-  final EatenMeal meal;
-  final GeoPlace place;
-
-  int get minute => meal.time.hour * 60 + meal.time.minute;
-}
-
-/// Finds the [MealRoutine]s that hold on weekdays or on weekends ([weekend], the
-/// kind of day [now] is when left out), looking back at most [window]. Each place is judged by itself ([PlaceRoutines]).
-class MealRoutineFinder {
-  MealRoutineFinder({
-    required this.places,
-    required this.eating,
-    required this.lead,
-    required this.window,
-    required this.now,
-    bool? weekend,
-  }) : weekend = weekend ?? now.weekday >= DateTime.saturday;
-
-  final PlaceHistory places;
-  final EatingLog eating;
-
-  /// How long before the meal the offer comes.
-  final Duration lead;
-  final Duration window;
-  final DateTime now;
-  final bool weekend;
-
-  List<MealRoutine> find() => [
-    for (final samples in _byPlace())
-      ...PlaceRoutines(finder: this, samples: samples).find(),
-  ];
-
-  /// Today at midnight, and the first day of the window.
-  DateTime get today => DateTime(now.year, now.month, now.day);
-  DateTime get windowStart =>
-      DateTime(now.year, now.month, now.day - window.inDays);
-
-  /// The samples of the window grouped by place, the newest one first.
-  List<List<RoutineSample>> _byPlace() {
-    final groups = <List<RoutineSample>>[];
-    for (final sample in _samples().reversed) {
-      final known = groups
-          .where((group) => group.first.place.isNear(sample.place))
-          .firstOrNull;
-      known == null ? groups.add([sample]) : known.add(sample);
+  /// This routine on a day the user got up at [wake]. A clock routine is the
+  /// same every day. One that follows the wake-up moves with it, and is not
+  /// there without a wake-up, or after one at an hour it was never seen after:
+  /// a short night awake is no morning.
+  MealRoutine? on(DateTime? wake) {
+    final offset = afterWakeMinutes;
+    if (offset == null) {
+      return this;
     }
-    return groups;
+    if (wake == null || !_isUsualWake(wake.hour * 60 + wake.minute)) {
+      return null;
+    }
+    return copyWith(minuteOfDay: wake.hour * 60 + wake.minute + offset);
   }
 
-  List<RoutineSample> _samples() => [
-    for (final meal in eating.starts)
-      if (meal.time.isBefore(today) && !meal.time.isBefore(windowStart))
-        if (places.placeAt(meal.time.subtract(lead)) case final place?)
-          RoutineSample(meal, place),
-  ];
+  MealRoutine copyWith({int? minuteOfDay, int? eatenDays, int? askedDays}) =>
+      MealRoutine(
+        minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+        carbs: carbs,
+        place: place,
+        eatenDays: eatenDays ?? this.eatenDays,
+        askedDays: askedDays ?? this.askedDays,
+        afterWakeMinutes: afterWakeMinutes,
+        wakeSpan: wakeSpan,
+      );
+
+  bool _isUsualWake(int minute) {
+    final span = wakeSpan;
+    return span != null &&
+        minute >= span.from - wakeSlackMinutes &&
+        minute <= span.to + wakeSlackMinutes;
+  }
 }

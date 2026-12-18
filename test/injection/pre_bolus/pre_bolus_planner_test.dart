@@ -60,6 +60,23 @@ void main() {
       expect(short.timely([lunch], thursdayAt(11, 45)), isEmpty);
     });
 
+    /// Getting up is known only some minutes after it happened, so the offer
+    /// for a meal that follows it may come late, but never past the meal.
+    test('a routine after getting up stays open until the meal', () {
+      const breakfast = MealRoutine(
+        minuteOfDay: 8 * 60,
+        carbs: 40,
+        place: home,
+        afterWakeMinutes: 35,
+        wakeSpan: (from: 6 * 60, to: 9 * 60),
+      );
+      final today = breakfast.on(thursdayAt(7, 25))!;
+
+      expect(today.minuteOfDay, 8 * 60);
+      expect(planner.timely([today], thursdayAt(7, 50)), [today]);
+      expect(planner.timely([today], thursdayAt(8, 0)), isEmpty);
+    });
+
     test('only where the routine happens', () {
       expect(planner.dueAt([lunch], canteen), lunch);
       expect(planner.dueAt([lunch], home), isNull);

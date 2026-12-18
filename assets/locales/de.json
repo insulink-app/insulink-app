@@ -1786,7 +1786,7 @@
         "_": "Später erinnern nach",
         "value": "# min"
       },
-      "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür.",
+      "info": "Die App lernt aus Uhrzeit und Ort, wann du gewöhnlich isst, und schlägt kurz vorher einen Vorbolus vor. Trägst du ein Fitbit, erkennt sie am Puls auch, wann du aufstehst, und findet so Mahlzeiten, die sich danach richten. Abgegeben wird nur, was du in der Benachrichtigung bestätigst.\n\nAusgeschaltet sucht die App keine Muster und sammelt auch nichts dafür.",
       "routines": {
         "title": "Erkannte Muster",
         "weekdays": "Werktage",
@@ -1795,12 +1795,13 @@
         "away": "# km von zuhause",
         "same_place": "Am gleichen Ort",
         "detail": "# g KH, Vorschlag ##",
+        "detail_wake": "# g KH, ~## min nach dem Aufstehen",
         "days": "# von ##",
         "days_unit": "Tagen",
         "since": "Ausgewertet seit #",
         "none_weekdays": "Werktags noch kein Muster",
         "none_weekend": "Am Wochenende noch kein Muster",
-        "none_body": "Dafür musst du an mindestens drei Tagen am gleichen Ort etwa zur gleichen Zeit essen und es eintragen.",
+        "none_body": "Dafür musst du an mindestens drei Tagen am gleichen Ort etwa zur gleichen Zeit oder etwa gleich lang nach dem Aufstehen essen und es eintragen.",
         "off": "Die Erkennung ist aus",
         "off_body": "Schalte sie oben ein, dann sucht die App nach deinen Essenszeiten.",
         "no_location": "Kein Standort bekannt",

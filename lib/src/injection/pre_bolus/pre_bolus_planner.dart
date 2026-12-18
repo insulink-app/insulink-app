@@ -57,13 +57,16 @@ class PreBolusPlanner {
   static const Duration offerWindow = Duration(minutes: 10);
 
   /// Routines whose offer time is now.
-  Iterable<MealRoutine> timely(List<MealRoutine> routines, DateTime now) {
-    final window = lead < offerWindow ? lead : offerWindow;
-    return routines.where((routine) {
-      final open = now.difference(routine.offerOn(now, lead));
-      return !open.isNegative && open < window;
-    });
-  }
+  Iterable<MealRoutine> timely(List<MealRoutine> routines, DateTime now) =>
+      routines.where((routine) {
+        final open = now.difference(routine.offerOn(now, lead));
+        return !open.isNegative && open < _windowOf(routine);
+      });
+
+  /// A routine that follows the wake-up may still be offered until its usual
+  /// start: the wake-up is known only some minutes after it happened.
+  Duration _windowOf(MealRoutine routine) =>
+      routine.followsWakeUp || lead < offerWindow ? lead : offerWindow;
 
   /// The timely routine of the place the user is at, if any.
   MealRoutine? dueAt(Iterable<MealRoutine> timely, GeoPlace? here) {

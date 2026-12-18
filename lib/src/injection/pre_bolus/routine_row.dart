@@ -68,13 +68,7 @@ class RoutineRow extends StatelessWidget {
       spacing: 2,
       children: [
         Text(_place(context), style: InkText.rowTitle),
-        Text(
-          _text(context, 'detail', [
-            '${routine.carbs.round()}',
-            _clock(routine.minuteOfDay - lead.inMinutes),
-          ]),
-          style: InkText.label.copyWith(color: muted),
-        ),
+        Text(_detail(context), style: InkText.label.copyWith(color: muted)),
       ],
     );
   }
@@ -97,6 +91,19 @@ class RoutineRow extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// The size, and when the offer comes: a clock time, or for a routine that
+  /// follows the wake-up how long after getting up the meal usually is.
+  String _detail(BuildContext context) {
+    final carbs = '${routine.carbs.round()}';
+    if (routine.afterWakeMinutes case final afterWake?) {
+      return _text(context, 'detail_wake', [carbs, '$afterWake']);
+    }
+    return _text(context, 'detail', [
+      carbs,
+      _clock(routine.minuteOfDay - lead.inMinutes),
+    ]);
   }
 
   /// The name the user gave it, else home, else the distance from there.

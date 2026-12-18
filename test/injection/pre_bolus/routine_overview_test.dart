@@ -102,7 +102,13 @@ void main() {
           ),
         ],
         weekend: [
-          MealRoutine(minuteOfDay: 10 * 60 + 5, carbs: 45, place: home),
+          MealRoutine(
+            minuteOfDay: 10 * 60 + 5,
+            carbs: 45,
+            place: home,
+            afterWakeMinutes: 30,
+            wakeSpan: (from: 8 * 60, to: 10 * 60),
+          ),
         ],
       ),
     );
@@ -121,6 +127,7 @@ void main() {
 
     expect(find.text('10:05'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
+    expect(find.text('45 g carbs, ~30 min after getting up'), findsOneWidget);
   });
 
   testWidgets('says why nothing is shown', (tester) async {

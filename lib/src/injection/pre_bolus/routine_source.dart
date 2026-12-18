@@ -4,21 +4,40 @@ import '../../place/place_history_source.dart';
 import 'eating_log.dart';
 import '../../place/geo_place.dart';
 import 'meal_routine.dart';
+import 'meal_routine_finder.dart';
 import '../../place/place_history.dart';
+import 'wake_up_source.dart';
 
 /// Keeps the two histories the routines are read off, and the routines.
 ///
 /// Reading the location log and weeks of history is too much for every tick, so
 /// both are brought up to date once an hour. Today never counts towards a
-/// routine, so nothing is missed in between.
+/// routine, so nothing is missed in between. Today's wake-up is read on every
+/// call while a routine follows it.
 class RoutineSource {
+  final WakeUpSource _wakeUps = WakeUpSource();
   EatingLog? _eating;
   List<MealRoutine> _routines = const [];
   ({DateTime at, Duration lead, Duration window, String named})? _found;
 
   static const Duration _refresh = Duration(hours: 1);
 
+  /// The routines as they stand today: one that follows the wake-up at
+  /// today's wake-up, or left out until the user is up.
   Future<List<MealRoutine>> routines(
+    List<Meal> meals, {
+    required Duration lead,
+    required Duration window,
+    required DateTime now,
+  }) async {
+    final learned = await _learned(meals, lead: lead, window: window, now: now);
+    final wake = learned.any((routine) => routine.followsWakeUp)
+        ? await _wakeUps.today(now)
+        : null;
+    return [for (final routine in learned) ?routine.on(wake)];
+  }
+
+  Future<List<MealRoutine>> _learned(
     List<Meal> meals, {
     required Duration lead,
     required Duration window,
@@ -31,6 +50,7 @@ class RoutineSource {
     _routines = MealRoutineFinder(
       places: await _readPlaces(now),
       eating: await _readEating(meals, now),
+      wakeUps: await _wakeUps.history(window: window, now: now),
       lead: lead,
       window: window,
       now: now,

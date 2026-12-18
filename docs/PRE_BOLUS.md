@@ -41,6 +41,42 @@ would wake the user on a Saturday.
 The place is taken BEFORE the meal on purpose. For the canteen the offer has to
 find the user in the lecture hall, not at the canteen.
 
+### Counted from getting up (`RoutineClusterSearch`, `WakeUpDetector`)
+
+Breakfast often follows getting up, not the clock. Someone who gets up between
+06:00 and 09:30 and eats half an hour later has no clock routine: the meals are
+spread over four hours, and a 30 min slot catches a few of them at best. So
+each candidate is looked for on two axes, the clock and the minutes since
+getting up, and the one that gathers more meals wins. With as many meals on
+both, the tighter one wins (mean distance from the median), and on a tie the
+clock: it needs no band, and a steady morning explains the meal either way.
+
+- **Getting up** is the end of the night's sleep in the minute pulse
+  (`NightSleepDetector`, `docs/COMPRESSION_LOWS.md`, the same reading the
+  compression filter uses). A sleep still running at 10:30 has no wake-up. Days
+  without a band have none either; their meals count on the clock only.
+- A meal counts from getting up only within 4 h of it, so lunch and dinner stay
+  on the clock.
+- A routine that follows the wake-up keeps the median offset
+  (`afterWakeMinutes`) and the earliest and latest wake-up it was seen after
+  (`wakeSpan`). It is asked, like every routine, on the days the user was at
+  the place at the offer moment and had not eaten, and only on days with a
+  wake-up inside that span, widened by 30 min.
+- The settings list shows it as "~30 min nach dem Aufstehen" instead of the
+  offer time, under the median clock time of its meals.
+
+**Why the pulse and not Health Connect.** The sleep sessions the Google Health
+app writes are finer, but they arrive when the band syncs, often hours later
+(`docs/SLEEP_IMPORT.md`). The offer needs the morning while it happens, so the
+live signal has to be the pulse; learning from the same reading keeps the
+learned offset in step with what the offer waits for. The pulse store keeps 90
+days, so a longer window reaches back no further for wake-ups.
+
+**Going to bed is not built.** It could be read off the same night, but at the
+moment an evening snack's offer would have to go up the user is not in bed yet:
+the offer would need a forecast of the bedtime, which is a clock routine in
+disguise.
+
 ### How far back (`PlaceRoutines`)
 
 The window is what the user chose, but a place the user is at most days does not
@@ -95,6 +131,18 @@ these have to hold, and no setting turns them off:
   minute.
 - A pod is paired: the button delivers through it.
 
+A routine that follows the wake-up is placed on today first (`RoutineSource`,
+`MealRoutine.on`): its meal is today's wake-up plus the offset, and the offer
+opens the lead before that. Until the pulse shows the user up, and after a
+wake-up outside the routine's span (up at 03:00 for half an hour), it is not
+there at all. Today's wake-up (`WakeUpSource`) is read off the stored pulse on
+every tick until 11:00, because a user back in bed within 20 min moves the end
+of the night on. The pulse has to stay up for 10 min before it counts, and the
+band's pulse reaches the store every 5 min, so the wake-up is known about
+10 to 15 min after it happened. That is why such an offer may go up until the
+meal's usual start instead of only in the first 10 min: late, it still
+covers part of the meal.
+
 ## How big it is
 
 The chosen share of the routine's usual carbs, through the calculator's own
@@ -144,3 +192,8 @@ accordingly.
 - The usual size counts the first entry of a sitting only, so a meal logged in
   several parts is offered too little rather than too much.
 - Holidays count as weekdays.
+- A wake-up is the end of the longest sleep of the night. Up for more than
+  20 min in the middle of it, and back to sleep for less than the first part,
+  reads as an early morning; the wake span keeps such a night from bringing an
+  offer, unless the user has got up at that hour before.
+- A band taken off ends the sleep in the pulse just like getting up.
