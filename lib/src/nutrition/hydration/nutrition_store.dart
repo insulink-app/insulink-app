@@ -13,12 +13,14 @@ class NutritionStore {
   static const goalKey = 'nutrition.water_goal_ml';
   static const _kGoal = goalKey;
 
-  /// Public so [ProfileSettings] can sync the carb/protein goals to the backend
-  /// and write the server's value straight back here.
+  /// Public so [ProfileSettings] can sync the carb/protein/kcal goals to the
+  /// backend and write the server's value straight back here.
   static const carbsGoalKey = 'nutrition.carbs_goal_g';
   static const proteinGoalKey = 'nutrition.protein_goal_g';
+  static const kcalGoalKey = 'nutrition.kcal_goal';
   static const _kCarbsGoal = carbsGoalKey;
   static const _kProteinGoal = proteinGoalKey;
+  static const _kKcalGoal = kcalGoalKey;
   static const _kEntries = 'nutrition.water_entries';
   static const _entryCap = 5000;
 
@@ -34,6 +36,9 @@ class NutritionStore {
 
   /// Default daily protein goal (g).
   static const defProteinGoalG = 100;
+
+  /// Default daily energy goal (kcal).
+  static const defKcalGoal = 2000;
 
   final FlutterSecureStorage _storage;
 
@@ -57,6 +62,12 @@ class NutritionStore {
 
   Future<void> saveProteinGoalG(int grams) =>
       _storage.write(key: _kProteinGoal, value: '$grams');
+
+  Future<int> loadKcalGoal() async =>
+      int.tryParse(await _storage.read(key: _kKcalGoal) ?? '') ?? defKcalGoal;
+
+  Future<void> saveKcalGoal(int kcal) =>
+      _storage.write(key: _kKcalGoal, value: '$kcal');
 
   Future<List<DrinkEntry>> loadEntries() async {
     final raw = await _storage.read(key: _kEntries);

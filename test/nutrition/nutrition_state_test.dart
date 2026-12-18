@@ -59,6 +59,18 @@ void main() {
     expect(state.proteinGoalG, 400);
   });
 
+  test('the kcal goal starts at 2000, clamps and survives a reload', () async {
+    final state = await NutritionState.load();
+    expect(state.kcalGoal, 2000);
+
+    await state.setKcalGoal(120);
+    expect(state.kcalGoal, 500);
+
+    await state.setKcalGoal(2350);
+    await state.reload();
+    expect(state.kcalGoal, 2350);
+  });
+
   test('an unchanged goal notifies nobody', () async {
     final state = await NutritionState.load();
     await state.setCarbsGoalG(180);

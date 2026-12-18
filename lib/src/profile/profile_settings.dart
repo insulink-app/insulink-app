@@ -159,6 +159,7 @@ class ProfileSettings {
       NutritionStore.goalKey: "${await nutrition.loadGoalMl()}",
       NutritionStore.carbsGoalKey: "${await nutrition.loadCarbsGoalG()}",
       NutritionStore.proteinGoalKey: "${await nutrition.loadProteinGoalG()}",
+      NutritionStore.kcalGoalKey: "${await nutrition.loadKcalGoal()}",
       // Box layouts (which boxes + order) of the Today grid and the overview,
       // so they survive logout/login.
       TodayLayoutState.key: await TodayLayoutState.loadRaw(),

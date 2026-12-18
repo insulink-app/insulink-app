@@ -1029,6 +1029,7 @@
     "settings": "Ziele",
     "carbs_goal": "Kohlenhydrat-Ziel",
     "protein_goal": "Eiweiß-Ziel",
+    "kcal_goal": "Kalorien-Ziel",
     "stats": {
       "carbs": "Kohlenhydrate",
       "protein": "Eiweiß",
