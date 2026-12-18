@@ -2046,8 +2046,10 @@
     "purpose": {
       "_": "What the bolus is for",
       "correction": "Correction",
+      "meal": "Meal",
       "pre_bolus": "Pre-bolus",
-      "pre_bolus_note": "Taken off your next meal."
+      "pre_bolus_note": "Taken off your next meal.",
+      "pre_bolus_meal_note": "Log the carbs when you eat, then the pre-bolus is taken off."
     }
   },
   "service": {

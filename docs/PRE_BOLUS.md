@@ -264,9 +264,16 @@ accordingly.
 ## Marked by hand (`PreBolusMark`)
 
 A bolus typed on the calculator can be a pre-bolus too, for a meal no routine
-knows about. With no carbs entered and a bolus above zero, the bolus card shows
-a segment switch under the active insulin line: "Korrektur" (the default) or
-"Vorbolus". Marked, the line under it says the next meal takes it off.
+knows about. With a bolus above zero, the bolus card shows a segment switch
+under the active insulin line: "Korrektur" (or "Mahlzeit" with carbs entered,
+the default) or "Vorbolus". Marked, the line under it says the next meal takes
+it off.
+
+Carbs entered with a pre-bolus only size it: "for how many carbs do I want to
+inject ahead". The dose is still logged without them, and the meal is logged
+when it is eaten, with the carbs it really had. Logging them now would count
+them twice, once from now and once with the meal, and start carbs on board
+before any food is there. No eat wait is shown or started for it.
 
 Confirmed, the dose is logged as the usual carb-free entry, so insulin on board
 counts it as any bolus, and once it is known to be in (the pod confirmed it, or
@@ -281,7 +288,7 @@ The switch is not offered for a split dose, which is not given ahead, nor while
 another pre-bolus still waits: there is one record, and replacing it would
 turn the first dose into plain insulin on board, which the calculator never
 takes off a meal's carbs, so the meal would get those units a second time. No
-eat timer starts for it: without carbs there is nothing to wait for.
+eat timer starts for it: the dose is logged without carbs.
 
 ## Ceilings
 

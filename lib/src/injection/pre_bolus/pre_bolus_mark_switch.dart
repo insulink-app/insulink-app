@@ -6,19 +6,24 @@ import '../../localization/locales.dart';
 import '../../theme/accent_colors.dart';
 import '../../theme/insulink_theme.dart';
 
-/// What a carb-free bolus on the calculator is for: a correction, or a
-/// pre-bolus the next meal takes off (`docs/PRE_BOLUS.md`). Folds in and out
-/// with [offered], without motion when the system asks for none.
+/// What a bolus on the calculator is for: the meal typed in (or a correction
+/// without carbs), or a pre-bolus the next meal takes off
+/// (`docs/PRE_BOLUS.md`). Folds in and out with [offered], without motion when
+/// the system asks for none.
 class PreBolusMarkSwitch extends StatelessWidget {
   const PreBolusMarkSwitch({
     super.key,
     required this.offered,
     required this.marked,
+    required this.forMeal,
     required this.onChanged,
   });
 
   final bool offered;
   final bool marked;
+
+  /// Carbs are typed in: the other choice is the meal, not a correction.
+  final bool forMeal;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -46,7 +51,12 @@ class PreBolusMarkSwitch extends StatelessWidget {
             options: [
               (
                 value: false,
-                label: Locales.string(context, 'injection.purpose.correction'),
+                label: Locales.string(
+                  context,
+                  forMeal
+                      ? 'injection.purpose.meal'
+                      : 'injection.purpose.correction',
+                ),
               ),
               (
                 value: true,
@@ -73,7 +83,12 @@ class PreBolusMarkSwitch extends StatelessWidget {
           Icon(PhosphorIconsBold.forkKnife, size: 16, color: accent),
           Expanded(
             child: Text(
-              Locales.string(context, 'injection.purpose.pre_bolus_note'),
+              Locales.string(
+                context,
+                forMeal
+                    ? 'injection.purpose.pre_bolus_meal_note'
+                    : 'injection.purpose.pre_bolus_note',
+              ),
               style: InkText.label.copyWith(color: accent),
             ),
           ),

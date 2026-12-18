@@ -26,11 +26,15 @@ class PreBolusMark {
   final OpenPreBolus? open;
   final List<Meal> meals;
 
-  /// Only a carb-free dose given at once can be one, and not while another
-  /// pre-bolus waits: there is one record, and replacing it would hand the
-  /// first dose's carbs to the meal a second time.
-  bool get allowed =>
-      carbs <= 0 && units > 0 && !split && open?.waitingEntry(meals) == null;
+  /// Only a dose given at once can be one, and not while another pre-bolus
+  /// waits: there is one record, and replacing it would hand the first dose's
+  /// carbs to the meal a second time. Carbs typed in only size the dose: the
+  /// meal is logged when it is eaten ([loggedCarbs]).
+  bool get allowed => units > 0 && !split && open?.waitingEntry(meals) == null;
+
+  /// What the dose is for when not marked: a meal with carbs typed in, else a
+  /// correction.
+  bool get forMeal => carbs > 0;
 
   /// The record for [entry], the carb-free log entry this dose was written as.
   OpenPreBolus record(Meal entry) =>

@@ -2046,8 +2046,10 @@
     "purpose": {
       "_": "Wofür ist der Bolus",
       "correction": "Korrektur",
+      "meal": "Mahlzeit",
       "pre_bolus": "Vorbolus",
-      "pre_bolus_note": "Wird von deiner nächsten Mahlzeit abgezogen."
+      "pre_bolus_note": "Wird von deiner nächsten Mahlzeit abgezogen.",
+      "pre_bolus_meal_note": "Die Kohlenhydrate trägst du beim Essen ein, dann wird der Vorbolus abgezogen."
     }
   },
   "service": {

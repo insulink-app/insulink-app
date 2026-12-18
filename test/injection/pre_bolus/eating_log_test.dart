@@ -21,22 +21,16 @@ void main() {
   List<int> days(EatingLog log) => [for (final one in log.starts) one.time.day];
 
   test('keeps what fell out of the meal log', () {
-    final log = EatingLog.of([
-      meal(1),
-      meal(2),
-      meal(3),
-    ]).extendedWith([meal(3), meal(4)]);
+    final log = EatingLog.of([meal(1), meal(2), meal(3)])
+        .extendedWith([meal(3), meal(4)]);
 
     expect(days(log), [1, 2, 3, 4]);
     expect(log.since, meal(1).time);
   });
 
   test('an edited or deleted meal is taken over', () {
-    final log = EatingLog.of([
-      meal(1),
-      meal(2),
-      meal(3),
-    ]).extendedWith([meal(1), meal(3, carbs: 5)]);
+    final log = EatingLog.of([meal(1), meal(2), meal(3)])
+        .extendedWith([meal(1), meal(3, carbs: 5)]);
 
     expect(days(log), [1]);
   });
@@ -53,9 +47,8 @@ void main() {
   });
 
   test('forgets what no window can reach', () {
-    final now = meal(
-      1,
-    ).time.add(PreBolusSettings.longestWindow + const Duration(days: 1));
+    final now = meal(1).time
+        .add(PreBolusSettings.longestWindow + const Duration(days: 1));
     final log = EatingLog.of([meal(1), meal(5)]).prunedAt(now);
 
     expect(days(log), [5]);
