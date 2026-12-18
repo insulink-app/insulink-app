@@ -1,5 +1,7 @@
 import '../../place/geo_place.dart';
 import 'meal_routine.dart';
+import 'meal_routine_finder.dart';
+import 'routine_cluster.dart';
 
 /// The routines at one place.
 ///
@@ -13,6 +15,10 @@ import 'meal_routine.dart';
 /// timetable no longer counts. Somewhere they are twice a month the same number
 /// of visits fills the whole window the user chose.
 ///
+/// A candidate is counted on the clock or from getting up, whichever gathers
+/// the meals more tightly ([RoutineClusterSearch]). One that follows the
+/// wake-up is asked only on days with a wake-up it would have followed.
+///
 /// ponytail: minutes do not wrap past midnight.
 class PlaceRoutines {
   const PlaceRoutines({required this.finder, required this.samples});
@@ -22,7 +28,6 @@ class PlaceRoutines {
   /// The meal starts at this place, never empty, the newest first.
   final List<RoutineSample> samples;
 
-  static const int slotMinutes = 30;
   static const int recentVisits = 10;
 
   /// Looked back on at any place, when the window allows it.
@@ -55,11 +60,11 @@ class PlaceRoutines {
     ];
     final routines = <MealRoutine>[];
     while (open.length >= minDays) {
-      final members = _biggestCluster(open);
-      if (_proven(_routineOf(members), days) case final routine?) {
+      final cluster = RoutineClusterSearch(open).biggest;
+      if (_proven(cluster.routineAt(_place), days) case final routine?) {
         routines.add(routine);
       }
-      open.removeWhere(members.contains);
+      open.removeWhere(cluster.members.contains);
     }
     return routines;
   }
@@ -80,21 +85,16 @@ class PlaceRoutines {
     return since.isBefore(finder.windowStart) ? finder.windowStart : since;
   }
 
-  List<RoutineSample> _biggestCluster(List<RoutineSample> open) => open
-      .map(
-        (anchor) => [
-          for (final sample in open)
-            if ((sample.minute - anchor.minute).abs() <= slotMinutes) sample,
-        ],
-      )
-      .reduce((best, next) => next.length > best.length ? next : best);
-
   /// [routine] with the days it rests on, or null when they do not carry it.
   MealRoutine? _proven(MealRoutine routine, List<DateTime> days) {
-    final asked = days.where((day) => _wouldOffer(routine, day)).toList();
-    final eaten = asked.where((day) => _ate(routine, day));
-    final eatenAlike = eaten.where(_isAlike).length;
-    final askedAlike = asked.where(_isAlike).length;
+    final asked = [
+      for (final day in days)
+        if (_offerOn(routine, day) case final moment? when _wouldOffer(moment))
+          (day: day, moment: moment),
+    ];
+    final eaten = asked.where((one) => _ate(one.moment));
+    final eatenAlike = eaten.where((one) => _isAlike(one.day)).length;
+    final askedAlike = asked.where((one) => _isAlike(one.day)).length;
     final holds =
         eaten.length >= minDays &&
         eatenAlike >= minDaysAlike &&
@@ -102,17 +102,15 @@ class PlaceRoutines {
     if (!holds) {
       return null;
     }
-    return MealRoutine(
-      minuteOfDay: routine.minuteOfDay,
-      carbs: routine.carbs,
-      place: routine.place,
-      eatenDays: eatenAlike,
-      askedDays: askedAlike,
-    );
+    return routine.copyWith(eatenDays: eatenAlike, askedDays: askedAlike);
   }
 
-  bool _wouldOffer(MealRoutine routine, DateTime day) {
-    final moment = routine.offerOn(day, finder.lead);
+  /// When the offer would have opened on [day], null when it had no morning
+  /// to follow.
+  DateTime? _offerOn(MealRoutine routine, DateTime day) =>
+      routine.on(finder.wakeUps.on(day))?.offerOn(day, finder.lead);
+
+  bool _wouldOffer(DateTime moment) {
     final since = finder.eating.since;
     final place = finder.places.placeAt(moment);
     return since != null &&
@@ -122,25 +120,9 @@ class PlaceRoutines {
         !finder.eating.ateBefore(moment);
   }
 
-  bool _ate(MealRoutine routine, DateTime day) => finder.eating.mealWithin(
-    routine.offerOn(day, finder.lead),
-    finder.lead + grace,
-  );
+  bool _ate(DateTime moment) =>
+      finder.eating.mealWithin(moment, finder.lead + grace);
 
   bool _isAlike(DateTime day) =>
       (day.weekday >= DateTime.saturday) == finder.weekend;
-
-  MealRoutine _routineOf(List<RoutineSample> members) => MealRoutine(
-    minuteOfDay: _median(members.map((sample) => sample.minute)).round(),
-    carbs: _median(members.map((sample) => sample.meal.carbs)),
-    place: _place,
-  );
-
-  double _median(Iterable<num> values) {
-    final sorted = values.toList()..sort();
-    final middle = sorted.length ~/ 2;
-    return sorted.length.isOdd
-        ? sorted[middle].toDouble()
-        : (sorted[middle - 1] + sorted[middle]) / 2;
-  }
 }

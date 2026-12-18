@@ -1786,7 +1786,7 @@
         "_": "Remind again after",
         "value": "# min"
       },
-      "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them.",
+      "info": "The app learns from time and place when you usually eat and offers a pre-bolus shortly before. If you wear a Fitbit, it also reads from your pulse when you get up and finds meals that follow it. Only what you confirm in the notification is delivered.\n\nSwitched off, the app looks for no patterns and collects nothing for them.",
       "routines": {
         "title": "Patterns found",
         "weekdays": "Weekdays",
@@ -1795,12 +1795,13 @@
         "away": "# km from home",
         "same_place": "At the same place",
         "detail": "# g carbs, offer ##",
+        "detail_wake": "# g carbs, ~## min after getting up",
         "days": "# of ##",
         "days_unit": "days",
         "since": "Based on data since #",
         "none_weekdays": "No weekday pattern yet",
         "none_weekend": "No weekend pattern yet",
-        "none_body": "You need to eat at the same place around the same time on at least three days, and log it.",
+        "none_body": "You need to eat at the same place around the same time, or about as long after getting up, on at least three days, and log it.",
         "off": "Pattern recognition is off",
         "off_body": "Switch it on above and the app looks for your mealtimes.",
         "no_location": "No location known",

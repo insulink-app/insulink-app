@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/pre_bolus/eating_log.dart';
 import 'package:insulink/src/place/geo_place.dart';
 import 'package:insulink/src/injection/pre_bolus/meal_routine.dart';
+import 'package:insulink/src/injection/pre_bolus/meal_routine_finder.dart';
 import 'package:insulink/src/place/place_history.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 

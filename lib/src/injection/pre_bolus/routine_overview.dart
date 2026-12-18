@@ -3,9 +3,12 @@ import 'eating_log.dart';
 import '../../place/geo_place.dart';
 import '../../place/named_place.dart';
 import 'meal_routine.dart';
+import 'meal_routine_finder.dart';
 import '../../place/place_history.dart';
 import '../../place/place_history_source.dart';
 import 'pre_bolus_settings.dart';
+import 'wake_up_source.dart';
+import 'wake_ups.dart';
 
 /// The routines as the settings page shows them, for both kinds of day.
 ///
@@ -60,12 +63,16 @@ class RoutineOverview {
     }
     final named = await const NamedPlaceStore().load();
     final meals = await const MealStore().loadMeals();
+    final window = Duration(
+      days: 7 * await PreBolusSettings.windowWeeks.load(),
+    );
     return RoutineOverview.from(
       places: (await const PlaceHistorySource().read(now)).namedBy(named),
       named: named,
       eating: (await const EatingLogStore().load()).extendedWith(meals),
+      wakeUps: await WakeUpSource().history(window: window, now: now),
       lead: Duration(minutes: await PreBolusSettings.leadMinutes.load()),
-      window: Duration(days: 7 * await PreBolusSettings.windowWeeks.load()),
+      window: window,
       now: now,
     );
   }
@@ -77,10 +84,12 @@ class RoutineOverview {
     required Duration window,
     required DateTime now,
     NamedPlaces named = const NamedPlaces([]),
+    WakeUps wakeUps = const WakeUps.none(),
   }) {
     List<MealRoutine> find({required bool weekend}) => MealRoutineFinder(
       places: places,
       eating: eating,
+      wakeUps: wakeUps,
       lead: lead,
       window: window,
       now: now,
