@@ -2036,7 +2036,8 @@
       "minutes": "# min"
     },
     "active_insulin_planned": "# U of it still planned, delayed bolus",
-    "pre_bolus": "Pre-bolus: # U taken off"
+    "pre_bolus": "Pre-bolus: # U taken off",
+    "eat_wait": "After this bolus, wait # min before eating"
   },
   "service": {
     "connecting": "Connecting…",

@@ -2036,7 +2036,8 @@
       "minutes": "# min"
     },
     "active_insulin_planned": "davon # E noch geplant, verzögerter Bolus",
-    "pre_bolus": "Vorbolus: # E abgezogen"
+    "pre_bolus": "Vorbolus: # E abgezogen",
+    "eat_wait": "Nach diesem Bolus noch # min mit dem Essen warten"
   },
   "service": {
     "connecting": "Verbinde…",
