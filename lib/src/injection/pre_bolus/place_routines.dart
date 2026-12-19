@@ -49,9 +49,10 @@ class PlaceRoutines {
   GeoPlace get _place => samples.first.place;
 
   List<MealRoutine> find() {
-    final since = _since();
+    final visited = finder.places.daysAt(_place);
+    final since = _since(visited);
     final days = [
-      for (final day in finder.places.daysAt(_place))
+      for (final day in visited)
         if (day.isBefore(finder.today) && !day.isBefore(since)) day,
     ];
     final open = [
@@ -69,11 +70,11 @@ class PlaceRoutines {
     return routines;
   }
 
-  /// The first day that counts at this place.
-  DateTime _since() {
+  /// The first day that counts at this place, off the days [visited] there.
+  DateTime _since(List<DateTime> visited) {
     final today = finder.today;
     final visits = [
-      for (final day in finder.places.daysAt(_place))
+      for (final day in visited)
         if (day.isBefore(today) && finder.isAlike(day)) day,
     ];
     if (visits.length < recentVisits) {

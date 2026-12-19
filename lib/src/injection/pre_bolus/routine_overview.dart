@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import '../../nutrition/meal/meal_store.dart';
 import 'eating_log.dart';
 import '../../place/geo_place.dart';
@@ -17,6 +19,10 @@ import 'wake_ups.dart';
 /// Read with the same finder the offer uses, off the stored histories plus what
 /// the logs hold by now. Nothing is written: the service isolate owns the
 /// histories (`RoutineSource`), and two writers would lose one another's days.
+///
+/// The search itself runs in an isolate of its own: over half a year it takes
+/// seconds, and the page reloads on every step of a setting
+/// (`docs/PERFORMANCE.md`).
 class RoutineOverview {
   const RoutineOverview({
     required this.routines,
@@ -65,15 +71,22 @@ class RoutineOverview {
     final window = Duration(
       days: 7 * await PreBolusSettings.windowWeeks.load(),
     );
-    return RoutineOverview.from(
-      places: (await const PlaceHistorySource().read(now)).namedBy(named),
-      named: named,
-      eating: (await const EatingLogStore().load()).extendedWith(meals),
-      wakeUps: await WakeUpSource().history(window: window, now: now),
-      lead: Duration(minutes: await PreBolusSettings.leadMinutes.load()),
-      window: window,
-      now: now,
-      switchedOff: await SwitchedOffRoutines.load(),
+    final places = (await const PlaceHistorySource().read(now)).namedBy(named);
+    final eating = (await const EatingLogStore().load()).extendedWith(meals);
+    final wakeUps = await WakeUpSource().history(window: window, now: now);
+    final lead = Duration(minutes: await PreBolusSettings.leadMinutes.load());
+    final switchedOff = await SwitchedOffRoutines.load();
+    return Isolate.run(
+      () => RoutineOverview.from(
+        places: places,
+        named: named,
+        eating: eating,
+        wakeUps: wakeUps,
+        lead: lead,
+        window: window,
+        now: now,
+        switchedOff: switchedOff,
+      ),
     );
   }
 
