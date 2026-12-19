@@ -2038,18 +2038,17 @@
       "summary": "# E sofort, # E über # min verteilt",
       "slow_meal": "Große oder fettige Mahlzeit: Das Insulin kann schneller wirken als das Essen. Verzögert abgeben kann ein Tief am Anfang vermeiden.",
       "slow_meal_automatic": "Große oder fettige Mahlzeit: Verzögert abgeben wurde automatisch eingeschaltet. Prüfe die Aufteilung oder schalte es aus.",
-      "slow_photo": "Die Fotoanalyse stuft diese Mahlzeit als langsam ein. Verzögert abgeben kann dazu passen.",
-      "slow_photo_automatic": "Die Fotoanalyse stuft diese Mahlzeit als langsam ein: Verzögert abgeben wurde mit ihrem Vorschlag eingeschaltet. Prüfe die Anteile oder schalte es aus.",
+      "slow_photo": "Die Fotoanalyse schlägt vor, das Insulin für diese Mahlzeit verzögert abzugeben.",
+      "slow_photo_automatic": "Nach dem Vorschlag der Fotoanalyse eingeschaltet. Prüfe die Anteile oder schalte es aus.",
       "needs_service": "Nur möglich, solange der Hintergrunddienst läuft: Er gibt die späteren Teile ab.",
       "percent": "# %",
       "minutes": "# min"
     },
     "absorption": {
-      "fast": "Geht schnell ins Blut",
-      "medium": "Geht mittelschnell ins Blut",
-      "slow": "Geht langsam ins Blut",
-      "whole": "Vorschlag: das ganze Insulin sofort",
-      "split": "Vorschlag: # % sofort, den Rest über # min"
+      "fast": "Schnell im Blut: das ganze Insulin sofort",
+      "medium": "Mittelschnell im Blut: das ganze Insulin sofort",
+      "slow": "Langsam im Blut: das ganze Insulin sofort",
+      "slow_split": "Langsam im Blut: # % sofort, Rest über # min"
     },
     "active_insulin_planned": "davon # E noch geplant, verzögerter Bolus",
     "pre_bolus": "Vorbolus: # E abgezogen",
