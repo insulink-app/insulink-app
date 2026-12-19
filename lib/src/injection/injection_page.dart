@@ -39,6 +39,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
 import 'package:insulink/src/injection/meal_memory/meal_memory_note.dart';
+import 'package:insulink/src/injection/sitting_low_charge.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/sport/sport_format.dart';
@@ -297,9 +298,12 @@ class _InjectionPageState extends State<InjectionPage> {
     }
     final bolus = context.read<ProfileBolusState>();
     final glucoseState = context.read<ProfileGlucoseState>();
-    final cobGrams = const CarbsOnBoard().grams(
-      context.read<MealState>().meals,
-    );
+    final meals = context.read<MealState>().meals;
+    final cobGrams = const CarbsOnBoard().grams(meals);
+    final lowCharged = SittingLowCharge(
+      bolus,
+      targetMgdl: glucoseState.targetMid,
+    ).units(meals, DateTime.now());
     final suggestion = _preBolus.suggestion(
       (iobUnits) => bolus.suggestedBolus(
         carbs: _carbs,
@@ -307,6 +311,7 @@ class _InjectionPageState extends State<InjectionPage> {
         targetMgdl: glucoseState.targetMid,
         iobUnits: iobUnits,
         cobGrams: cobGrams,
+        lowChargedUnits: lowCharged,
       ),
       _activeInsulin,
     );
