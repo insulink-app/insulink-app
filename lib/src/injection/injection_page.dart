@@ -6,7 +6,9 @@ import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/injection/carbs_on_board.dart';
 import 'package:insulink/src/injection/photo_carbs.dart';
 import 'package:insulink/src/injection/photo_carbs_notice.dart';
+import 'package:insulink/src/ai/ai_decision_report.dart';
 import 'package:insulink/src/injection/photo_absorption_note.dart';
+import 'package:insulink/src/injection/photo_decision.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
 import 'package:insulink/src/nutrition/meal/meal_entry_nutrients_sheet.dart';
@@ -409,6 +411,7 @@ class _InjectionPageState extends State<InjectionPage> {
     }
     final preBolus = _preBolus;
     final mark = _chosenPreBolusMark;
+    unawaited(_photoDecision(split)?.send());
     final meal = await _record(
       context.read<MealState>(),
       glucose,
@@ -428,6 +431,19 @@ class _InjectionPageState extends State<InjectionPage> {
       await afterDelivery?.call();
     }
   }
+
+  /// The note for the account's log of AI judgements on what this meal did
+  /// with its photo estimate, or null for a meal without one.
+  AiDecisionReport? _photoDecision(SplitBolusChoice split) =>
+      switch (_photoEstimate) {
+        final estimate? => PhotoDecision(
+          estimate: estimate,
+          carbs: _carbs,
+          split: split,
+          automatic: _splitAutomatic,
+        ).report,
+        null => null,
+      };
 
   /// What runs once the dose is known to be in: for a dose marked as a
   /// pre-bolus the record the next meal takes it off by, otherwise the eat

@@ -40,7 +40,11 @@ class AiSuggestion {
 
 /// The model's answer: a short summary and its advisory suggestions.
 class AiSuggestionReply {
-  const AiSuggestionReply({required this.summary, required this.suggestions});
+  const AiSuggestionReply({
+    required this.summary,
+    required this.suggestions,
+    this.decisionId,
+  });
 
   factory AiSuggestionReply.fromJson(Map<String, dynamic> json) =>
       AiSuggestionReply(
@@ -49,8 +53,13 @@ class AiSuggestionReply {
           for (final item in json['suggestions'] as List? ?? const [])
             if (item is Map<String, dynamic>) AiSuggestion.fromJson(item),
         ],
+        decisionId: json['decision_id'] as String?,
       );
 
   final String summary;
   final List<AiSuggestion> suggestions;
+
+  /// The row the server logged this review under, which adopted suggestions
+  /// are reported against; null from an api older than the log.
+  final String? decisionId;
 }

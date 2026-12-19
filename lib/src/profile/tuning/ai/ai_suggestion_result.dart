@@ -98,7 +98,11 @@ class AiSuggestionResult extends StatelessWidget {
       child: InkPanel.list(
         rows: [
           AiSettingHeader(setting: setting, suggestions: mine),
-          for (final checked in mine) AiSuggestionTile(checked: checked),
+          for (final checked in mine)
+            AiSuggestionTile(
+              checked: checked,
+              decisionId: outcome.reply?.decisionId,
+            ),
         ],
       ),
     );
