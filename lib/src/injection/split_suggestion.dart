@@ -11,7 +11,6 @@ class SplitSuggestion {
   const SplitSuggestion({
     required this.suggests,
     required this.switchesOn,
-    required this.carbsLimit,
     required this.fatLimit,
     required this.split,
   });
@@ -20,7 +19,6 @@ class SplitSuggestion {
 
   /// Whether a suggestion also switches the split on, as [split].
   final bool switchesOn;
-  final int carbsLimit;
   final int fatLimit;
   final SplitBolusChoice split;
 
@@ -34,16 +32,6 @@ class SplitSuggestion {
     'split_suggestion_automatic',
     'profile.split_suggestion.automatic',
     defaultValue: false,
-  );
-
-  static const carbs = NotificationThreshold(
-    storageKey: 'split_suggestion_carbs',
-    labelKey: 'profile.split_suggestion.carbs',
-    valueKey: 'profile.split_suggestion.carbs.value',
-    defaultValue: SlowMeal.largeCarbs,
-    min: 30,
-    max: 200,
-    step: 10,
   );
 
   static const fat = NotificationThreshold(
@@ -80,12 +68,11 @@ class SplitSuggestion {
   );
 
   static const switches = [enabled, automatic];
-  static const thresholds = [carbs, fat, nowPercent, overMinutes];
+  static const thresholds = [fat, nowPercent, overMinutes];
 
   static Future<SplitSuggestion> load() async => SplitSuggestion(
     suggests: await enabled.load(),
     switchesOn: await automatic.load(),
-    carbsLimit: await carbs.load(),
     fatLimit: await fat.load(),
     split: SplitBolusChoice(
       enabled: true,
@@ -94,26 +81,24 @@ class SplitSuggestion {
     ),
   );
 
-  bool suits({required double carbs, required double fat}) =>
-      suggests && (carbs >= carbsLimit || fat >= fatLimit);
+  /// Fat alone decides. The amount of carbohydrates used to as well, and
+  /// split a large fast meal whose carbs arrived long before the second half
+  /// of its insulin (`docs/SPLIT_BOLUS.md`).
+  bool suits({required double fat}) => suggests && fat >= fatLimit;
 
   /// The split to suggest for a meal, or null for none.
   ///
   /// A photographed meal the model judged ([advice]) goes by that judgement
   /// alone: fast or medium suggests nothing however many carbs it holds, slow
   /// suggests the model's own share and duration. Every other meal goes by
-  /// the amount limits ([suits]) with the user's settings.
-  SplitBolusChoice? choiceFor({
-    required double carbs,
-    required double fat,
-    PhotoAbsorption? advice,
-  }) {
+  /// its fat ([suits]) with the user's settings.
+  SplitBolusChoice? choiceFor({required double fat, PhotoAbsorption? advice}) {
     if (!suggests) {
       return null;
     }
     if (advice != null) {
       return advice.split;
     }
-    return suits(carbs: carbs, fat: fat) ? split : null;
+    return suits(fat: fat) ? split : null;
   }
 }
