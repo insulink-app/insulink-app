@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:insulink/src/pump/loop/loop_decision.dart';
 import 'package:insulink/src/pump/loop/loop_glucose.dart';
 import 'package:insulink/src/pump/loop/loop_limits.dart';
@@ -44,7 +46,8 @@ class LoopMicroBolusSafety {
     double? reservoirUnits,
     double carbCoveredUnits = 0,
   }) {
-    if (!_allowed(decision, glucose, lastMicroBolusAt, now)) {
+    if (!_allowed(decision, glucose, lastMicroBolusAt, now) ||
+        _pausedAfterLow(glucose, carbCoveredUnits)) {
       return decision;
     }
     final settings = limits.microBolus;
@@ -93,14 +96,26 @@ class LoopMicroBolusSafety {
     if (settings.onlyRising && glucose.trendPerMinute <= 0) {
       return false;
     }
-    if (glucose.wasAtOrBelow(
-      limits.suspendBelowMgdl,
-      within: settings.pauseAfterLow,
-    )) {
-      return false;
-    }
     return lastMicroBolusAt == null ||
         now.difference(lastMicroBolusAt) >= settings.minInterval - _slack;
+  }
+
+  /// Whether a low within the pause rules out a micro bolus: the rise after
+  /// it is sugar eaten on purpose, and corrected as a trend it would lead
+  /// straight into the next low.
+  ///
+  /// A low is any reading at or below the stop threshold. While a meal the
+  /// user dosed for is still coming in ([carbCoveredUnits] above zero), the
+  /// rise is that meal and not a treated low, so only a reading at or below
+  /// the user's low line still pauses. Otherwise an ordinary 86 before dinner,
+  /// under a stop threshold of 100, blocks every micro bolus for the dinner's
+  /// rise. A snack eaten without insulin covers nothing and lifts nothing.
+  bool _pausedAfterLow(LoopGlucose glucose, double carbCoveredUnits) {
+    final settings = limits.microBolus;
+    final line = carbCoveredUnits > 0
+        ? math.min(settings.lowMgdl, limits.suspendBelowMgdl)
+        : limits.suspendBelowMgdl;
+    return glucose.wasAtOrBelow(line, within: settings.pauseAfterLow);
   }
 
   /// Added before snapping down to the pulse grid. Ceilings are differences of

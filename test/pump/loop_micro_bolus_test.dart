@@ -24,6 +24,7 @@ void main() {
     Duration minInterval = const Duration(minutes: 5),
     double maxUnitsPerHour = 10,
     Duration pauseAfterLow = const Duration(minutes: 90),
+    int lowMgdl = 70,
   }) {
     return LoopMicroBolusLimits(
       enabled: enabled,
@@ -34,6 +35,7 @@ void main() {
       minInterval: minInterval,
       maxUnitsPerHour: maxUnitsPerHour,
       pauseAfterLow: pauseAfterLow,
+      lowMgdl: lowMgdl,
     );
   }
 
@@ -50,6 +52,7 @@ void main() {
     PodStatusResponse? status,
     LoopMicroBolusLimits? microBolus,
     LoopGlucose? reading,
+    double carbCoveredUnits = 0,
   }) {
     final base = limitsWith(maxIobUnits: maxIobUnits);
     final limits = LoopLimits(
@@ -88,6 +91,7 @@ void main() {
       lastMicroBolusAt: lastMicroBolusAt,
       now: now,
       reservoirUnits: reservoirUnits,
+      carbCoveredUnits: carbCoveredUnits,
     );
   }
 
@@ -196,6 +200,28 @@ void main() {
       final decision = decide(
         mgdl: 160,
         reading: afterLow(const Duration(minutes: 60), lowMgdl: 80),
+      );
+
+      expect(decision.microBolusUnits, 0);
+    });
+
+    /// An ordinary 80 before dinner under a stop threshold of 85: the rise
+    /// is the meal the user dosed for, not a treated low.
+    test('a dosed meal lifts the pause above the low line', () {
+      final decision = decide(
+        mgdl: 160,
+        reading: afterLow(const Duration(minutes: 60), lowMgdl: 80),
+        carbCoveredUnits: 2,
+      );
+
+      expect(decision.microBolusUnits, greaterThan(0));
+    });
+
+    test('at the low line the pause holds whatever was eaten', () {
+      final decision = decide(
+        mgdl: 160,
+        reading: afterLow(const Duration(minutes: 60), lowMgdl: 70),
+        carbCoveredUnits: 2,
       );
 
       expect(decision.microBolusUnits, 0);
