@@ -8,14 +8,20 @@ For drinks and meals that are absorbed slowly, the bolus calculator offers
 spread over 30 to 120 minutes. Only with a pod paired and only while the
 background service runs, because the service gives the later parts.
 
-For a large or fatty meal a note under the switch points the split out
-(`SplitSuggestion`, settings topic "Split-Vorschlag"). The limits start at 90 g
-carbs and 30 g fat, what the eat timer uses, but changing them leaves the eat
-timer alone. With the automatic switch, off by default, the calculator also sets
-the split, with the share and duration from the settings, and the note says so.
-It follows the meal, so it is off again when the carbs fall below the limit.
-Once the user touches the controls, their choice stands for that bolus. Fat is only known for a photographed meal or picked products; with
-typed carbs alone the carbs decide.
+For a fatty meal a note under the switch points the split out
+(`SplitSuggestion`, settings topic "Split-Vorschlag"). The limit starts at 30 g
+fat, what the eat timer uses, but changing it leaves the eat timer alone. With
+the automatic switch, off by default, the calculator also sets the split, with
+the share and duration from the settings, and the note says so. It follows the
+meal, so it is off again when the fat falls below the limit. Once the user
+touches the controls, their choice stands for that bolus. Fat is only known for
+a photographed meal or picked products; typed carbs alone suggest nothing.
+
+The amount of carbohydrates suggests nothing. It did at first (from 90 g), and
+that split 102 g of fried rice 50 % over an hour: the carbs were in the blood
+long before the second half of the insulin, and glucose peaked at 318. A large
+meal is not a slow one. The eat timer still treats 90 g as slow, which only
+drops its waiting time and delays no insulin.
 
 ## Why not the pod's own extended bolus
 
@@ -123,8 +129,7 @@ So the rest goes out as **ordinary boluses every 15 minutes**
   suggests the model's own share and duration. `PhotoAbsorptionNote` shows the
   speed, the suggestion and the model's reason under the foods.
 - **Every other meal** (typed carbs, products, an estimate without the
-  judgement) goes by the user's carbohydrate and fat limits and their own
-  share and duration, as before.
+  judgement) goes by the user's fat limit and their own share and duration.
 
 The amount alone once split 102 g of fried rice 50 % over an hour; glucose
 peaked at 318. The app checks the judgement again (`PhotoAbsorption.split`)

@@ -499,10 +499,9 @@ class _InjectionPageState extends State<InjectionPage> {
       usesPump && context.watch<BolusDispatcher>().isSending;
 
   /// The split suggested for the meal and dose on the page, or null for
-  /// none: the photo's own judgement when it has one, else the amount limits.
+  /// none: the photo's own judgement when it has one, else the fat limit.
   SplitBolusChoice? get _suggestedSplit => (_bolus ?? 0) > 0
       ? _splitSuggestion?.choiceFor(
-          carbs: _carbs,
           fat: _draftMeal.fat ?? 0,
           advice: _photoEstimate?.absorption,
         )
@@ -511,7 +510,7 @@ class _InjectionPageState extends State<InjectionPage> {
   bool get _splitSuits => _suggestedSplit != null;
 
   /// Whether the split is on because of the meal and not by the user. Follows
-  /// the meal, so it is off again when the carbs fall below the limit.
+  /// the meal, so it is off again when the fat falls below the limit.
   bool get _splitAutomatic =>
       _ownSplit == null && _splitSuits && _splitSuggestion!.switchesOn;
 

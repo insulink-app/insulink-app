@@ -1594,7 +1594,7 @@
       "night": "night night mode sleep pulse band vibration partner",
       "suggestions": "suggestion tuning analysis weekly check basal factor ratio recommend",
       "pre_bolus": "pre-bolus prebolus pattern recognition meal routine habit place location lead remind snooze",
-      "split_suggestion": "split suggestion delayed bolus extended fat large meal automatic",
+      "split_suggestion": "split suggestion delayed bolus extended fat fatty meal automatic",
       "eat_timer": "eat timer wait before eating meal bolus lead",
       "places": "places place location radius home uni work name map"
     },
@@ -1903,12 +1903,8 @@
     },
     "split_suggestion": {
       "_": "Split suggestion",
-      "description": "Suggest delayed delivery for large or fatty meals",
+      "description": "Suggest delayed delivery for fatty meals",
       "automatic": "Switch the split on automatically",
-      "carbs": {
-        "_": "From this many carbs",
-        "value": "# g"
-      },
       "fat": {
         "_": "From this much fat",
         "value": "# g"
@@ -1921,7 +1917,7 @@
         "_": "Spread the rest over",
         "value": "# min"
       },
-      "info": "With large or fatty meals the insulin may act faster than the food. The bolus calculator then points out that you can deliver a part of it delayed.\n\nWith \"Switch the split on automatically\" it sets the shares itself. You see them before you deliver, and can change them or switch them off. Less insulin acts at first, so your glucose may rise higher to begin with.\n\nFat is only known for photos and picked products. Delayed delivery needs a connected pod."
+      "info": "With fatty meals the insulin may act faster than the food. The bolus calculator then points out that you can deliver a part of it delayed. For a photo, the photo analysis judges how fast the meal reaches the blood.\n\nThe amount of carbs suggests nothing: a large, fast meal needs its insulin at once.\n\nWith \"Switch the split on automatically\" it sets the shares itself. You see them before you deliver, and can change them or switch them off. Less insulin acts at first, so your glucose may rise higher to begin with.\n\nFat is only known for photos and picked products. Delayed delivery needs a connected pod."
     },
     "eat_timer": {
       "_": "Wait before eating",
@@ -2049,8 +2045,8 @@
       "now": "Now",
       "over": "Spread the rest over",
       "summary": "# U now, # U spread over # min",
-      "slow_meal": "Large or fatty meal: the insulin may act faster than the food. Delivering it delayed can avoid an early low.",
-      "slow_meal_automatic": "Large or fatty meal: Deliver delayed was switched on automatically. Check the shares or switch it off.",
+      "slow_meal": "Fatty meal: the insulin may act faster than the food. Delivering it delayed can avoid an early low.",
+      "slow_meal_automatic": "Fatty meal: Deliver delayed was switched on automatically. Check the shares or switch it off.",
       "slow_photo": "The photo analysis suggests delivering this meal's insulin delayed.",
       "slow_photo_automatic": "Switched on as the photo analysis suggests. Check the shares or switch it off.",
       "needs_service": "Only while the background service runs: it delivers the later parts.",
