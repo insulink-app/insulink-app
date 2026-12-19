@@ -122,6 +122,15 @@ class SplitBolusPlan {
         sendingSince: sendingSince,
       );
 
+  /// Everything still to come as one part due at [now], for a rise the
+  /// spread is too slow for (`SplitBolusRise`).
+  SplitBolusPlan atOnce(DateTime now) => _copy([
+    SplitBolusPart(
+      at: now,
+      pulses: parts.fold(0, (sum, part) => sum + part.pulses),
+    ),
+  ]);
+
   DateTime get endsAt => parts.last.at;
 
   /// The plan once its first part is given, or null when that was the last.

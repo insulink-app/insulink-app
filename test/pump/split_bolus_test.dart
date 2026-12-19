@@ -7,6 +7,7 @@ import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/pump/loop/loop_glucose.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 import 'package:insulink/src/pump/split_bolus.dart';
+import 'package:insulink/src/pump/split_bolus_rise.dart';
 import 'package:insulink/src/pump/split_bolus_stop.dart';
 
 import 'fake_secure_storage.dart';
@@ -142,6 +143,42 @@ void main() {
     expect(stop.lowAhead(glucoseEnding(68, 0)), isTrue);
     expect(stop.lowAhead(glucoseEnding(100, -8)), isTrue);
     expect(stop.lowAhead(glucoseEnding(100, 2)), isFalse);
+  });
+
+  test('a rise heading for the high line brings the rest forward', () {
+    const rise = SplitBolusRise(highMgdl: 180);
+
+    expect(rise.highAhead(glucoseEnding(120, 10)), isTrue);
+    expect(rise.highAhead(glucoseEnding(120, 5)), isFalse);
+    expect(rise.highAhead(glucoseEnding(200, 1)), isTrue);
+    expect(rise.highAhead(glucoseEnding(200, 0)), isFalse);
+    expect(rise.highAhead(glucoseEnding(220, -2)), isFalse);
+  });
+
+  test('without usable sensor data nothing is brought forward', () {
+    final none = LoopGlucose.from(
+      SplayTreeMap<int, int>(),
+      now: DateTime(2026, 11, 9),
+    );
+
+    expect(const SplitBolusRise(highMgdl: 180).highAhead(none), isFalse);
+  });
+
+  test('brought forward, every pulse still to come is one part due now', () {
+    final plan = SplitBolusPlan.spread(
+      33,
+      over: const Duration(minutes: 60),
+      from: confirmedAt,
+      mealKey: 7,
+    ).afterFirst!;
+    final now = confirmedAt.add(const Duration(minutes: 20));
+
+    final rushed = plan.atOnce(now);
+
+    expect(rushed.parts.single.pulses, 25);
+    expect(rushed.parts.single.at, now);
+    expect(rushed.mealKey, 7);
+    expect(rushed.remainingUnitsAt(now), plan.remainingUnitsAt(now));
   });
 
   test('without usable sensor data the low guard lets the part go', () {

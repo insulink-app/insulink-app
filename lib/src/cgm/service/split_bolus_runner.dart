@@ -6,6 +6,7 @@ import '../../profile/glucose/profile_glucose_state.dart';
 import '../../pump/loop/loop_glucose.dart';
 import '../../pump/pod_store.dart';
 import '../../pump/split_bolus.dart';
+import '../../pump/split_bolus_rise.dart';
 import '../../pump/split_bolus_stop.dart';
 import 'advisory_action_runner.dart';
 import 'alarms.dart';
@@ -14,6 +15,9 @@ import 'split_bolus_part_log.dart';
 /// Gives the parts of a split bolus as they fall due. Runs in the service
 /// isolate inside the pod chain (`CgmTaskHandler._tickPodChain`), so a part
 /// never opens a pod session beside the poll or an automation cycle.
+///
+/// While glucose heads for the high line the rest is not held back any longer
+/// and goes out as one part ([SplitBolusRise]).
 ///
 /// A part the pod is busy for (a micro bolus, the user's own bolus) waits for
 /// the next tick. Any other failure, and a part that missed its time by more
@@ -59,9 +63,28 @@ class SplitBolusRunner {
       return _dropStranded(store, plan);
     }
     if (plan.parts.first.at.isAfter(DateTime.now())) {
-      return false;
+      return _rush(store, plan);
     }
     return _due(store, plan);
+  }
+
+  /// A plan whose next part is not due yet. While glucose heads for the high
+  /// line ([SplitBolusRise]) the whole rest becomes one part due now and says
+  /// so; it then passes the same checks as any due part, the low guard
+  /// included. Otherwise nothing changes.
+  Future<bool> _rush(PodStore store, SplitBolusPlan plan) async {
+    final high = (await ProfileGlucoseState.load()).high;
+    if (!SplitBolusRise(highMgdl: high).highAhead(await readGlucose())) {
+      return false;
+    }
+    final rushed = plan.atOnce(DateTime.now());
+    await store.saveSplitBolus(rushed);
+    await _alarms.notifyAdvisoryOutcome(
+      'alarm.split_bolus.rise',
+      const [],
+      titleKey: 'alarm.split_bolus.title',
+    );
+    return _due(store, rushed);
   }
 
   /// Gives the due first part, unless something stops the plan.

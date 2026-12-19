@@ -36,6 +36,7 @@ So the rest goes out as **ordinary boluses every 15 minutes**
 |---|---|
 | Plan + parts | `lib/src/pump/split_bolus.dart` |
 | Stop reasons + low guard | `lib/src/pump/split_bolus_stop.dart` |
+| Rest at once on a rise | `lib/src/pump/split_bolus_rise.dart` |
 | Stored in the pod store (`pod.split_bolus`, cleared on `forgetPod`) | `lib/src/pump/pod_split_bolus.dart` |
 | Controls + how a dose divides | `lib/src/injection/injection_split_bolus.dart`, `split_bolus_choice.dart` |
 | Gives the parts, logs each | `lib/src/cgm/service/split_bolus_runner.dart`, `split_bolus_part_log.dart` |
@@ -75,6 +76,15 @@ So the rest goes out as **ordinary boluses every 15 minutes**
   with a notification. The loop lowers basal on a low, but these are boluses.
   Without usable sensor data the part still goes, as a pump's extended bolus
   would.
+- **Rise guard.** A split assumes the meal arrives slowly. While glucose is
+  rising and its trend reaches the user's high line within 30 min
+  (`SplitBolusRise`, the low guard's lookahead), the runner turns everything
+  still planned into one part due now (`SplitBolusPlan.atOnce`) and says so in
+  a notification. The dose is the one the user confirmed, only earlier, and
+  the part still passes the low guard and the delivery ceilings. Without it a
+  102 g meal split over an hour ran from 86 to 224 in 45 minutes while half
+  its insulin kept to the 15 minute schedule, and peaked at 318. No usable
+  sensor data brings nothing forward.
 - **The plan check per tick is one key read** (`containsKey`); opening the pod
   store decrypts the whole keystore.
 
