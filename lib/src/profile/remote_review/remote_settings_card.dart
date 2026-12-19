@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/main.dart';
 import 'package:insulink/src/base/restore_offer_card.dart';
-import 'package:insulink/src/injection/biometric_auth.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/profile_settings.dart';
+import 'package:insulink/src/profile/remote_review/remote_settings_approval.dart';
 import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -61,12 +61,12 @@ class _RemoteSettingsCardState extends State<RemoteSettingsCard> {
 
   Future<void> _apply() async {
     setState(() => _busy = true);
-    if (!await _confirmed()) {
-      setState(() => _busy = false);
+    final applied = await const RemoteSettingsApproval().apply(context);
+    if (!mounted) {
       return;
     }
-    await _review.apply();
-    if (!mounted) {
+    if (!applied) {
+      setState(() => _busy = false);
       return;
     }
     _clear();
@@ -82,17 +82,6 @@ class _RemoteSettingsCardState extends State<RemoteSettingsCard> {
       _busy = false;
       _groups = const [];
     });
-  }
-
-  Future<bool> _confirmed() async {
-    final auth = BiometricAuth();
-    if (!await auth.canAuthenticate() || !mounted) {
-      return true;
-    }
-    return auth.confirm(
-      Locales.string(context, 'settings_review.reason'),
-      allowDeviceCredential: true,
-    );
   }
 
   Future<void> _discard() async {

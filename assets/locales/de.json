@@ -238,6 +238,17 @@
       "falling": "Fällt",
       "falling_fast": "Fällt schnell",
       "per_min": "# pro Min."
+    },
+    "restore_all": {
+      "title": "Aus deinem Konto",
+      "use": "Alles übernehmen",
+      "single": "Einzeln",
+      "item": {
+        "settings": "Einstellungen",
+        "sensor": "Sensor",
+        "pod": "Pod",
+        "health": "Fitbit"
+      }
     }
   },
   "analysis": {
@@ -2353,5 +2364,11 @@
     "working": "Schaut sich deine Werte an",
     "slow": "Braucht etwas länger. Bis zu zwei Minuten sind normal.",
     "cancel": "Abbrechen"
+  },
+  "health_restore": {
+    "title": "Fitbit aus deinem Konto",
+    "detail": "Der Zugriff auf Health Connect wird neu erteilt.",
+    "use": "Verbinden",
+    "dismiss": "Nicht jetzt"
   }
 }

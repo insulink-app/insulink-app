@@ -10,6 +10,7 @@ import 'band_device_info.dart';
 import 'google_health_archive_merge.dart';
 import 'google_health_handoff.dart';
 import 'fitbit_heart_rate_monitor.dart';
+import 'health_restore_wish.dart';
 import 'google_health_importer.dart';
 import 'google_health_models.dart';
 import 'google_health_sync.dart';
@@ -337,6 +338,7 @@ class GoogleHealthState extends ChangeNotifier
     _connected = false;
     _connectFailure = null;
     await _storage.write(key: _kConnected, value: 'false');
+    await const HealthRestoreWish().dismiss();
     notifyListeners();
   }
 

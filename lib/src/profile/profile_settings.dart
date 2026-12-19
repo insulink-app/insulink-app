@@ -30,6 +30,7 @@ import 'package:insulink/src/overview/overview_layout.dart';
 import 'package:insulink/src/request/request.dart';
 import 'package:insulink/src/request/response_json.dart';
 import 'package:insulink/src/google_health/sleep_targets_state.dart';
+import 'package:insulink/src/google_health/health_restore_wish.dart';
 import 'package:insulink/src/google_health/heart_rate_zones.dart';
 import 'package:insulink/src/profile/notifications/profile_alarm_tone_state.dart';
 import 'package:insulink/src/profile/security/profile_security_state.dart';
@@ -142,6 +143,10 @@ class ProfileSettings {
       "battery_saver_window_min": "${battery.window.windowMin}",
       "battery_saver_until": "${battery.window.until}",
       "developer": "${await ProfileDeveloperState.load()}",
+      // Only the wish to have Google Health connected: the permission itself
+      // belongs to one install (HealthRestoreWish).
+      HealthRestoreWish.storageKey:
+          "${await const HealthRestoreWish().collected()}",
       // Glucose-prediction overlay (on/off + band + horizon).
       "prediction_enabled": "${prediction.enabled}",
       "prediction_band": "${prediction.band}",

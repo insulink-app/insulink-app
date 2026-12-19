@@ -4,9 +4,9 @@ import 'package:insulink/src/base/restore_offer_card.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/remote_review/remote_settings_review.dart';
-import 'package:insulink/src/pump/loop/loop_switch.dart';
 import 'package:insulink/src/pump/pod_backup_restore.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
+import 'package:insulink/src/pump/pod_restore_adoption.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
 import 'package:insulink/src/theme/status_colors.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -76,9 +76,7 @@ class _PodRestoreCardState extends State<PodRestoreCard> {
       });
       return;
     }
-    await PodBackupRestore(controller.store).restoreFromBackend(offer);
-    await controller.adoptRestoredPod();
-    await LoopSwitch(controller).resumeAfterRestore();
+    await PodRestoreAdoption(controller).run(offer);
     if (mounted) {
       setState(() {
         _adopting = false;
