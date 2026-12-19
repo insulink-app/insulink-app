@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import '../../nutrition/meal/meal.dart';
 import '../../place/named_place.dart';
 import '../../place/place_history_source.dart';
@@ -13,7 +15,8 @@ import 'wake_up_source.dart';
 /// Keeps the two histories the routines are read off, and the routines.
 ///
 /// Reading the location log and weeks of history is too much for every tick, so
-/// both are brought up to date once an hour. Today never counts towards a
+/// both are brought up to date once an hour, and the search runs in an isolate
+/// of its own (`docs/PERFORMANCE.md`). Today never counts towards a
 /// routine, so nothing is missed in between. Today's wake-up is read on every
 /// call while a routine follows it.
 class RoutineSource {
@@ -59,14 +62,19 @@ class RoutineSource {
     if (_isCurrent(lead, window, named, now)) {
       return _routines;
     }
-    _routines = MealRoutineFinder(
-      places: await _readPlaces(now),
-      eating: await _readEating(meals, now),
-      wakeUps: await _wakeUps.history(window: window, now: now),
-      lead: lead,
-      window: window,
-      now: now,
-    ).find();
+    final places = await _readPlaces(now);
+    final eating = await _readEating(meals, now);
+    final wakeUps = await _wakeUps.history(window: window, now: now);
+    _routines = await Isolate.run(
+      () => MealRoutineFinder(
+        places: places,
+        eating: eating,
+        wakeUps: wakeUps,
+        lead: lead,
+        window: window,
+        now: now,
+      ).find(),
+    );
     _found = (at: now, lead: lead, window: window, named: named);
     return _routines;
   }

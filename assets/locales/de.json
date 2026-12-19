@@ -238,6 +238,17 @@
       "falling": "Fällt",
       "falling_fast": "Fällt schnell",
       "per_min": "# pro Min."
+    },
+    "restore_all": {
+      "title": "Aus deinem Konto",
+      "use": "Alles übernehmen",
+      "single": "Einzeln",
+      "item": {
+        "settings": "Einstellungen",
+        "sensor": "Sensor",
+        "pod": "Pod",
+        "health": "Fitbit"
+      }
     }
   },
   "analysis": {
@@ -1583,7 +1594,7 @@
       "night": "nacht nachtmodus schlaf puls armband vibration partner",
       "suggestions": "vorschlag analyse wöchentlich prüfen basal faktor empfehlung",
       "pre_bolus": "vorbolus muster mustererkennung essen mahlzeit gewohnheit ort standort vorlauf erinnern verschieben spritz ess abstand",
-      "split_suggestion": "split vorschlag verzögert abgeben bolus aufteilen fett große mahlzeit automatisch",
+      "split_suggestion": "split vorschlag verzögert abgeben bolus aufteilen fett fettige mahlzeit automatisch",
       "eat_timer": "essabstand spritz ess abstand warten timer essen bolus vorlauf",
       "places": "orte ort standort umkreis radius zuhause uni arbeit name benennen karte"
     },
@@ -1892,12 +1903,8 @@
     },
     "split_suggestion": {
       "_": "Split-Vorschlag",
-      "description": "Bei großen oder fettigen Mahlzeiten verzögertes Abgeben vorschlagen",
+      "description": "Bei fettigen Mahlzeiten verzögertes Abgeben vorschlagen",
       "automatic": "Split automatisch einschalten",
-      "carbs": {
-        "_": "Ab so vielen Kohlenhydraten",
-        "value": "# g"
-      },
       "fat": {
         "_": "Ab so viel Fett",
         "value": "# g"
@@ -1910,7 +1917,7 @@
         "_": "Rest verteilt über",
         "value": "# min"
       },
-      "info": "Bei großen oder fettigen Mahlzeiten kann das Insulin schneller wirken als das Essen. Der Bolusrechner weist dich dann darauf hin, dass du einen Teil verzögert abgeben kannst.\n\nMit „Split automatisch einschalten“ stellt er die Aufteilung selbst ein. Du siehst sie vor dem Abgeben und kannst sie ändern oder ausschalten. Es wirkt dann anfangs weniger Insulin, dein Wert kann also zuerst höher steigen.\n\nDas Fett ist nur bei Fotos und ausgewählten Produkten bekannt. Verzögertes Abgeben braucht einen verbundenen Pod."
+      "info": "Bei fettigen Mahlzeiten kann das Insulin schneller wirken als das Essen. Der Bolusrechner weist dich dann darauf hin, dass du einen Teil verzögert abgeben kannst. Bei einem Foto entscheidet die Einschätzung der Fotoanalyse, wie schnell die Mahlzeit ins Blut geht.\n\nDie Menge an Kohlenhydraten löst keinen Vorschlag aus: Eine große, schnelle Mahlzeit braucht ihr Insulin sofort.\n\nMit „Split automatisch einschalten“ stellt er die Aufteilung selbst ein. Du siehst sie vor dem Abgeben und kannst sie ändern oder ausschalten. Es wirkt dann anfangs weniger Insulin, dein Wert kann also zuerst höher steigen.\n\nDas Fett ist nur bei Fotos und ausgewählten Produkten bekannt. Verzögertes Abgeben braucht einen verbundenen Pod."
     },
     "eat_timer": {
       "_": "Essabstand",
@@ -2038,8 +2045,8 @@
       "now": "Sofort",
       "over": "Rest verteilt über",
       "summary": "# E sofort, # E über # min verteilt",
-      "slow_meal": "Große oder fettige Mahlzeit: Das Insulin kann schneller wirken als das Essen. Verzögert abgeben kann ein Tief am Anfang vermeiden.",
-      "slow_meal_automatic": "Große oder fettige Mahlzeit: Verzögert abgeben wurde automatisch eingeschaltet. Prüfe die Aufteilung oder schalte es aus.",
+      "slow_meal": "Fettige Mahlzeit: Das Insulin kann schneller wirken als das Essen. Verzögert abgeben kann ein Tief am Anfang vermeiden.",
+      "slow_meal_automatic": "Fettige Mahlzeit: Verzögert abgeben wurde automatisch eingeschaltet. Prüfe die Aufteilung oder schalte es aus.",
       "slow_photo": "Die Fotoanalyse schlägt vor, das Insulin für diese Mahlzeit verzögert abzugeben.",
       "slow_photo_automatic": "Nach dem Vorschlag der Fotoanalyse eingeschaltet. Prüfe die Anteile oder schalte es aus.",
       "needs_service": "Nur möglich, solange der Hintergrunddienst läuft: Er gibt die späteren Teile ab.",
@@ -2353,5 +2360,11 @@
     "working": "Schaut sich deine Werte an",
     "slow": "Braucht etwas länger. Bis zu zwei Minuten sind normal.",
     "cancel": "Abbrechen"
+  },
+  "health_restore": {
+    "title": "Fitbit aus deinem Konto",
+    "detail": "Der Zugriff auf Health Connect wird neu erteilt.",
+    "use": "Verbinden",
+    "dismiss": "Nicht jetzt"
   }
 }

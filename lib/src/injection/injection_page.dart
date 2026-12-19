@@ -41,6 +41,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
 import 'package:insulink/src/injection/meal_memory/meal_memory_note.dart';
+import 'package:insulink/src/injection/sitting_low_charge.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/injection/split_suggestion.dart';
 import 'package:insulink/src/sport/sport_format.dart';
@@ -299,9 +300,12 @@ class _InjectionPageState extends State<InjectionPage> {
     }
     final bolus = context.read<ProfileBolusState>();
     final glucoseState = context.read<ProfileGlucoseState>();
-    final cobGrams = const CarbsOnBoard().grams(
-      context.read<MealState>().meals,
-    );
+    final meals = context.read<MealState>().meals;
+    final cobGrams = const CarbsOnBoard().grams(meals);
+    final lowCharged = SittingLowCharge(
+      bolus,
+      targetMgdl: glucoseState.targetMid,
+    ).units(meals, DateTime.now());
     final suggestion = _preBolus.suggestion(
       (iobUnits) => bolus.suggestedBolus(
         carbs: _carbs,
@@ -309,6 +313,7 @@ class _InjectionPageState extends State<InjectionPage> {
         targetMgdl: glucoseState.targetMid,
         iobUnits: iobUnits,
         cobGrams: cobGrams,
+        lowChargedUnits: lowCharged,
       ),
       _activeInsulin,
     );
@@ -515,10 +520,9 @@ class _InjectionPageState extends State<InjectionPage> {
       usesPump && context.watch<BolusDispatcher>().isSending;
 
   /// The split suggested for the meal and dose on the page, or null for
-  /// none: the photo's own judgement when it has one, else the amount limits.
+  /// none: the photo's own judgement when it has one, else the fat limit.
   SplitBolusChoice? get _suggestedSplit => (_bolus ?? 0) > 0
       ? _splitSuggestion?.choiceFor(
-          carbs: _carbs,
           fat: _draftMeal.fat ?? 0,
           advice: _photoEstimate?.absorption,
         )
@@ -527,7 +531,7 @@ class _InjectionPageState extends State<InjectionPage> {
   bool get _splitSuits => _suggestedSplit != null;
 
   /// Whether the split is on because of the meal and not by the user. Follows
-  /// the meal, so it is off again when the carbs fall below the limit.
+  /// the meal, so it is off again when the fat falls below the limit.
   bool get _splitAutomatic =>
       _ownSplit == null && _splitSuits && _splitSuggestion!.switchesOn;
 

@@ -16,15 +16,26 @@ void main() {
   const suggestion = SplitSuggestion(
     suggests: true,
     switchesOn: true,
-    carbsLimit: 90,
     fatLimit: 30,
     split: SplitBolusChoice(enabled: true),
   );
 
-  test('a meal suits a split from the carbs or the fat limit', () {
-    expect(suggestion.suits(carbs: 89, fat: 29), isFalse);
-    expect(suggestion.suits(carbs: 90, fat: 0), isTrue);
-    expect(suggestion.suits(carbs: 20, fat: 30), isTrue);
+  test('a meal suits a split from the fat limit, never by its carbs', () {
+    expect(suggestion.suits(fat: 29), isFalse);
+    expect(suggestion.suits(fat: 30), isTrue);
+    expect(suggestion.choiceFor(fat: 0), isNull);
+    expect(
+      SplitSuggestion.thresholds,
+      isNot(
+        contains(
+          isA<NotificationThreshold>().having(
+            (one) => one.storageKey,
+            'key',
+            contains('carbs'),
+          ),
+        ),
+      ),
+    );
   });
 
   test('it suggests but never switches on until chosen', () async {
@@ -33,7 +44,7 @@ void main() {
     expect((fresh.suggests, fresh.switchesOn), (true, false));
     backing[SplitSuggestion.enabled.storageKey] = 'false';
     final off = await SplitSuggestion.load();
-    expect(off.suits(carbs: 200, fat: 100), isFalse);
+    expect(off.suits(fat: 100), isFalse);
   });
 
   test('every share and duration it can be set to has its own button', () {

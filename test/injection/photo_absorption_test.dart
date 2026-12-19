@@ -19,7 +19,6 @@ void main() {
   const suggestion = SplitSuggestion(
     suggests: true,
     switchesOn: true,
-    carbsLimit: 90,
     fatLimit: 30,
     split: SplitBolusChoice(enabled: true),
   );
@@ -69,41 +68,30 @@ void main() {
   });
 
   test('a large plate judged fast is not split by its amount', () {
-    expect(suggestion.choiceFor(carbs: 102, fat: 40), isNotNull);
-    expect(
-      suggestion.choiceFor(carbs: 102, fat: 40, advice: read('fast', 100, 0)),
-      isNull,
-    );
+    expect(suggestion.choiceFor(fat: 40), isNotNull);
+    expect(suggestion.choiceFor(fat: 40, advice: read('fast', 100, 0)), isNull);
   });
 
   test('a small plate judged slow takes the split the model named', () {
-    final split = suggestion.choiceFor(
-      carbs: 40,
-      fat: 10,
-      advice: read('slow', 50, 120),
-    )!;
+    final split = suggestion.choiceFor(fat: 10, advice: read('slow', 50, 120))!;
 
     expect((split.nowPercent, split.overMinutes), (50, 120));
   });
 
   test('without a judgement the amount limits decide as before', () {
-    expect(suggestion.choiceFor(carbs: 89, fat: 29), isNull);
-    expect(suggestion.choiceFor(carbs: 20, fat: 30), suggestion.split);
+    expect(suggestion.choiceFor(fat: 29), isNull);
+    expect(suggestion.choiceFor(fat: 30), suggestion.split);
   });
 
   test('suggestions switched off suggest nothing, judged or not', () {
     const off = SplitSuggestion(
       suggests: false,
       switchesOn: true,
-      carbsLimit: 90,
       fatLimit: 30,
       split: SplitBolusChoice(enabled: true),
     );
 
-    expect(off.choiceFor(carbs: 200, fat: 100), isNull);
-    expect(
-      off.choiceFor(carbs: 40, fat: 10, advice: read('slow', 50, 120)),
-      isNull,
-    );
+    expect(off.choiceFor(fat: 100), isNull);
+    expect(off.choiceFor(fat: 10, advice: read('slow', 50, 120)), isNull);
   });
 }
