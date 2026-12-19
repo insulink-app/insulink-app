@@ -2204,6 +2204,7 @@
     },
     "split_bolus": {
       "title": "Verzögerter Bolus",
+      "rise": "Die Glukose steigt schnell. Der Rest des verzögerten Bolus wird jetzt abgegeben.",
       "lapsed": "Verzögerter Bolus abgebrochen: Ein Teil konnte nicht rechtzeitig abgegeben werden.",
       "failed": "Verzögerter Bolus abgebrochen: Ein Teil wurde nicht abgegeben. Bitte in der App prüfen.",
       "low": "Verzögerter Bolus abgebrochen: Die Glukose ist niedrig oder fällt in den Unterzucker. Der Rest wurde nicht abgegeben.",

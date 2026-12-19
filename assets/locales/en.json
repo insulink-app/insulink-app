@@ -2204,6 +2204,7 @@
     },
     "split_bolus": {
       "title": "Delayed bolus",
+      "rise": "Glucose is rising fast. The rest of the delayed bolus is being delivered now.",
       "lapsed": "Delayed bolus stopped: a part could not be delivered in time.",
       "failed": "Delayed bolus stopped: a part was not delivered. Please check in the app.",
       "low": "Delayed bolus stopped: glucose is low or falling into a low. The rest was not delivered.",
