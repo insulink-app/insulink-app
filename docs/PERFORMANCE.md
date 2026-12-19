@@ -231,3 +231,19 @@ switching tabs destroys and rebuilds the whole page (hence the module-level
 mounted — `SportBodyContent.dispose` stopping the live Fitbit poll would then
 never fire, and the overview's ripple would keep ticking off-screen. Worth doing
 only alongside explicit visibility handling in those bodies.
+
+## The routine search runs in an isolate of its own
+
+`MealRoutineFinder` goes through half a year of stays for every place the user
+ate at (`PlaceHistory.daysAt`), and the pre-bolus settings page runs it twice
+per reload, away days and days at home, on every step of a setting. On a
+synthetic half year that was about 1.4 s per reload on the UI isolate, so
+stepping the period from 12 to 26 weeks froze the page fourteen times in a row.
+
+`RoutineOverview.load` and `RoutineSource` now hand the search to `Isolate.run`.
+Everything it takes and returns is plain data; a field that holds a listener or
+a plugin handle would make the hand-over throw, and
+`test/injection/pre_bolus/routine_isolate_test.dart` fails then. `PlaceRoutines`
+asks `daysAt` once per place instead of twice.
+
+Not measured on a device: the numbers are from a test run on the desktop.
