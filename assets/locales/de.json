@@ -816,6 +816,8 @@
       },
       "auth_reason": "Automatische Insulinabgabe aktivieren",
       "journal": "Entscheidungen der Automatik",
+      "journal_copy": "Als JSON kopieren",
+      "journal_copied": "Kopiert",
       "not_sent": "nicht gesendet",
       "at_glucose": "bei # mg/dL, # mg/dL pro Minute",
       "on_board": "# E aktiv",

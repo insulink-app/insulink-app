@@ -4,6 +4,7 @@ import 'package:insulink/src/base/day_section_header.dart';
 import 'package:insulink/src/base/empty_state.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/pump/loop/loop_cycle_card.dart';
+import 'package:insulink/src/pump/loop/loop_journal_copy_button.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -41,6 +42,7 @@ class PodLoopJournalPage extends StatelessWidget {
       appBar: AppBar(
         surfaceTintColor: Colors.transparent,
         title: LocaleText('pump.loop.journal'),
+        actions: [LoopJournalCopyButton(cycles: cycles)],
       ),
       body: cycles.isEmpty ? _empty() : _list(cycles),
     );
