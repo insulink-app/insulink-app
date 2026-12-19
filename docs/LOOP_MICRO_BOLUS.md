@@ -52,9 +52,12 @@ No micro bolus at all when it is switched off, when the rate came out at zero
 (every suspension), below the user's glucose threshold, on a level or falling
 trend while "only while rising" is set, inside the user's minimum interval, or
 **within the pause after a low**: any reading at or below the stop threshold
-in the last 90 minutes (setting). An ordinary value before a meal at a high
-stop threshold then blocks micro boluses for the rise after it; that is the
-accepted price. A fixed 70 mg/dL was tried and let micro boluses resume after
+in the last 90 minutes (setting). While a meal the user dosed for is still
+coming in (carb cover above zero), only a reading at or below the user's low
+line pauses: the rise is that meal. Without this an ordinary 86 before dinner,
+at a stop threshold of 100, blocked every micro bolus while the dinner took
+glucose to 290. A snack eaten without insulin covers nothing, so the rise after
+a treated low stays paused. A fixed 70 mg/dL was tried and let micro boluses resume after
 readings the user's own threshold calls low. The rise after treating a low is sugar eaten on
 purpose; read as a trend it would be corrected straight back into the next low.
 Readings under 30 that the trend ignores still count as a low here. For this the
@@ -139,7 +142,8 @@ protects against a low has to act BEFORE the dose:
 1. At or under the stop threshold, or heading under it within 30 minutes: rate
    zero, and a zero rate rules out a micro bolus.
 2. Under "micro boluses from" (default 140 mg/dL): rate only.
-3. Within the pause after a low: rate only.
+3. Within the pause after a low: rate only. A dosed meal lifts it only for
+   readings above the user's low line.
 4. Otherwise the whole micro bolus plus the insulin on board has to fit between
    glucose now and the stop threshold, at the user's correction factor.
 

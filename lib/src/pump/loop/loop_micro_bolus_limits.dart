@@ -1,3 +1,4 @@
+import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/pump/loop/loop_micro_bolus_settings.dart';
 
 /// Everything a micro bolus is bounded by beyond the loop's own ceilings, in one
@@ -15,6 +16,7 @@ class LoopMicroBolusLimits {
     required this.minInterval,
     required this.maxUnitsPerHour,
     required this.pauseAfterLow,
+    required this.lowMgdl,
   });
 
   /// Micro boluses switched off, which is what a limit set built without them
@@ -28,6 +30,7 @@ class LoopMicroBolusLimits {
     minInterval: Duration.zero,
     maxUnitsPerHour: 0,
     pauseAfterLow: Duration.zero,
+    lowMgdl: 0,
   );
 
   /// Reads the user's settings.
@@ -46,6 +49,7 @@ class LoopMicroBolusLimits {
       pauseAfterLow: Duration(
         minutes: await LoopMicroBolusSettings.pauseAfterLow.load(),
       ),
+      lowMgdl: (await ProfileGlucoseState.load()).low,
     );
   }
 
@@ -62,9 +66,13 @@ class LoopMicroBolusLimits {
   final Duration minInterval;
   final double maxUnitsPerHour;
 
-  /// How long after a reading at or below the stop threshold no micro bolus is
-  /// given.
+  /// How long after a low no micro bolus is given. What counts as a low is
+  /// decided by `LoopMicroBolusSafety`.
   final Duration pauseAfterLow;
+
+  /// The user's low line, the one the low alarm uses. A reading at or below
+  /// it pauses micro boluses whatever was eaten since.
+  final int lowMgdl;
 
   /// What is wrong with these limits, or null when nothing is. Only checked
   /// while enabled: a switched-off feature cannot stop the rest of the loop.
