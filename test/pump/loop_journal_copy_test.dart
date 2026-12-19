@@ -1,8 +1,16 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/pump/loop/loop_decision.dart';
 import 'package:insulink/src/pump/pod_store.dart';
+import 'package:insulink/src/theme/app_theme.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
+import '../support/locale_pump.dart';
+import '../support/secure_storage_mock.dart';
 import 'package:insulink/src/pump/loop/loop_journal_copy_button.dart';
 
 /// The copied text is what gets analysed after an incident, so it has to carry
@@ -50,5 +58,62 @@ void main() {
 
   test('an empty journal copies as an empty list', () {
     expect(LoopJournalCopyButton.textOf(const []), '[]');
+  });
+
+  Future<List<String>> showButton(
+    WidgetTester tester,
+    List<PodLoopCycle> cycles,
+  ) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    installSecureStorageMock();
+    await Locales.init(['de', 'en']);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: Locales.delegates,
+        supportedLocales: Locales.supportedLocales,
+        home: Scaffold(
+          appBar: AppBar(actions: [LoopJournalCopyButton(cycles: cycles)]),
+        ),
+      ),
+    );
+    await settleLocalized(tester);
+    return copied;
+  }
+
+  testWidgets('a tap copies the journal and nods with a check, then reverts', (
+    tester,
+  ) async {
+    final copied = await showButton(tester, [newest, older]);
+
+    await tester.tap(find.byType(LoopJournalCopyButton));
+    await tester.pump();
+
+    expect(copied.single, LoopJournalCopyButton.textOf([newest, older]));
+    expect(find.byIcon(PhosphorIconsBold.check), findsOneWidget);
+    expect(find.byTooltip('Copied'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(find.byIcon(PhosphorIconsBold.copy), findsOneWidget);
+  });
+
+  testWidgets('an empty journal offers nothing to copy', (tester) async {
+    final copied = await showButton(tester, const []);
+
+    await tester.tap(find.byType(LoopJournalCopyButton));
+    await tester.pump();
+
+    expect(copied, isEmpty);
+    expect(find.byIcon(PhosphorIconsBold.copy), findsOneWidget);
   });
 }
