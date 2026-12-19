@@ -186,3 +186,20 @@ the rate alone, at 2 U/h it is not.
   reaches it through the basal booking; a micro bolus does not, so the panel
   and the predictor do not see it yet.
 - **No confirmation dialog** when switching it on, unlike the loop itself.
+
+## A bolus behind a manual one
+
+The same wait serves a second bolus confirmed while a MANUAL one still runs,
+but only once the user said so. The pod takes no second bolus while one runs
+(a 4 U bolus takes close to 3 min), and the calculator used to answer with a
+refusal, which was built against a double tap. Time cannot tell a double tap
+from a second helping, so `RunningBolusFollowPrompt` asks: it names how long
+the running bolus still takes, and "Deliver" lets the new dose wait
+(`MicroBolusQueue.waitForManual`). Nothing is logged before the answer.
+
+After the wait the dose goes through the same path as any other: the status
+is read on the link that carries it, and the maximum bolus and the hourly
+limit apply. Stopping the running bolus drops the waiting one too
+(`pump.bolus.followed_stopped`): whoever stops a bolus is not asking for the
+next. A dose sent by the service (split part, notification) never follows a
+manual bolus; it retries on its next tick as before.
