@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:insulink/src/injection/photo_absorption.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
 import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -26,6 +27,7 @@ class PhotoEstimate {
     required this.carbs,
     required this.items,
     this.photoId,
+    this.absorption,
   });
 
   /// The model runs on the server for up to 120 s (a branded product is looked
@@ -41,6 +43,10 @@ class PhotoEstimate {
   /// The id the server stored the photo under; travels on the meal entries.
   final String? photoId;
 
+  /// How fast the meal is absorbed and how to split its bolus, or null when
+  /// the server judged none.
+  final PhotoAbsorption? absorption;
+
   factory PhotoEstimate.fromJson(Map<String, dynamic> json) => PhotoEstimate(
     name: json['name'] as String? ?? '',
     grams: (json['grams'] as num?)?.toDouble() ?? 0,
@@ -50,6 +56,7 @@ class PhotoEstimate {
         PhotoEstimateItem.fromJson(item as Map<String, dynamic>),
     ],
     photoId: json['photo_id'] as String?,
+    absorption: PhotoAbsorption.fromJson(json['absorption']),
   );
 
   /// Sends the [photos] (from above, then optionally at an angle from the
@@ -120,6 +127,7 @@ class PhotoEstimate {
       carbs: replacedItems.fold(0, (sum, each) => sum + each.carbs),
       items: replacedItems,
       photoId: photoId,
+      absorption: absorption,
     );
   }
 

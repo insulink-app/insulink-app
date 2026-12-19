@@ -102,6 +102,27 @@ So the rest goes out as **ordinary boluses every 15 minutes**
   model folds a dose's glucose into its glucose channel, so the meal's own value
   an hour later would be a false reading.
 
+## What the split is suggested from
+
+`SplitSuggestion.choiceFor` decides whether the calculator suggests a split
+(and, with the automatic switch on, sets it):
+
+- A **photographed meal** whose estimate carries an absorption judgement
+  (`PhotoAbsorption`, insulink-api `docs/MEAL_PHOTO_ESTIMATE.md`) goes by that
+  alone. Fast or medium suggests nothing however many carbs it holds; slow
+  suggests the model's own share and duration. `PhotoAbsorptionNote` shows the
+  speed, the suggestion and the model's reason under the foods.
+- **Every other meal** (typed carbs, products, an estimate without the
+  judgement) goes by the user's carbohydrate and fat limits and their own
+  share and duration, as before.
+
+The amount alone once split 102 g of fried rice 50 % over an hour; glucose
+peaked at 318. The app checks the judgement again (`PhotoAbsorption.split`)
+and never takes a share or duration its controls cannot show.
+
+The controls start from the suggested shares even when nothing switches on by
+itself, so a split switched on by hand lands on them.
+
 ## Known limits
 
 - The app killed while its "now" share is on the way leaves the plan running:

@@ -2038,9 +2038,18 @@
       "summary": "# U now, # U spread over # min",
       "slow_meal": "Large or fatty meal: the insulin may act faster than the food. Delivering it delayed can avoid an early low.",
       "slow_meal_automatic": "Large or fatty meal: Deliver delayed was switched on automatically. Check the shares or switch it off.",
+      "slow_photo": "The photo analysis rates this meal as slow. Delivering the insulin delayed may suit it.",
+      "slow_photo_automatic": "The photo analysis rates this meal as slow: Deliver delayed was switched on with its suggestion. Check the shares or switch it off.",
       "needs_service": "Only while the background service runs: it delivers the later parts.",
       "percent": "# %",
       "minutes": "# min"
+    },
+    "absorption": {
+      "fast": "Reaches the blood fast",
+      "medium": "Reaches the blood at a medium pace",
+      "slow": "Reaches the blood slowly",
+      "whole": "Suggestion: all of the insulin at once",
+      "split": "Suggestion: # % at once, the rest over # min"
     },
     "active_insulin_planned": "# U of it still planned, delayed bolus",
     "pre_bolus": "Pre-bolus: # U taken off",
