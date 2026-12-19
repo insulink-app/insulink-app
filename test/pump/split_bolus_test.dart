@@ -164,6 +164,25 @@ void main() {
     expect(const SplitBolusRise(highMgdl: 180).highAhead(none), isFalse);
   });
 
+  test('only a rise turns a waiting plan into one that is due now', () {
+    const rise = SplitBolusRise(highMgdl: 180);
+    final plan = SplitBolusPlan.spread(
+      20,
+      over: const Duration(minutes: 60),
+      from: confirmedAt,
+      mealKey: 3,
+    );
+    final now = confirmedAt.add(const Duration(minutes: 5));
+
+    final rushed = rise.rushed(plan, glucose: glucoseEnding(150, 15), now: now);
+
+    expect(rise.rushed(plan, glucose: glucoseEnding(110, 0), now: now), isNull);
+    expect(plan.parts.first.at.isAfter(now), isTrue);
+    expect(rushed!.parts.single.at, now);
+    expect(rushed.parts.single.pulses, 20);
+    expect(rushed.missedAt(now), isFalse);
+  });
+
   test('brought forward, every pulse still to come is one part due now', () {
     final plan = SplitBolusPlan.spread(
       33,

@@ -74,10 +74,12 @@ class SplitBolusRunner {
   /// included. Otherwise nothing changes.
   Future<bool> _rush(PodStore store, SplitBolusPlan plan) async {
     final high = (await ProfileGlucoseState.load()).high;
-    if (!SplitBolusRise(highMgdl: high).highAhead(await readGlucose())) {
+    final rushed = SplitBolusRise(
+      highMgdl: high,
+    ).rushed(plan, glucose: await readGlucose(), now: DateTime.now());
+    if (rushed == null) {
       return false;
     }
-    final rushed = plan.atOnce(DateTime.now());
     await store.saveSplitBolus(rushed);
     await _alarms.notifyAdvisoryOutcome(
       'alarm.split_bolus.rise',

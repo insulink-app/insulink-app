@@ -1,4 +1,5 @@
 import 'package:insulink/src/pump/loop/loop_glucose.dart';
+import 'package:insulink/src/pump/split_bolus.dart';
 import 'package:insulink/src/pump/split_bolus_stop.dart';
 
 /// The opposite of the low guard ([SplitBolusStop]): whether glucose is rising
@@ -23,4 +24,12 @@ class SplitBolusRise {
       glucose.isUsable &&
       glucose.trendPerMinute > 0 &&
       glucose.projected(lookahead.inMinutes) >= highMgdl;
+
+  /// [plan] with its whole rest due at [now] when [glucose] calls for it,
+  /// or null when the plan stands as it is.
+  SplitBolusPlan? rushed(
+    SplitBolusPlan plan, {
+    required LoopGlucose glucose,
+    required DateTime now,
+  }) => highAhead(glucose) ? plan.atOnce(now) : null;
 }
