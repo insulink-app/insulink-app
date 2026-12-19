@@ -816,6 +816,8 @@
       },
       "auth_reason": "Turn on automated insulin delivery",
       "journal": "Automation decisions",
+      "journal_copy": "Copy as JSON",
+      "journal_copied": "Copied",
       "not_sent": "not sent",
       "at_glucose": "at # mg/dL, # mg/dL per minute",
       "on_board": "# U active",

@@ -220,7 +220,7 @@ branch and every uncertainty resolves towards it.
 | pod state | not alarming, running, not mid-bolus | `LoopSafety._podCanDeliver` |
 | grid | snapped DOWN to 0.05 U/h, so snapping cannot lift a clamped rate | `LoopSafety.snapToPodGrid` |
 | stand-down | pod out of reach past the fuse, pod finished, bad limits | `loop_runner.dart` |
-| audit | every cycle recorded with its inputs, delivered or not | `loop_journal.dart` |
+| audit | every cycle recorded with its inputs, delivered or not; the journal page copies the kept day as JSON (`loop_journal_copy_button.dart`), since it lives on the phone only | `loop_journal.dart` |
 
 ### The hypo headroom, which is the central one
 
