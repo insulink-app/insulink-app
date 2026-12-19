@@ -139,13 +139,16 @@ class ProfileBolusState extends ChangeNotifier {
   /// both of which must agree on the number they show.
   ///
   /// [cobGrams] (see `CarbsOnBoard`) may default to 0: leaving it out only keeps
-  /// the full negative correction, which is the cautious direction.
+  /// the full negative correction, which is the cautious direction. So may
+  /// [lowChargedUnits], what being under target already took off an earlier
+  /// bolus of the same sitting (`SittingLowCharge`).
   double suggestedBolus({
     required double carbs,
     required int glucoseMgdl,
     required int targetMgdl,
     required double iobUnits,
     double cobGrams = 0,
+    double lowChargedUnits = 0,
     DateTime? at,
   }) {
     final moment = at ?? DateTime.now();
@@ -159,6 +162,7 @@ class ProfileBolusState extends ChangeNotifier {
                 correction,
                 cobGrams / carbFactor,
                 iobUnits,
+                lowChargedUnits,
               );
     return suggestion > 0 ? suggestion : 0;
   }
@@ -186,16 +190,24 @@ class ProfileBolusState extends ChangeNotifier {
   /// next meal lost the whole deficit again, so repeated meals in one low got
   /// almost no insulin. Only carbs NOT already covered by active insulin count
   /// ([cobUnits], the carbs on board as units, minus [iobUnits], never below
-  /// 0), so a meal that was fully bolused before the low lifts nothing. It never
-  /// turns positive: pending carbs can cancel the low, never add a correction
-  /// on top.
+  /// 0), so a meal that was fully bolused before the low lifts nothing.
+  ///
+  /// What an earlier bolus of the same sitting already gave up for this low
+  /// ([chargedUnits]) is taken off as well: the glucose is under target once,
+  /// however many entries the meal is logged in. Other active insulin used to
+  /// hide that, by counting as cover for the carbs the first bolus left open.
+  ///
+  /// It never turns positive: pending carbs can cancel the low, never add a
+  /// correction on top.
   double _lowCorrectionAfterCob(
     double correction,
     double cobUnits,
     double iobUnits,
+    double chargedUnits,
   ) {
     final uncoveredCarbs = cobUnits - iobUnits;
-    final lifted = correction + (uncoveredCarbs > 0 ? uncoveredCarbs : 0);
+    final lifted =
+        correction + chargedUnits + (uncoveredCarbs > 0 ? uncoveredCarbs : 0);
     return lifted < 0 ? lifted : 0;
   }
 
