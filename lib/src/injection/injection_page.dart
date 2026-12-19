@@ -6,6 +6,7 @@ import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/injection/carbs_on_board.dart';
 import 'package:insulink/src/injection/photo_carbs.dart';
 import 'package:insulink/src/injection/photo_carbs_notice.dart';
+import 'package:insulink/src/injection/photo_absorption_note.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
 import 'package:insulink/src/nutrition/meal/meal_entry_nutrients_sheet.dart';
@@ -497,26 +498,41 @@ class _InjectionPageState extends State<InjectionPage> {
   bool _pumpBusy(bool usesPump) =>
       usesPump && context.watch<BolusDispatcher>().isSending;
 
-  /// Whether a split is suggested for the meal and dose on the page.
-  bool get _splitSuits =>
-      (_bolus ?? 0) > 0 &&
-      (_splitSuggestion?.suits(carbs: _carbs, fat: _draftMeal.fat ?? 0) ??
-          false);
+  /// The split suggested for the meal and dose on the page, or null for
+  /// none: the photo's own judgement when it has one, else the amount limits.
+  SplitBolusChoice? get _suggestedSplit => (_bolus ?? 0) > 0
+      ? _splitSuggestion?.choiceFor(
+          carbs: _carbs,
+          fat: _draftMeal.fat ?? 0,
+          advice: _photoEstimate?.absorption,
+        )
+      : null;
+
+  bool get _splitSuits => _suggestedSplit != null;
 
   /// Whether the split is on because of the meal and not by the user. Follows
   /// the meal, so it is off again when the carbs fall below the limit.
   bool get _splitAutomatic =>
       _ownSplit == null && _splitSuits && _splitSuggestion!.switchesOn;
 
+  /// The controls start from the suggested shares, so switching the split
+  /// on by hand lands on them too; on by itself only when the user chose so.
   SplitBolusChoice get _split =>
       _ownSplit ??
-      (_splitAutomatic ? _splitSuggestion!.split : const SplitBolusChoice());
+      (_suggestedSplit ?? const SplitBolusChoice()).copyWith(
+        enabled: _splitAutomatic,
+      );
 
+  /// The note under the switch. A photo's judgement names itself, so the
+  /// user knows the shares are the model's and not their settings'.
   String? get _splitHintKey {
+    final source = _photoEstimate?.absorption == null
+        ? 'slow_meal'
+        : 'slow_photo';
     if (_splitAutomatic) {
-      return 'injection.split.slow_meal_automatic';
+      return 'injection.split.${source}_automatic';
     }
-    return _splitSuits && !_split.enabled ? 'injection.split.slow_meal' : null;
+    return _splitSuits && !_split.enabled ? 'injection.split.$source' : null;
   }
 
   /// The split as it will be carried out: off whenever the controls are not
@@ -671,6 +687,8 @@ class _InjectionPageState extends State<InjectionPage> {
             onRecount: _recount,
             onEdit: _editFood,
           ),
+        if (_photoEstimate?.absorption case final absorption?)
+          PhotoAbsorptionNote(absorption: absorption),
         if (_photoEstimate == null) ...[
           const SizedBox(height: 10),
           InjectionProductsTab(

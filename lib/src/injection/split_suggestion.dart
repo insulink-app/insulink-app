@@ -1,3 +1,4 @@
+import 'package:insulink/src/injection/photo_absorption.dart';
 import 'package:insulink/src/injection/slow_meal.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/profile/notifications/notification_setting.dart';
@@ -95,4 +96,24 @@ class SplitSuggestion {
 
   bool suits({required double carbs, required double fat}) =>
       suggests && (carbs >= carbsLimit || fat >= fatLimit);
+
+  /// The split to suggest for a meal, or null for none.
+  ///
+  /// A photographed meal the model judged ([advice]) goes by that judgement
+  /// alone: fast or medium suggests nothing however many carbs it holds, slow
+  /// suggests the model's own share and duration. Every other meal goes by
+  /// the amount limits ([suits]) with the user's settings.
+  SplitBolusChoice? choiceFor({
+    required double carbs,
+    required double fat,
+    PhotoAbsorption? advice,
+  }) {
+    if (!suggests) {
+      return null;
+    }
+    if (advice != null) {
+      return advice.split;
+    }
+    return suits(carbs: carbs, fat: fat) ? split : null;
+  }
 }
