@@ -39,6 +39,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/injection/injection_sheet_parts.dart';
 import 'package:insulink/src/injection/injection_split_bolus.dart';
 import 'package:insulink/src/injection/meal_memory/meal_memory_note.dart';
+import 'package:insulink/src/injection/running_bolus_follow_prompt.dart';
 import 'package:insulink/src/injection/sitting_low_charge.dart';
 import 'package:insulink/src/injection/split_bolus_choice.dart';
 import 'package:insulink/src/injection/split_suggestion.dart';
@@ -375,12 +376,15 @@ class _InjectionPageState extends State<InjectionPage> {
   /// The pod's own limits sit underneath, but the ceilings passed here are the
   /// user's own [ProfileBolusState] settings, so the number the sheet already
   /// enforces is the number the pump enforces too.
-  BolusDelivery get _delivery {
+  BolusDelivery get _delivery => _deliveryThat(followsRunningBolus: false);
+
+  BolusDelivery _deliveryThat({required bool followsRunningBolus}) {
     final bolusSettings = context.read<ProfileBolusState>();
     return BolusDelivery(
       controller: context.read<PodController>(),
       maxBolusUnits: bolusSettings.maxBolus.toDouble(),
       maxUnitsPerHour: bolusSettings.maxBolus.toDouble(),
+      followsRunningBolus: followsRunningBolus,
     );
   }
 
@@ -393,6 +397,10 @@ class _InjectionPageState extends State<InjectionPage> {
   /// A handed over dose is not delivered yet: the dispatcher carries it from
   /// here and writes the insulin onto this exact meal once the pod names it.
   ///
+  /// While a manual bolus still runs the user is asked first whether this one
+  /// should follow it (`RunningBolusFollowPrompt`); a no leaves the page as it
+  /// is, with nothing logged.
+  ///
   /// Dose and split are taken before anything is awaited: logging the meal
   /// recomputes the page, and an automatic split that went away with it would
   /// send the whole dose at once.
@@ -404,6 +412,14 @@ class _InjectionPageState extends State<InjectionPage> {
     final glucose = _glucose;
     final split = _effectiveSplit;
     if (bolus == null || glucose == null) {
+      return;
+    }
+    final follows = outcome.isPending
+        ? await RunningBolusFollowPrompt(
+            context.read<PodController>(),
+          ).ask(context)
+        : null;
+    if (follows == false || !mounted) {
       return;
     }
     final navigator = Navigator.of(context);
@@ -424,7 +440,13 @@ class _InjectionPageState extends State<InjectionPage> {
     final afterDelivery = _afterDelivery(mark, preBolus, meal);
     final handedOver = outcome.isPending && mounted;
     if (handedOver) {
-      await _handOver(bolus, split, meal, afterDelivery);
+      await _handOver(
+        bolus,
+        split,
+        meal,
+        afterDelivery,
+        followsRunningBolus: follows ?? false,
+      );
     }
     if (mounted) {
       navigator.pop();
@@ -569,10 +591,11 @@ class _InjectionPageState extends State<InjectionPage> {
     double bolus,
     SplitBolusChoice split,
     Meal meal,
-    Future<void> Function()? onDelivered,
-  ) async {
+    Future<void> Function()? onDelivered, {
+    required bool followsRunningBolus,
+  }) async {
     final dispatcher = context.read<BolusDispatcher>();
-    final delivery = _delivery;
+    final delivery = _deliveryThat(followsRunningBolus: followsRunningBolus);
     final deliveredLastHour = _deliveredLastHour;
     final plan = split.plan(bolus, from: DateTime.now(), mealKey: meal.logKey);
     if (plan != null) {

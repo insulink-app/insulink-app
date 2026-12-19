@@ -96,7 +96,7 @@ class _OverviewRunningBolusState extends State<OverviewRunningBolus> {
       child: RunningBolusCard(
         controller: controller,
         bolus: bolus,
-        queued: bolus.automated && dispatcher.isSending,
+        queued: dispatcher.isSending,
       ),
     );
   }

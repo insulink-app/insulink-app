@@ -122,6 +122,7 @@ class BolusDelivery {
     this.queue = const MicroBolusQueue(),
     this.source = PodDeliverySource.app,
     this.byService = false,
+    this.followsRunningBolus = false,
   });
 
   final PodController controller;
@@ -143,6 +144,15 @@ class BolusDelivery {
   /// (`BolusDispatcher.resolveStranded`).
   final bool byService;
 
+  /// Whether the user asked for this dose to follow a manual bolus that is
+  /// still running (`RunningBolusFollowPrompt`). Without it such a dose is
+  /// refused, as a second tap would be.
+  final bool followsRunningBolus;
+
+  /// The refusal for a dose whose running predecessor was stopped: stopping a
+  /// bolus is not asking for the next one.
+  static const String followedStopped = 'pump.bolus.followed_stopped';
+
   /// Whether this bolus will be sent to a pod rather than only logged.
   bool get usesPump => controller.hasPod;
 
@@ -160,6 +170,9 @@ class BolusDelivery {
       amount = PodBolusAmount.fromUnits(units);
     } on PodDoseException catch (error) {
       return BolusDeliveryResult.refused(error.message);
+    }
+    if (followsRunningBolus && !await queue.waitForManual(controller)) {
+      return const BolusDeliveryResult.refusedBecause(followedStopped);
     }
     final busyFor = await queue.waitFor(controller);
     if (busyFor != null) {

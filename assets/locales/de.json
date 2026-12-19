@@ -763,7 +763,8 @@
       "unclear_answer": "Die Antwort der Pumpe war unklar.",
       "not_confirmed": "Die Pumpe hat geantwortet, meldet aber keinen laufenden Bolus.",
       "no_answer": "Der Befehl ging raus, aber die Pumpe hat nicht geantwortet.",
-      "pod_refused": "Der Pod hat abgelehnt (#)."
+      "pod_refused": "Der Pod hat abgelehnt (#).",
+      "followed_stopped": "Der laufende Bolus wurde gestoppt. Der folgende wurde deshalb nicht abgegeben. In der Mahlzeit ist kein Insulin eingetragen."
     },
     "basal": {
       "out_of_date": "Dein Basalprofil wurde geändert. Der Pod läuft noch mit dem alten Zeitplan.",
@@ -2069,6 +2070,11 @@
       "pre_bolus": "Vorbolus",
       "pre_bolus_note": "Wird von deiner nächsten Mahlzeit abgezogen.",
       "pre_bolus_meal_note": "Die Kohlenhydrate trägst du beim Essen ein, dann wird der Vorbolus abgezogen."
+    },
+    "follow": {
+      "title": "Es läuft noch ein Bolus, noch # min",
+      "body": "Dein neuer Bolus wird abgegeben, sobald der laufende fertig ist. Stoppst du den laufenden, entfällt auch der neue.",
+      "confirm": "Abgeben"
     }
   },
   "service": {

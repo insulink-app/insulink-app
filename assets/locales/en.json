@@ -763,7 +763,8 @@
       "unclear_answer": "The pump's answer was unclear.",
       "not_confirmed": "The pump answered but reports no bolus running.",
       "no_answer": "The command went out but the pump did not answer.",
-      "pod_refused": "The pod refused it (#)."
+      "pod_refused": "The pod refused it (#).",
+      "followed_stopped": "The running bolus was stopped, so the one after it was not delivered. No insulin is entered in the meal."
     },
     "basal": {
       "out_of_date": "Your basal profile has changed. The pod is still running the old schedule.",
@@ -2069,6 +2070,11 @@
       "pre_bolus": "Pre-bolus",
       "pre_bolus_note": "Taken off your next meal.",
       "pre_bolus_meal_note": "Log the carbs when you eat, then the pre-bolus is taken off."
+    },
+    "follow": {
+      "title": "A bolus is still running, # min to go",
+      "body": "Your new bolus is delivered as soon as the running one is done. If you stop the running one, the new one is dropped too.",
+      "confirm": "Deliver"
     }
   },
   "service": {

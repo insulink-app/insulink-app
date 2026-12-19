@@ -75,6 +75,51 @@ void main() {
     ),
   );
 
+  /// 1 U is 40 s; 10 s in, 30 s are left plus the settle time, in 1 s steps.
+  test('asked to follow a manual bolus, the dose waits it out', () async {
+    await running(
+      ago: const Duration(seconds: 10),
+      pulses: 20,
+      automated: false,
+    );
+
+    final outcome = await BolusDelivery(
+      controller: controller,
+      maxBolusUnits: 10,
+      maxUnitsPerHour: 15,
+      followsRunningBolus: true,
+      queue: MicroBolusQueue(sleep: (duration) async => slept.add(duration)),
+    ).deliver(1.0, deliveredLastHour: 0);
+
+    expect(outcome.isDelivered, isTrue);
+    expect(controller.sent.single.units, 1.0);
+    expect(slept.length, inInclusiveRange(32, 33));
+  });
+
+  test('a stop of the running bolus drops the one waiting for it', () async {
+    await running(ago: Duration.zero, pulses: 20, automated: false);
+
+    final outcome = await BolusDelivery(
+      controller: controller,
+      maxBolusUnits: 10,
+      maxUnitsPerHour: 15,
+      followsRunningBolus: true,
+      queue: MicroBolusQueue(
+        sleep: (duration) async {
+          slept.add(duration);
+          if (slept.length == 3) {
+            await store.clearRunningBolus();
+          }
+        },
+      ),
+    ).deliver(1.0, deliveredLastHour: 0);
+
+    expect(outcome.isDelivered, isFalse);
+    expect(outcome.detailKey, BolusDelivery.followedStopped);
+    expect(controller.sent, isEmpty);
+    expect(slept.length, 3);
+  });
+
   test('with nothing running the bolus goes out at once', () async {
     final outcome = await delivery().deliver(2.0, deliveredLastHour: 0);
 
