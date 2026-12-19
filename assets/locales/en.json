@@ -238,6 +238,17 @@
       "falling": "Falling",
       "falling_fast": "Falling fast",
       "per_min": "# per min"
+    },
+    "restore_all": {
+      "title": "From your account",
+      "use": "Take over all",
+      "single": "One by one",
+      "item": {
+        "settings": "Settings",
+        "sensor": "Sensor",
+        "pod": "Pod",
+        "health": "Fitbit"
+      }
     }
   },
   "analysis": {
@@ -2353,5 +2364,11 @@
     "working": "Looking at your values",
     "slow": "Taking a little longer. Up to two minutes is normal.",
     "cancel": "Cancel"
+  },
+  "health_restore": {
+    "title": "Fitbit from your account",
+    "detail": "Access to Health Connect is granted anew.",
+    "use": "Connect",
+    "dismiss": "Not now"
   }
 }

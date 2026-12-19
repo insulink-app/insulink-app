@@ -41,3 +41,24 @@ Whatever was stored, the loaders hold values to their editor's bounds:
 `ProfileBolusState.load`, `ProfileGlucoseState.load` (target range),
 `LoopLimits.load` (through `LoopSettings`), `BasalProfile.fromJson` (0 to
 5 U/h). A confirmed change cannot reach past them either.
+
+## One box after a reinstall
+
+A reinstalled app has several things to pick up at once: the held settings,
+the running sensor, the pod on the body and the Google Health connection.
+`AccountRestore` (top of the overview) offers them as ONE box from two offers
+on, and takes them over in this order: settings (with the fingerprint, as
+above), sensor, pod, Google Health. The order is a dose: the pod is sent the
+basal profile, which is among the held settings, so nothing else happens when
+the user does not confirm them.
+
+"One by one" opens the single boxes, because each has an answer one button
+cannot give (the pod is gone, discard the settings, not now). Whatever did not
+work out in the bundle, a cancelled Libre scan or a refused permission, shows
+as its single box afterwards.
+
+Google Health cannot be restored from the account: Health Connect gives its
+permissions to one install. The settings carry only the wish
+(`google_health_connected`, `HealthRestoreWish`), which the box turns into the
+permission prompt. The Fitbit band itself needs nothing, it is bonded to the
+phone and the service finds it by itself.
