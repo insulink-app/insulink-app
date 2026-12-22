@@ -560,14 +560,34 @@ class CgmStore {
     return _archiveGate = _archiveGate.then((_) => _archiveAddAll(readings));
   }
 
-  Future<void> _archiveAddAll(Map<DateTime, int> readings) async {
+  /// Adds only the [readings] whose minute holds no reading yet, so a value
+  /// that did not come off the sensor here (the account's history) can fill a
+  /// gap but never replace what this phone read itself. The automation doses
+  /// from this archive.
+  Future<void> archiveFillGaps(Map<DateTime, int> readings) {
+    if (readings.isEmpty) {
+      return Future.value();
+    }
+    return _archiveGate = _archiveGate.then(
+      (_) => _archiveAddAll(readings, keepExisting: true),
+    );
+  }
+
+  Future<void> _archiveAddAll(
+    Map<DateTime, int> readings, {
+    bool keepExisting = false,
+  }) async {
     final byDay = <int, Map<int, int>>{};
     readings.forEach((time, mgdl) {
       final minute = _epochMin(time);
       (byDay[minute ~/ _minsPerDay] ??= {})[minute] = mgdl;
     });
     for (final entry in byDay.entries) {
-      final merged = _loadHistDay(entry.key)..addAll(entry.value);
+      final merged = _loadHistDay(entry.key);
+      if (keepExisting) {
+        entry.value.removeWhere((minute, mgdl) => merged.containsKey(minute));
+      }
+      merged.addAll(entry.value);
       await _set(_kHist(entry.key), _encodeIntMap(merged));
     }
   }

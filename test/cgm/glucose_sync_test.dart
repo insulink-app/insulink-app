@@ -1,7 +1,38 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/cgm/cgm_store.dart';
 import 'package:insulink/src/cgm/glucose_sync.dart';
 
+import '../support/http_mock.dart';
+import '../support/secure_storage_mock.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// The archive is what the automation reads, and the account can be written
+  /// from outside this phone.
+  test(
+    'pulled history fills gaps but never replaces a local reading',
+    () async {
+      installSecureStorageMock()['authentication_token'] = 'token';
+      final measured = DateTime(2026, 3, 1, 10, 0);
+      final missing = DateTime(2026, 3, 1, 10, 5);
+      final store = await CgmStore.open();
+      await store.archiveAdd(measured, 100);
+      final http = FakeHttp({
+        '/glucose/history/': {
+          'success': true,
+          'entries': [
+            {'time': measured.millisecondsSinceEpoch, 'value': 300},
+            {'time': missing.millisecondsSinceEpoch, 'value': 110},
+          ],
+        },
+      });
+      await http.run(() => GlucoseSync().pullHistory(null));
+      final archive = (await CgmStore.open()).archiveRange(measured, missing);
+      expect(archive.values.toList(), [100, 110]);
+    },
+  );
+
   test('chunk splits a 282-entry map preserving every key/value', () {
     final values = {
       for (var minute = 0; minute < 282; minute++) minute: 100 + minute,

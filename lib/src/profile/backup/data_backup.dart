@@ -25,9 +25,19 @@ class DataBackup {
   /// saves it: the pod's long-term key commands insulin, the sensor keys read
   /// glucose, and the data key opens the copies of both on the account. A
   /// reinstalled app gets them back from the account at sign-in instead.
-  static const _secretKeys = {'pod.ltk', DataKeyStore.storageKey};
+  ///
+  /// The copies last sent to the account (`pod.backend_synced_data`,
+  /// `g7.backend_data.<sensor>`) carry the same keys and stay out too. They
+  /// only let an unchanged sync be skipped, so without them the pod and the
+  /// sensor are sent to the account once more.
+  static const _secretKeys = {
+    'pod.ltk',
+    'pod.backend_synced_data',
+    DataKeyStore.storageKey,
+  };
   static const _secretPrefixes = [
     'g7.session_key.',
+    'g7.backend_data.',
     'libre3.pin',
     'libre3.auth',
   ];

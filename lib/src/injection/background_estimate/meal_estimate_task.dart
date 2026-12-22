@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:insulink/src/base/release_log_gate.dart';
 import 'package:insulink/src/cgm/service/alarms.dart';
 import 'package:insulink/src/cgm/service/service_presence.dart';
 import 'package:insulink/src/injection/background_estimate/background_estimate_job.dart';
@@ -11,6 +12,7 @@ import 'package:insulink/src/injection/meal_bolus_reminder.dart';
 /// Entry point of the short meal estimate service ([MealEstimateTask]).
 @pragma('vm:entry-point')
 void mealEstimateCallback() {
+  const ReleaseLogGate().apply();
   FlutterForegroundTask.setTaskHandler(MealEstimateTask());
 }
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/profile/backup/data_backup.dart';
 
@@ -41,8 +43,17 @@ void main() {
       'libre3.pin': 'pin',
       'libre3.auth': 'auth',
       'account.data_key': 'data key',
+      'pod.backend_synced_data': '{"ltk":"pod key"}',
+      'pod.backend_pump_id': '7',
+      'g7.backend_data.ABC123': '{"session_key":"session key"}',
+      'g7.backend_id.ABC123': '9',
     });
     final backup = await const DataBackup().collect(DateTime(2026), {});
-    expect(backup['device'], {'pod.unique_id': '4241'});
+    expect(backup['device'], {
+      'pod.unique_id': '4241',
+      'pod.backend_pump_id': '7',
+      'g7.backend_id.ABC123': '9',
+    });
+    expect(jsonEncode(backup), isNot(contains('key"')));
   });
 }

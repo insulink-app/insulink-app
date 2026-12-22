@@ -21,6 +21,12 @@ class RequestRefresh {
     return _currentRefresh!;
   }
 
+  /// Trades the refresh token for a new pair. False when the session could
+  /// not be renewed.
+  ///
+  /// A 417 on the refresh call itself is left as it is: only a 403 or a
+  /// refused refresh token clears the session, so the user stays signed in and
+  /// the next request tries again.
   Future<bool> performRefresh(BuildContext? context) async {
     const storage = FlutterSecureStorage();
     final refreshToken = await storage.read(key: "refresh_token") ?? "";
@@ -32,7 +38,7 @@ class RequestRefresh {
       url: "/refresh/",
       body: <String, String>{"refresh_token": refreshToken},
     ).send(context);
-    if (response?.statusCode == 409) {
+    if (const {409, 417}.contains(response?.statusCode)) {
       return false;
     }
     final responseBody = response.jsonObject;

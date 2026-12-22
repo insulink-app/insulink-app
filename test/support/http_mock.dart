@@ -15,6 +15,13 @@ class FakeHttp extends HttpOverrides {
   /// Path (without the `/v1` prefix) → the JSON object to answer with.
   final Map<String, Map<String, Object?>> bodies;
 
+  /// Path → the HTTP status to answer with, for the paths that are not a 200.
+  final Map<String, int> statuses = {};
+
+  /// Path → the HTTP status of its NEXT answer only; later ones follow
+  /// [statuses] again.
+  final Map<String, int> statusOnce = {};
+
   /// Every request made, in order, as (path, decoded body) — the body is empty
   /// for a GET.
   final List<({String path, Map<String, dynamic> body})> sent = [];
@@ -76,6 +83,7 @@ class _FakeRequest implements HttpClientRequest {
     await _fake.holdAnswers;
     return _FakeResponse(
       jsonEncode(_fake.bodies[_path] ?? const {'success': false}),
+      _fake.statusOnce.remove(_path) ?? _fake.statuses[_path] ?? HttpStatus.ok,
     );
   }
 
@@ -94,12 +102,12 @@ class _FakeRequest implements HttpClientRequest {
 }
 
 class _FakeResponse implements HttpClientResponse {
-  _FakeResponse(this._body);
+  _FakeResponse(this._body, this.statusCode);
 
   final String _body;
 
   @override
-  int get statusCode => 200;
+  final int statusCode;
 
   @override
   int get contentLength => utf8.encode(_body).length;
