@@ -1,3 +1,4 @@
+import 'package:insulink/src/cgm/account_event_log.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -104,6 +105,7 @@ class ProfileSilentState extends ChangeNotifier {
     await _storage.write(key: _kTones, value: '${mode == SilentMode.tones}');
     await windowStore.save(window);
     await ProfileSettings().push(null);
+    await const AccountEventLog().record('silent_mode', detail: mode.name);
   }
 
   void _armExpiry() {

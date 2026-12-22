@@ -1,3 +1,4 @@
+import 'package:insulink/src/cgm/account_event_log.dart';
 import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -17,6 +18,7 @@ class SplitBolusCard extends StatelessWidget {
   /// Drops the parts not given yet. A part already on its way still lands.
   Future<void> _cancel(PodController controller) async {
     await controller.store.clearSplitBolus();
+    await const AccountEventLog().record('split_bolus_cancelled');
     controller.notifyRunningBolusChanged();
   }
 

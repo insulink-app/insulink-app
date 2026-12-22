@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
+import 'package:insulink/src/injection/bolus_failure_log.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
@@ -21,10 +23,17 @@ import 'package:insulink/src/pump/pod_store.dart';
 /// mid-delivery loses neither: the carbs are already logged, and the dose is
 /// recorded only once the pod has named it back.
 class BolusDispatcher extends ChangeNotifier {
-  BolusDispatcher({required this.controller, required this.meals});
+  BolusDispatcher({
+    required this.controller,
+    required this.meals,
+    this.failureLog = const BolusFailureLog(),
+  });
 
   final PodController controller;
   final MealState meals;
+
+  /// Where a bolus that did not go in is documented.
+  final BolusFailureLog failureLog;
 
   BolusDeliveryResult? _outcome;
   bool _inFlight = false;
@@ -110,7 +119,20 @@ class BolusDispatcher extends ChangeNotifier {
       }
       _inFlight = false;
       notifyListeners();
+      await _raiseFailure(units);
     }
+  }
+
+  /// Vibrates for an outcome the user has to act on, the sheet that asked for
+  /// it being already closed, and hands it to [failureLog]. After the notice
+  /// is up, so writing the log never delays the warning.
+  Future<void> _raiseFailure(double units) async {
+    final outcome = _outcome;
+    if (outcome == null || !outcome.needsAttention) {
+      return;
+    }
+    await HapticFeedback.vibrate();
+    await failureLog.record(outcome, units);
   }
 
   /// Writes a confirmed dose onto its meal, and notes it as unattributable when
@@ -181,6 +203,7 @@ class BolusDispatcher extends ChangeNotifier {
     await controller.refreshIfStale();
     await _settleStranded(pending);
     notifyListeners();
+    await _raiseFailure(pending.programmedUnits);
   }
 
   /// Adopts [pending] as running when the pod reports a bolus. Otherwise it is

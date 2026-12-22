@@ -1,6 +1,8 @@
+import '../account_event_log.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../injection/bolus_delivery.dart';
+import '../../injection/bolus_failure_log.dart';
 import '../../injection/pending_meal_bolus.dart';
 import '../../injection/pre_bolus/open_pre_bolus.dart';
 import '../../injection/pre_bolus/pre_bolus_settings.dart';
@@ -46,6 +48,7 @@ class AdvisoryActionRunner {
     for (final request in await const AdvisoryActionStore().drain()) {
       applied = true;
       if (request.isStale) {
+        await const AccountEventLog().record('notification_action_expired');
         await _alarms.notifyAdvisoryOutcome('alarm.advisory.expired', const []);
         continue;
       }
@@ -71,6 +74,7 @@ class AdvisoryActionRunner {
       }
     } catch (error) {
       debugPrint('advisory action failed: $error');
+      await const AccountEventLog().record('notification_action_failed');
       await _alarms.notifyAdvisoryOutcome('alarm.advisory.failed', const []);
     }
   }
@@ -162,6 +166,10 @@ class AdvisoryActionRunner {
         'alarm.advisory.bolus_failed',
         const [],
       );
+      await const BolusFailureLog().record(
+        const BolusDeliveryResult.refused('No pod paired'),
+        request.amount,
+      );
       return null;
     }
     final delivery = await serviceDelivery(store);
@@ -171,6 +179,7 @@ class AdvisoryActionRunner {
     );
     if (outcome.recordedUnits <= 0) {
       await _alarms.notifyAdvisoryOutcome(_failureKey(outcome), const []);
+      await const BolusFailureLog().record(outcome, request.amount);
       return null;
     }
     final logged = await _logMeal(

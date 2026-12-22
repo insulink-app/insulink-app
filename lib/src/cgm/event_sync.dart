@@ -40,6 +40,7 @@ class EventSync {
   }
 
   Future<void> _send(CgmStore store, void Function(String) onLog) async {
+    await store.refreshEvents();
     final fresh = store
         .eventsBetween(DateTime.fromMillisecondsSinceEpoch(0), DateTime.now())
         .where((event) => event.time.millisecondsSinceEpoch > _syncedThroughMs)
@@ -65,16 +66,12 @@ class EventSync {
   /// (the service isolate has none) so [Request] attaches the stored token but
   /// skips its UI-only token-refresh path. Returns the HTTP status (null on
   /// network failure) plus [Request.lastError] so the caller can log WHY.
-  Future<(int?, String?)> report(
-    List<({DateTime time, String type, int? value})> events,
-  ) async {
+  Future<(int?, String?)> report(List<LoggedEvent> events) async {
     final entries = events
         .map(
           (event) => {
             'type': event.type,
-            // Non-null payload string: the mg/dL value for glucose events,
-            // empty otherwise — keeps the backend column NOT NULL.
-            'data': event.value != null ? '${event.value}' : '',
+            'data': encodeData(event),
             'time': event.time.millisecondsSinceEpoch,
           },
         )
@@ -102,26 +99,48 @@ class EventSync {
     if (entries is! List || entries.isEmpty) {
       return;
     }
-    final events = <({DateTime time, String type, int? value})>[];
+    final events = <LoggedEvent>[];
     for (final entry in entries) {
+      final (value, detail) = decodeData(entry['data']);
       events.add((
         time: DateTime.fromMillisecondsSinceEpoch(
           (entry['time'] as num).toInt(),
         ),
         type: entry['type'] as String,
-        value: _value(entry['data']),
+        value: value,
+        detail: detail,
       ));
     }
     final store = await CgmStore.open();
     await store.mergeEvents(events);
   }
 
-  /// The integer payload from the backend's `data` string, or null when empty —
-  /// the inverse of the `data` mapping in [report].
-  int? _value(Object? data) {
-    if (data is! String || data.isEmpty) {
-      return null;
+  /// The backend's `data` string, never null so the column stays NOT NULL:
+  /// the number alone (`62`), the detail alone (`occlusion`), both as
+  /// `value;detail` (`150;60`), or empty.
+  String encodeData(LoggedEvent event) {
+    final value = event.value;
+    final detail = event.detail;
+    if (detail == null) {
+      return value == null ? '' : '$value';
     }
-    return int.tryParse(data);
+    return value == null ? detail : '$value;$detail';
+  }
+
+  /// The inverse of [encodeData]: a bare number is the value, anything else the
+  /// detail, and `value;detail` both.
+  (int?, String?) decodeData(Object? data) {
+    if (data is! String || data.isEmpty) {
+      return (null, null);
+    }
+    final split = data.indexOf(';');
+    if (split >= 0) {
+      return (
+        int.tryParse(data.substring(0, split)),
+        data.substring(split + 1),
+      );
+    }
+    final number = int.tryParse(data);
+    return number == null ? (null, data) : (number, null);
   }
 }

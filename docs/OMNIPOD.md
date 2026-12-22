@@ -107,6 +107,16 @@ round trip drops, so even `time ==` would have missed. `updateMeal` now reports
 whether it landed, and a dose that lands nowhere is recorded through
 `recordUnconfirmedBolus`, which the automation counts.
 
+**A bolus that did not go in is loud and on record.** When the pod refuses a dose
+or never confirms it (from the injection sheet, a notification button, or a split
+bolus part), the overview notice turns red with a headline, the phone vibrates,
+and `BolusFailureLog` writes an event: `bolus_failed` for a refusal (no insulin
+went in) or `bolus_unconfirmed` for a missing answer (it may have). The value is
+the requested dose in hundredths of a unit. The event log syncs to the account's
+`events` table through `EventSync`, so the record outlives the swiped-away notice.
+A bolus the user stopped themselves stays a quiet grey notice. Every other pump
+command and warning is logged the same way: `docs/EVENTS.md`.
+
 ### Surviving an app reset
 
 A pod answers only to the controller that activated it, and that binding cannot be

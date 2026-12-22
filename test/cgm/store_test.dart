@@ -268,14 +268,15 @@ void main() {
 
         await store.mergeEvents([
           // Same (ts,type) as the existing one → skipped, no duplicate.
-          (time: base, type: 'glucose_low', value: 62),
+          (time: base, type: 'glucose_low', value: 62, detail: null),
           // Same instant, different type → kept.
-          (time: base, type: 'signal_loss', value: null),
+          (time: base, type: 'signal_loss', value: null, detail: null),
           // New instant → kept.
           (
             time: base.add(const Duration(hours: 1)),
             type: 'new_sensor',
             value: null,
+            detail: null,
           ),
         ]);
 

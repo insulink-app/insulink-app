@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/base/empty_state.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
+import 'package:insulink/src/analysis/events/event_detail_text.dart';
+import 'package:insulink/src/analysis/events/event_style.dart';
+import 'package:insulink/src/cgm/cgm_store.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
 import 'package:insulink/src/theme/glucose_colors.dart';
@@ -10,7 +13,6 @@ import 'package:insulink/src/base/ink_panel.dart';
 import 'package:insulink/src/base/list_row.dart';
 import 'package:insulink/src/base/relative_day.dart';
 import 'package:insulink/src/localization/locales.dart';
-import 'package:insulink/src/sport/sport_format.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 
 /// Chronological log of notable events over the selected analysis window:
@@ -69,10 +71,8 @@ class EventLogView extends StatelessWidget {
   }
 
   /// Events of a kind, the urgent ones included ("glucose_low_urgent").
-  int _count(
-    List<({DateTime time, String type, int? value})> events,
-    String kind,
-  ) => events.where((event) => event.type.startsWith(kind)).length;
+  int _count(List<LoggedEvent> events, String kind) =>
+      events.where((event) => event.type.startsWith(kind)).length;
 }
 
 /// One count above the list: a dot in the zone colour, the kind, the number.
@@ -120,13 +120,12 @@ class _Counter extends StatelessWidget {
 class _EventRow extends StatelessWidget {
   const _EventRow({required this.event, required this.glucose});
 
-  final ({DateTime time, String type, int? value}) event;
+  final LoggedEvent event;
   final ProfileGlucoseState glucose;
 
   @override
   Widget build(BuildContext context) {
-    final style = _EventStyle.of(event.type, context);
-    final value = event.value;
+    final style = EventStyle.of(event.type, context);
     final time = MaterialLocalizations.of(context).formatTimeOfDay(
       TimeOfDay.fromDateTime(event.time),
       alwaysUse24HourFormat: true,
@@ -135,52 +134,12 @@ class _EventRow extends StatelessWidget {
       icon: style.icon,
       glyphColor: style.color,
       title: Locales.string(context, 'analysis.events.type.${event.type}'),
-      subtitle: value == null ? null : _formatGlucose(value),
+      subtitle: EventDetailText(event, glucose).text(context),
       subtitleColor: style.color,
       trailing: ListRowMeta(
         date: RelativeDay(event.time).label(context),
         time: time,
       ),
     );
-  }
-
-  /// The triggering glucose value in the user's display unit (e.g. "62 mg/dL").
-  String _formatGlucose(int mgdl) {
-    final shown = glucose.unit == GlucoseUnit.mmol
-        ? sportDecimal(glucose.toDisplay(mgdl), 1)
-        : '$mgdl';
-    return '$shown ${glucose.unit.label}';
-  }
-}
-
-/// The icon + colour for an event type. Unknown types fall back to a neutral
-/// dot so a future event slug still renders.
-class _EventStyle {
-  const _EventStyle(this.icon, this.color);
-  final IconData icon;
-  final Color color;
-
-  static _EventStyle of(String type, BuildContext context) {
-    final colors = Theme.of(context).extension<GlucoseColors>()!;
-    final scheme = Theme.of(context).colorScheme;
-    switch (type) {
-      case 'glucose_low':
-      case 'glucose_low_urgent':
-        return _EventStyle(PhosphorIconsBold.arrowDown, colors.low);
-      case 'glucose_high':
-      case 'glucose_high_urgent':
-        return _EventStyle(PhosphorIconsBold.arrowUp, colors.high);
-      case 'signal_loss':
-        return _EventStyle(
-          PhosphorIconsBold.wifiSlash,
-          scheme.onSurfaceVariant,
-        );
-      case 'new_sensor':
-        return _EventStyle(PhosphorIconsBold.plusCircle, colors.inRange);
-      case 'sensor_stopped':
-        return _EventStyle(PhosphorIconsBold.stopCircle, scheme.onSurface);
-      default:
-        return _EventStyle(PhosphorIconsFill.circle, scheme.onSurface);
-    }
   }
 }

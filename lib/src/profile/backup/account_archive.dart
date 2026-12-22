@@ -18,6 +18,7 @@ class AccountArchive {
     '/pump/history/',
     '/pump/contact/find/',
     '/insulin/delivery/find/',
+    '/insulin/loop/find/',
     '/nutrition/meals/find/',
     '/nutrition/drinks/find/',
     '/nutrition/products/find/',

@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:insulink/src/cgm/account_event_log.dart';
 import 'package:insulink/src/localization/service_strings.dart';
 import 'package:insulink/src/profile/notifications/notification_setting.dart';
 import 'package:insulink/src/profile/notifications/notification_threshold.dart';
@@ -41,6 +42,14 @@ class PodAlarmManager {
 
   /// Whether the pod was last seen delivering, so a stop is reported on the edge.
   bool _wasDelivering = true;
+
+  /// Whether the current stretch without contact is already in the event log,
+  /// which takes it once however long it lasts and however often it is said.
+  bool _unreachableLogged = false;
+
+  /// Every warning is written here whether or not silent mode or a setting
+  /// keeps its notification quiet: muting is about the sound, not the record.
+  static const _events = AccountEventLog();
 
   /// Notification ids, see [PodWarningKind].
   static final _expiryId = PodWarningKind.expiry.id;
@@ -142,6 +151,7 @@ class PodAlarmManager {
     if (remaining.isNegative) {
       await _fireOnce(
         store: store,
+        eventType: 'pod_expired',
         slug: _expiredSlug,
         id: _expiredId,
         titleKey: 'alarm.pod.expired.title',
@@ -156,6 +166,8 @@ class PodAlarmManager {
     }
     await _fireOnce(
       store: store,
+      eventType: 'pod_expiry_soon',
+      eventValue: remaining.inMinutes,
       slug: _expirySlug,
       id: _expiryId,
       titleKey: 'alarm.pod.expiry.title',
@@ -180,6 +192,8 @@ class PodAlarmManager {
     }
     await _fireOnce(
       store: store,
+      eventType: 'pod_reservoir_low',
+      eventValue: _events.hundredths(units),
       slug: _reservoirSlug,
       id: _reservoirId,
       titleKey: 'alarm.pod.reservoir.title',
@@ -204,6 +218,7 @@ class PodAlarmManager {
       await _plugin.cancel(id: _alarmId);
       return;
     }
+    await _events.record('pod_alarm', detail: alarm.kind.name);
     await _plugin.show(
       id: _alarmId,
       title: await _strings.get('alarm.pod.alarm.title'),
@@ -241,6 +256,7 @@ class PodAlarmManager {
     if (status.lifecycle == PodLifecycleStatus.deactivated) {
       return;
     }
+    await _events.record('pod_delivery_stopped');
     await _plugin.show(
       id: _stoppedId,
       title: await _strings.get('alarm.pod.stopped.title'),
@@ -268,8 +284,13 @@ class PodAlarmManager {
     final silence = now.difference(lastSeen);
     if (silence < unreachableAfter) {
       _unreachableNoticedAt = null;
+      _unreachableLogged = false;
       await _plugin.cancel(id: _unreachableId);
       return;
+    }
+    if (!_unreachableLogged) {
+      _unreachableLogged = true;
+      await _events.record('pod_unreachable', value: silence.inMinutes);
     }
     if ((await ProfileSilentState.load()).mutesNotifications) {
       return;
@@ -307,6 +328,7 @@ class PodAlarmManager {
   /// The body reuses the strings the pump page shows for the same cause, so the
   /// notification and the page cannot come to say different things.
   Future<void> loopStopped(PodLoopStop cause) async {
+    await _events.record('loop_stopped', detail: cause.localeKey);
     if ((await ProfileSilentState.load()).mutesNotifications) {
       return;
     }
@@ -320,12 +342,15 @@ class PodAlarmManager {
     );
   }
 
-  /// Fires a warning at most once per pod.
+  /// Fires a warning at most once per pod, and logs it as [eventType] once per
+  /// pod before anything can keep it quiet.
   ///
   /// Suppressed while silent WITHOUT marking it notified, so the one-shot still
-  /// fires once silent mode is turned off — the same rule the sensor warnings use.
+  /// fires once silent mode is turned off, the same rule the sensor warnings use.
   Future<void> _fireOnce({
     required PodStore store,
+    required String eventType,
+    int? eventValue,
     required String slug,
     required int id,
     required String titleKey,
@@ -333,6 +358,7 @@ class PodAlarmManager {
     required NotificationSetting setting,
     String? bodyArgument,
   }) async {
+    await _logOnce(store, slug, eventType, eventValue);
     if (store.alarmNotified(slug)) {
       return;
     }
@@ -353,6 +379,22 @@ class PodAlarmManager {
         android: await _channels.warning(),
       ),
     );
+  }
+
+  /// Logs a one-shot warning once per pod, under its own mark so a warning
+  /// held back by silent mode is still on record.
+  Future<void> _logOnce(
+    PodStore store,
+    String slug,
+    String eventType,
+    int? eventValue,
+  ) async {
+    final mark = '$slug.logged';
+    if (store.alarmNotified(mark)) {
+      return;
+    }
+    await store.setAlarmNotified(mark);
+    await _events.record(eventType, value: eventValue);
   }
 
   String _alarmBodyKey(PodAlarmKind kind) => switch (kind) {

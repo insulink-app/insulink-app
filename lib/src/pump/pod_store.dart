@@ -27,6 +27,7 @@ part 'pod_basal_ledger.dart';
 part 'pod_contact_log.dart';
 part 'pod_delivery_log.dart';
 part 'loop/loop_journal.dart';
+part 'loop/loop_journal_upload.dart';
 part 'loop/loop_micro_bolus_ledger.dart';
 part 'pod_split_bolus.dart';
 part 'pod_status_cache.dart';

@@ -5,8 +5,9 @@ import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/overview/overview_notice.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:insulink/src/sport/sport_format.dart';
+import 'package:insulink/src/theme/status_colors.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// What became of a bolus that did not simply run its course: one the user
 /// stopped, one the pod refused, or one whose fate the app cannot establish.
@@ -15,9 +16,10 @@ import 'package:insulink/src/sport/sport_format.dart';
 /// meal on file carries less insulin than the user asked for, and only they can
 /// put that right.
 ///
-/// Deliberately quiet: a neutral panel with a small amber glyph, not a red slab.
-/// Nothing here is an emergency — the pod stopped doing something — and shouting
-/// about it next to the glucose reading would drown out the alarms that are.
+/// A bolus the user stopped is told quietly: they did it themselves. One the
+/// pod refused, or whose fate is unknown, is drawn in the danger tone with a
+/// headline, because the user believes insulin is on its way and acts on that
+/// belief; a grey panel was too easy to read past.
 class StoppedBolusNotice extends StatelessWidget {
   const StoppedBolusNotice({
     super.key,
@@ -34,13 +36,28 @@ class StoppedBolusNotice extends StatelessWidget {
     if (message == null) {
       return const SizedBox.shrink();
     }
+    final failure = controller.cancelledBolus == null
+        ? dispatcher.failure
+        : null;
     return OverviewNotice(
       dismissKey: 'stopped-bolus',
-      icon: PhosphorIconsBold.info,
+      icon: failure == null
+          ? PhosphorIconsBold.info
+          : PhosphorIconsFill.warningOctagon,
+      title: failure == null ? null : _failureTitle(context, failure),
+      tone: failure == null ? null : context.danger,
       message: message,
       onDismiss: _dismiss,
     );
   }
+
+  String _failureTitle(BuildContext context, BolusDeliveryResult failure) =>
+      Locales.string(
+        context,
+        failure.status == BolusDeliveryStatus.unknown
+            ? 'pump.bolus.unconfirmed_title'
+            : 'pump.bolus.failed_title',
+      );
 
   /// The stopped-bolus figure wins over a dispatcher failure: it is the more
   /// specific answer, and it carries the number the user needs.

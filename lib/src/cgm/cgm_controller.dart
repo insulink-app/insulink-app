@@ -446,7 +446,7 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Logged events (lows/highs, signal loss, sensor swap/stop) over the currently
   /// selected analysis window, newest first — drives the events page.
-  List<({DateTime time, String type, int? value})> get statsEvents {
+  List<LoggedEvent> get statsEvents {
     final store = _store;
     if (store == null) {
       return [];
@@ -483,10 +483,8 @@ class CgmController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Logged events in an explicit `[from, to]` window, newest first: the
   /// weekly review counts its lows from here.
-  List<({DateTime time, String type, int? value})> eventsBetween(
-    DateTime from,
-    DateTime to,
-  ) => _store?.eventsBetween(from, to) ?? [];
+  List<LoggedEvent> eventsBetween(DateTime from, DateTime to) =>
+      _store?.eventsBetween(from, to) ?? [];
 
   /// Builds a reading from a persisted/IPC map. The trend field is keyed
   /// differently by the cached headline ('trend') and the live service payload

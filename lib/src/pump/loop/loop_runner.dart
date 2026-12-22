@@ -501,7 +501,7 @@ class PodLoopRunner {
     if (store.loopMode == PodLoopMode.off) {
       return;
     }
-    await store.stopLoop(cause);
+    await store.stopLoop(cause, at: now());
     onLog('loop switched back to the basal schedule: ${cause.name}');
     try {
       await notifyStopped(cause);

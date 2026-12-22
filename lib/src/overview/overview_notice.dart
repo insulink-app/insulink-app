@@ -8,6 +8,9 @@ import 'package:flutter/material.dart';
 /// something back and ends when tapped, while this one is a fact told once and
 /// taken in once.
 ///
+/// A [tone] turns it into a warning: tinted and rimmed in that colour, for the
+/// one fact that must not be read past (a bolus that did not go in).
+///
 /// Dismissed by a swipe as well as by a tap, because a swipe is what a phone
 /// user reaches for on a card they have read, and these notices sit above the
 /// glucose reading until they are gone.
@@ -21,6 +24,7 @@ class OverviewNotice extends StatelessWidget {
     this.title,
     this.onTap,
     this.action,
+    this.tone,
   });
 
   /// What tells this notice apart from its neighbours, for [Dismissible].
@@ -43,6 +47,9 @@ class OverviewNotice extends StatelessWidget {
   /// read (the pod's alerts, acknowledged right here).
   final Widget? action;
 
+  /// The warning colour, or null for the quiet neutral panel.
+  final Color? tone;
+
   @override
   Widget build(BuildContext context) {
     return Dismissible(
@@ -57,9 +64,17 @@ class OverviewNotice extends StatelessWidget {
 
   Widget _panel(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final warning = tone;
     return Material(
-      color: scheme.onSurface.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(16),
+      color:
+          warning?.withValues(alpha: 0.10) ??
+          scheme.onSurface.withValues(alpha: 0.04),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: warning == null
+            ? BorderSide.none
+            : BorderSide(color: warning.withValues(alpha: 0.40)),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap ?? onDismiss,
@@ -68,7 +83,11 @@ class OverviewNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+              Icon(
+                icon,
+                size: warning == null ? 18 : 22,
+                color: warning ?? scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 10),
               Expanded(child: _text(scheme)),
             ],
@@ -89,7 +108,7 @@ class OverviewNotice extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
+              color: tone ?? scheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),

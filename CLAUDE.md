@@ -769,6 +769,9 @@ the widget cannot drift away from the app on what is in range.
 - `docs/MEAL_CAMERA.md` — the meal camera's held shutter: the recording armed
   in advance (CameraX rebuilds its session on every start and stop), stills
   instead of video frames (keyframes only), the looping video and the haptics.
+- `docs/EVENTS.md` — the **event log**: every warning, pump command and failed
+  delivery as an event on the account, the `value;detail` wire form, and the
+  full list of types.
 - `docs/SLEEP_IMPORT.md` — the Health Connect sleep import: the UI's and the
   service's import, the inbox the service hands its read over in, why the
   archive merges per metric, the upload retry, and the morning sleep summary.

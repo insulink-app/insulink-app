@@ -1,6 +1,8 @@
+import '../account_event_log.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../injection/bolus_delivery.dart';
+import '../../injection/bolus_failure_log.dart';
 import '../../nutrition/meal/meal_store.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../pump/loop/loop_glucose.dart';
@@ -135,6 +137,9 @@ class SplitBolusRunner {
     if (outcome.recordedUnits > 0) {
       await const SplitBolusPartLog().record(outcome, plan, glucose);
     }
+    if (!_busyKeys.contains(outcome.detailKey)) {
+      await const BolusFailureLog().record(outcome, plan.parts.first.units);
+    }
     return _settle(store, ours, outcome);
   }
 
@@ -206,6 +211,10 @@ class SplitBolusRunner {
 
   Future<bool> _abandon(PodStore store, String bodyKey) async {
     await store.clearSplitBolus();
+    await const AccountEventLog().record(
+      'split_bolus_stopped',
+      detail: bodyKey.split('.').last,
+    );
     await _alarms.notifyAdvisoryOutcome(
       bodyKey,
       const [],
