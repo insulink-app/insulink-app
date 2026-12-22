@@ -2,8 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/activity_mode/activity_mode_settings.dart';
+import 'package:insulink/src/injection/pre_bolus/pre_bolus_settings.dart';
+import 'package:insulink/src/injection/pre_bolus/switched_off_routines.dart';
+import 'package:insulink/src/injection/split_suggestion.dart';
+import 'package:insulink/src/profile/notifications/notification_setting.dart';
+import 'package:insulink/src/profile/notifications/notification_threshold.dart';
 import 'package:insulink/src/profile/night/night_mode.dart';
+import 'package:insulink/src/profile/notifications/alarm_tone.dart';
 import 'package:insulink/src/profile/security/profile_security_state.dart';
+import 'package:insulink/src/pump/loop/loop_micro_bolus_settings.dart';
 import 'package:insulink/src/pump/loop/loop_mode_backup.dart';
 import 'package:insulink/src/pump/loop/loop_settings.dart';
 
@@ -26,6 +33,11 @@ enum RemoteSettingsGroup {
 /// panel, another phone, or someone who stole a session. Adopting a correction
 /// factor, a basal profile or a muted alarm from there unseen would let them
 /// change a dose from afar. Everything else is still adopted directly.
+///
+/// The pre-bolus offer and the split suggestion count as dosing: they decide
+/// whether insulin is offered and how a bolus is divided. A warning switched
+/// off counts as an alarm, and so do the number it fires at and its tone,
+/// which can be set to none.
 class RemoteSettingsReview {
   const RemoteSettingsReview([this._storage = const FlutterSecureStorage()]);
 
@@ -33,7 +45,7 @@ class RemoteSettingsReview {
   static const String storageKey = 'settings.pending_remote';
 
   static final Map<String, RemoteSettingsGroup> _groups = {
-    for (final key in const [
+    for (final key in [
       'bolus_correction_factor',
       'bolus_carb_factor',
       'bolus_correction_schedule',
@@ -41,12 +53,21 @@ class RemoteSettingsReview {
       'bolus_max',
       'bolus_insulin_duration_h',
       'basal_profiles',
+      PreBolusSettings.enabled.storageKey,
+      ...PreBolusSettings.thresholds.map((threshold) => threshold.storageKey),
+      SwitchedOffRoutines.storageKey,
+      ...SplitSuggestion.switches.map((setting) => setting.storageKey),
+      ...SplitSuggestion.thresholds.map((threshold) => threshold.storageKey),
     ])
       key: RemoteSettingsGroup.dosing,
     for (final key in const ['glucose_target_low', 'glucose_target_high'])
       key: RemoteSettingsGroup.targets,
     for (final key in [
       ...LoopSettings.all.map((setting) => setting.storageKey),
+      ...LoopMicroBolusSettings.toggles.map((toggle) => toggle.storageKey),
+      ...LoopMicroBolusSettings.thresholds.map(
+        (threshold) => threshold.storageKey,
+      ),
       ...ActivityModeSettings.all.map((setting) => setting.storageKey),
       ActivityModeSettings.enabled.storageKey,
       LoopModeBackup.key,
@@ -62,6 +83,13 @@ class RemoteSettingsReview {
       'notifications',
       'alarm_sound',
       'connection_lost_alert',
+      NotificationSetting.expiry.storageKey,
+      NotificationSetting.advisory.storageKey,
+      NotificationSetting.podExpiry.storageKey,
+      NotificationThreshold.podExpiry.storageKey,
+      NotificationSetting.podInsulin.storageKey,
+      NotificationThreshold.podInsulin.storageKey,
+      ...AlarmSlot.values.map((slot) => slot.toneStorageKey),
       'silent_mode',
       'silent_tones',
       'silent_window_min',

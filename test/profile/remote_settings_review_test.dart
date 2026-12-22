@@ -57,6 +57,67 @@ void main() {
     },
   );
 
+  test(
+    'micro bolus settings from the account are held as automation',
+    () async {
+      await ProfileSettings().adopt({
+        'loop_micro_bolus_enabled': 'true',
+        'loop_micro_bolus_max_tenths': '30',
+        'loop_micro_bolus_max_per_hour': '10',
+      });
+      expect(storage.containsKey('loop_micro_bolus_enabled'), isFalse);
+      expect(storage.containsKey('loop_micro_bolus_max_tenths'), isFalse);
+      expect(storage.containsKey('loop_micro_bolus_max_per_hour'), isFalse);
+      expect(await const RemoteSettingsReview().groups(), [
+        RemoteSettingsGroup.automation,
+      ]);
+    },
+  );
+
+  test('every micro bolus setting the account carries is reviewed', () async {
+    const review = RemoteSettingsReview();
+    final pushed = await ProfileSettings.collect();
+    final keys = pushed.keys.where((key) => key.startsWith('loop_micro_bolus'));
+    expect(keys, hasLength(9));
+    expect(keys.where((key) => !review.isReviewed(key)), isEmpty);
+  });
+
+  test('a pod or sensor warning switched off or moved is held', () async {
+    const changes = {
+      'pod_expiry_alert': 'false',
+      'pod_expiry_hours': '1',
+      'pod_insulin_alert': 'false',
+      'pod_insulin_units': '5',
+      'sensor_expiry_alert': 'false',
+      'predictive_advisory_alert': 'false',
+      'alarm_tone_low_urgent': 'off',
+    };
+    await ProfileSettings().adopt(changes);
+    expect(storage.keys.where(changes.containsKey), isEmpty);
+    expect(await const RemoteSettingsReview().pending(), changes);
+    expect(await const RemoteSettingsReview().groups(), [
+      RemoteSettingsGroup.alarms,
+    ]);
+  });
+
+  test(
+    'the pre-bolus offer and the split suggestion are held as dosing',
+    () async {
+      const changes = {
+        'pre_bolus_offer': 'true',
+        'pre_bolus_share_percent': '100',
+        'pre_bolus_routines_off': '["breakfast"]',
+        'split_suggestion_automatic': 'true',
+        'split_suggestion_now_percent': '75',
+      };
+      await ProfileSettings().adopt(changes);
+      expect(storage.keys.where(changes.containsKey), isEmpty);
+      expect(await const RemoteSettingsReview().groups(), [
+        RemoteSettingsGroup.dosing,
+      ]);
+    },
+  );
+
   test('a reviewed value equal to the one in use is not held', () async {
     await ProfileSettings().adopt({
       'bolus_correction_factor': '${ProfileBolusState.defCorrection}',

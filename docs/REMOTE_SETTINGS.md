@@ -20,11 +20,22 @@ the one in use; it is held under `settings.pending_remote` instead:
 
 | Group | Keys |
 |---|---|
-| Bolus and basal | correction and carb factor (the single values and the hourly schedules), maximum bolus, insulin duration, basal profiles |
+| Bolus and basal | correction and carb factor (the single values and the hourly schedules), maximum bolus, insulin duration, basal profiles, the pre-bolus offer (switch, lead, share, snooze, window, the routines switched off), the split suggestion (both switches, fat limit, share at once, duration) |
 | Target range | `glucose_target_low`, `glucose_target_high` (the automation aims at their middle) |
-| Automation | the three `LoopSettings` limits, the activity-mode settings, `loop_mode_backup` |
-| Alarms | the glucose alarm thresholds, `notifications`, `alarm_sound`, `connection_lost_alert`, silent mode, night mode and its pulse limit, battery saver |
+| Automation | the three `LoopSettings` limits, every micro-bolus switch and number (`LoopMicroBolusSettings.toggles` and `.thresholds`), the activity-mode settings, `loop_mode_backup` |
+| Alarms | the glucose alarm thresholds, `notifications`, `alarm_sound`, each alarm's tone (`alarm_tone_*`, which can be off), `connection_lost_alert`, `sensor_expiry_alert`, `predictive_advisory_alert`, the pod expiry and pod insulin warnings with the number each fires at, silent mode, night mode and its pulse limit, battery saver |
 | Fingerprint prompts | every `guard_*` switch |
+
+The rule for a new setting: when it can change how much insulin is given or
+offered, or can keep a warning from reaching the user, it goes into
+`RemoteSettingsReview._groups`. The card names only the group, so a new key
+needs no string of its own.
+
+Adopted directly, on purpose: the eat timer (it only asks to wait with eating,
+gives no insulin, and its limits near a low are not settings), the pod's own
+confirmation beeps, the half-time, training, band battery, weekly and sleep
+notifications, the lock-screen notification, the glucose unit,
+the prediction overlay, goals, layouts, language and theme.
 
 `RemoteSettingsCard` (top of the overview) names the groups and asks. Taking
 them over needs the fingerprint or device PIN where the phone has one,
