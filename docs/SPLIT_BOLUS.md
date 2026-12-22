@@ -112,7 +112,16 @@ changed plan without anything else to update.
   `SplitBolusPlan.sameAs`). A part on its way, a part given meanwhile or a plan
   that ended refuse it with a message; written anyway, the change would plan a
   part again that already went in. The card's button is off while the send
-  mark is set.
+  mark is set, and the sheet then starts again from the plan as stored.
+- **A change waits while the next part is due within a minute or overdue**
+  (`SplitBolusChange.busyAt`). The app and the service share no lock, so both
+  checking the store right before they write still leaves an instant in which
+  a change could land on a part going out. Kept a minute clear of every part's
+  time, the two never meet. The rise guard can bring a part forward at any
+  tick; that is the one case this does not cover, and it needs the change and
+  the rushed send to fall into the same few milliseconds.
+- **The sheet reads the plan from the store when it opens**, not from the
+  overview's copy, which may be a part behind the service.
 - **The service reads the store again right before it marks a part as
   sending** (`SplitBolusRunner._give`). Between opening the store and the mark
   it reads glucose, the profile and the meal log, and a plan changed or

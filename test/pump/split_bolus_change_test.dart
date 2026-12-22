@@ -7,7 +7,7 @@ import 'fake_secure_storage.dart';
 
 void main() {
   final confirmedAt = DateTime(2026, 11, 9, 18);
-  final openedAt = confirmedAt.add(const Duration(minutes: 20));
+  final openedAt = confirmedAt.add(const Duration(minutes: 5));
 
   /// 2 U over an hour: four parts of 10 pulses from 18:15 to 19:00.
   SplitBolusPlan runningPlan() => SplitBolusPlan.spread(
@@ -110,6 +110,35 @@ void main() {
 
     expect(applied, isFalse);
     expect(store.splitBolus!.sendingSince, isNotNull);
+  });
+
+  test('a change waits while the next part is due within a minute', () async {
+    final plan = runningPlan();
+    final store = await storeHolding(plan);
+    final almostDue = plan.parts.first.at.subtract(const Duration(seconds: 30));
+
+    final applied = await changeOf(plan).less!.applyTo(store, now: almostDue);
+
+    expect(changeOf(plan).busyAt(almostDue), isTrue);
+    expect(changeOf(plan).busyAt(openedAt), isFalse);
+    expect(applied, isFalse);
+    expect(store.splitBolus!.pulses, 40);
+  });
+
+  test('a refused change starts again from the plan as it is now', () {
+    final plan = runningPlan();
+    final later = openedAt.add(const Duration(minutes: 15));
+
+    final restarted = changeOf(
+      plan,
+      maxBolusUnits: 3,
+    ).more!.over(120).restartedFrom(plan.afterFirst!, now: later);
+
+    expect(restarted.plan.pulses, 30);
+    expect(restarted.pulses, 30);
+    expect(restarted.raises, isFalse);
+    expect(restarted.overMinutes, 60);
+    expect(restarted.maxPulses, 60);
   });
 
   test('a change does not bring back a plan that ended', () async {

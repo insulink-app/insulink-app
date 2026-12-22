@@ -18,12 +18,23 @@ class SplitBolusChange {
     required this.maxPulses,
   });
 
-  /// Starts from [plan] as it stands at [now]: its whole rest, over the
-  /// shortest of [overMinuteOptions] that still holds the time it has left.
+  /// Starts from [plan] as it stands at [now], up to the max bolus.
   factory SplitBolusChange.of(
     SplitBolusPlan plan, {
     required DateTime now,
     required int maxBolusUnits,
+  }) => SplitBolusChange._startingFrom(
+    plan,
+    now: now,
+    maxPulses: maxBolusUnits * 100 ~/ PodBolusAmount.unitHundredthsPerPulse,
+  );
+
+  /// The whole rest of [plan], over the shortest of [overMinuteOptions] that
+  /// still holds the time it has left at [now].
+  factory SplitBolusChange._startingFrom(
+    SplitBolusPlan plan, {
+    required DateTime now,
+    required int maxPulses,
   }) {
     final left = plan.endsAt.difference(now).inMinutes;
     return SplitBolusChange(
@@ -33,9 +44,16 @@ class SplitBolusChange {
         (minutes) => minutes >= left,
         orElse: () => overMinuteOptions.last,
       ),
-      maxPulses: maxBolusUnits * 100 ~/ PodBolusAmount.unitHundredthsPerPulse,
+      maxPulses: maxPulses,
     );
   }
+
+  /// How close to its time the next part must be for a change to wait. The
+  /// service gives a part within a tick of its time, and the two isolates
+  /// share no lock: a change written in the instant a part goes out would plan
+  /// that part again. Kept clear of the tick, the change and the send never
+  /// meet.
+  static const dueSoon = Duration(minutes: 1);
 
   /// The spreads on offer, the ones the bolus calculator has.
   static const overMinuteOptions = SplitBolusChoice.overMinuteOptions;
@@ -71,6 +89,20 @@ class SplitBolusChange {
     maxPulses: maxPulses,
   );
 
+  /// A fresh start from [fresh], the plan as the store holds it now, with the
+  /// same ceiling. What was set before is dropped on purpose: it was chosen
+  /// looking at a rest that has changed since.
+  SplitBolusChange restartedFrom(
+    SplitBolusPlan fresh, {
+    required DateTime now,
+  }) => SplitBolusChange._startingFrom(fresh, now: now, maxPulses: maxPulses);
+
+  /// Whether the next part of the plan is being sent, due within [dueSoon] or
+  /// overdue at [now], so the service is about to act on it.
+  bool busyAt(DateTime now) =>
+      plan.sendingSince != null ||
+      !plan.parts.first.at.isAfter(now.add(dueSoon));
+
   /// The plan this change makes when applied at [now].
   SplitBolusPlan planFrom(DateTime now) => plan.changed(
     pulses: pulses,
@@ -84,10 +116,13 @@ class SplitBolusChange {
   /// The service works the plan off in its own isolate. A part on its way to
   /// the pod (the send mark), a part given or the plan ended while the sheet
   /// was open all leave a different plan in the store, and writing over any of
-  /// them would plan insulin again that has already gone in.
+  /// them would plan insulin again that has already gone in. A part about to
+  /// go out ([busyAt]) waits for the same reason.
+  ///
+  /// Either way [store] holds the current plan afterwards.
   Future<bool> applyTo(PodStore store, {required DateTime now}) async {
     await store.reload();
-    if (plan.sendingSince != null || !plan.sameAs(store.splitBolus)) {
+    if (busyAt(now) || !plan.sameAs(store.splitBolus)) {
       return false;
     }
     await store.saveSplitBolus(planFrom(now));

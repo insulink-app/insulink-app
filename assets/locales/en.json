@@ -858,7 +858,7 @@
         "summary": "# U, first part at #, last part at #",
         "raises": "This is more insulin than you confirmed. You confirm it like a bolus.",
         "apply": "Apply",
-        "moved_on": "The delayed bolus has moved on: a part is being delivered or was just delivered. Close this and open it again."
+        "moved_on": "The delayed bolus has moved on, or a part is due or on its way right now. The values show where it stands. Check them and apply again in a moment."
       }
     }
   },

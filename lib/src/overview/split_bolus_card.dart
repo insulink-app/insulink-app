@@ -71,7 +71,7 @@ class SplitBolusCard extends StatelessWidget {
           ),
           TextButton(
             onPressed: plan.sendingSince == null
-                ? () => openSplitBolusChangeSheet(context, plan)
+                ? () => openSplitBolusChangeSheet(context)
                 : null,
             child: LocaleText('pump.split_bolus.change._'),
           ),
