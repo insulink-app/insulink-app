@@ -46,7 +46,8 @@ So the rest goes out as **ordinary boluses every 15 minutes**
 | Stored in the pod store (`pod.split_bolus`, cleared on `forgetPod`) | `lib/src/pump/pod_split_bolus.dart` |
 | Controls + how a dose divides | `lib/src/injection/injection_split_bolus.dart`, `split_bolus_choice.dart` |
 | Gives the parts, logs each | `lib/src/cgm/service/split_bolus_runner.dart`, `split_bolus_part_log.dart` |
-| Overview card with "Abbrechen" | `lib/src/overview/split_bolus_card.dart` |
+| Overview card with "Ändern" and "Abbrechen" | `lib/src/overview/split_bolus_card.dart` |
+| Changing the rest | `lib/src/pump/split_bolus_change.dart`, `lib/src/overview/split_bolus_change_sheet.dart` |
 
 ## Load-bearing rules (each one was a bug first)
 
@@ -93,6 +94,31 @@ So the rest goes out as **ordinary boluses every 15 minutes**
   sensor data brings nothing forward.
 - **The plan check per tick is one key read** (`containsKey`); opening the pod
   store decrypts the whole keystore.
+
+## Changing a running plan
+
+"Ändern" on the overview card opens a sheet for the rest only: the amount on
+the pulse grid, from one pulse up to the max bolus, and one of the calculator's
+spreads. Applied, the rest is spread anew from that moment
+(`SplitBolusPlan.changed`), so the first part follows 15 minutes later, and it
+keeps the plan's `mealKey`, so insulin on board and the carb cover follow the
+changed plan without anything else to update.
+
+- **More insulin passes the bolus gate** (`GuardedAction.bolus`), as the bolus
+  it was confirmed with did. Less insulin or another spread does not, like the
+  cancel.
+- **A change is only written over the plan the sheet was opened for**
+  (`SplitBolusChange.applyTo` reloads the store and compares with
+  `SplitBolusPlan.sameAs`). A part on its way, a part given meanwhile or a plan
+  that ended refuse it with a message; written anyway, the change would plan a
+  part again that already went in. The card's button is off while the send
+  mark is set.
+- **The service reads the store again right before it marks a part as
+  sending** (`SplitBolusRunner._give`). Between opening the store and the mark
+  it reads glucose, the profile and the meal log, and a plan changed or
+  cancelled in that time used to be written back from the service's older copy.
+- Every part still passes the low guard and the delivery ceilings when it falls
+  due, so a raised rest cannot go past the max bolus per part or per hour.
 
 ## Insulin on board and carb cover
 
