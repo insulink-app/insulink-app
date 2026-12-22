@@ -43,8 +43,15 @@ class Request {
   /// The only endpoints that work without a session. Everything else is not even
   /// attempted without one (guest mode): the reply would be a 403, and that
   /// clears the session and sends the user back to the sign-in page.
-  static const _publicPaths = {"/signin/", "/signup/", "/refresh/"};
+  static const _publicPaths = {"/signin/", "/signup/", _refreshPath};
+  static const String _refreshPath = "/refresh/";
+
+  /// How often one request may refresh the session and go out again. A server
+  /// that keeps answering 417 right after a successful refresh would otherwise
+  /// be asked without end.
+  static const int _maxRefreshes = 2;
   int _retries = 0;
+  int _refreshes = 0;
 
   /// Whether [abortTrigger] dropped the last attempt, which is never retried.
   bool _aborted = false;
@@ -107,7 +114,8 @@ class Request {
       await RequestReset().reset(context);
       return response;
     }
-    if (response?.statusCode == 417) {
+    if (response?.statusCode == 417 && _mayRefresh) {
+      _refreshes += 1;
       var refreshResult = await _refresh.refresh(context);
       if (refreshResult == true) {
         return await send(context);
@@ -116,6 +124,11 @@ class Request {
     }
     return response;
   }
+
+  /// Whether a 417 is answered with a refresh and a retry. Never for the
+  /// refresh call itself: it runs inside the shared refresh, so refreshing
+  /// from it would wait on its own outcome and stall every request behind it.
+  bool get _mayRefresh => path != _refreshPath && _refreshes < _maxRefreshes;
 
   Future<Response?> generateResponse(Map<String, String> headers) async {
     if (method == "GET") {
