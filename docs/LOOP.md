@@ -374,6 +374,23 @@ cannot explain a stretch where none did.
 | notification | each self-stop, once |
 | bolus sheet | the automation's share of insulin on board, named, so a suggestion that comes out low is explainable rather than surprising |
 
+### The journal on the account
+
+The phone keeps only the newest 288 cycles and drops them with the pod, so
+`LoopJournalSync` (`loop/loop_journal_sync.dart`) hands every cycle to the
+account (`POST /insulin/loop/sync/`, table `loop_cycles`), each in its own
+storage form (`PodLoopCycle.toJson`). Every self stop goes along as
+`{at, cause}` (table `loop_stops`): `stopLoop` queues it next to `loopStop`,
+which only ever names the latest one and is cleared on re-engaging. Append
+only, like the basal sync: the account inserts the times it has not seen, so a
+repeat is harmless. It runs after every pod poll and before a pod is let go,
+drains a backlog in batches of 100, and marks only what was accepted: the
+newest accepted cycle time (`pod.loop.pushed_until`) and the accepted stops,
+which leave the `pod.loop.pending_stops` queue. Neither key is cleared with the
+pod. A cycle that rolls off the 288 before the account was reachable for a day
+is lost, and so is one dated before the mark after the clock moved backwards.
+`/insulin/loop/find/` reads it all back for the account archive.
+
 ## A rate the user set is an instruction
 
 If the user sets a temporary basal by hand, say before going running, the
@@ -460,6 +477,7 @@ built-in default profile is never sent by itself.
 | `loop_safety_test.dart` | each ceiling binds and says so; suspension outranks everything; grid snapping rounds down |
 | `loop_hypo_bound_test.dart` | the hypo property by sweep; nothing delivered under the threshold; a stuck-high sensor cannot stack insulin |
 | `loop_journal_test.dart` | billing a cycle for the time it ran, the fuse cap, the loop's own insulin on board |
+| `loop_journal_sync_test.dart` | the push sends unsent cycles oldest first plus the queued stops, an accepted push is not sent again, a refused one keeps everything |
 | `loop_runner_test.dart` | mode behaviour, cancel-before-program, booking before replacing, standing down and announcing it, deferring to a user rate, re-reading the mode before acting |
 | `loop_switch_test.dart` | what blocks engaging, and that switching off leaves the automation off even when the pod cannot be reached |
 | `loop_micro_bolus_test.dart` | when a micro bolus is allowed at all; every ceiling binds it; the rate stays at schedule next to it |

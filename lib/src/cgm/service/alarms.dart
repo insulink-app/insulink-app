@@ -1,3 +1,4 @@
+import 'package:insulink/src/cgm/account_event_log.dart';
 import '../stuck_value/stuck_value_detector.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -222,6 +223,13 @@ class G7AlarmManager {
   G7AlarmLevel _last = G7AlarmLevel.none;
   bool _lowAdvisoryArmed = true;
   bool _highAdvisoryArmed = true;
+
+  /// The pre-warning already in the event log, so a forecast that stays in
+  /// its zone is logged once, silent mode or not. Cleared when it lapses.
+  AdvisoryLevel? _advisoryLogged;
+
+  /// Where every warning this manager raises is documented (`docs/EVENTS.md`).
+  static const _events = AccountEventLog();
 
   /// Notification id for the sensor-expiry warning (kept clear of the glucose
   /// alarm ids, which use [G7AlarmLevel.index] 0–4).
@@ -536,6 +544,7 @@ class G7AlarmManager {
       (low: glucose.low, high: glucose.high),
     );
     if (level == AdvisoryLevel.none) {
+      _advisoryLogged = null;
       await _clearAdvisory();
       return;
     }
@@ -545,6 +554,7 @@ class G7AlarmManager {
     if (level == AdvisoryLevel.high && !_highAdvisoryArmed) {
       return;
     }
+    await _logAdvisory(level, mgdl);
     final silent = await ProfileSilentState.load();
     if (silent.mutesNotifications) {
       return;
@@ -569,6 +579,16 @@ class G7AlarmManager {
     } else {
       _highAdvisoryArmed = false;
     }
+  }
+
+  /// Logs a pre-warning once per stretch in its zone, with the glucose it was
+  /// raised at.
+  Future<void> _logAdvisory(AdvisoryLevel level, int mgdl) async {
+    if (_advisoryLogged == level) {
+      return;
+    }
+    _advisoryLogged = level;
+    await _events.record('forecast_${level.name}', value: mgdl);
   }
 
   /// Re-arm an advisory once the FORECAST has recovered clearly past the alarm
@@ -876,6 +896,11 @@ class G7AlarmManager {
   /// because they are a photo estimate and the button acts on them unseen. The
   /// offer ages from the photo, and Android withdraws it at the same moment.
   Future<void> notifyMealBolusMissing(PendingMealBolus pending) async {
+    await _events.record(
+      'meal_bolus_missing',
+      value: _events.hundredths(pending.units),
+      detail: '${pending.meal.carbs.round()}',
+    );
     final action = await _correctionAction(
       pending.units,
       actionId: mealBolusAction,
@@ -912,6 +937,7 @@ class G7AlarmManager {
     if ((await ProfileSilentState.load()).mutesNotifications) {
       return false;
     }
+    await _events.record('sensor_stuck', value: run.mgdl);
     final unit = (await ProfileGlucoseState.loadThresholds()).unit;
     await _plugin.show(
       id: _stuckValueId,
@@ -942,6 +968,10 @@ class G7AlarmManager {
     if (action == null) {
       return false;
     }
+    await _events.record(
+      'pre_bolus_offered',
+      value: _events.hundredths(offer.units),
+    );
     await _plugin.show(
       id: _preBolusOfferId,
       title: await _strings.get('alarm.pre_bolus.title'),
@@ -982,6 +1012,10 @@ class G7AlarmManager {
   /// Warn that a pre-bolus went in and no meal followed. Not held back by
   /// silent mode: that insulin is acting with no carbs against it.
   Future<void> notifyPreBolusUnmatched(double units) async {
+    await _events.record(
+      'pre_bolus_unmatched',
+      value: _events.hundredths(units),
+    );
     await _plugin.show(
       id: _preBolusUnmatchedId,
       title: await _strings.get('alarm.pre_bolus.unmatched_title'),
@@ -1003,6 +1037,7 @@ class G7AlarmManager {
   /// glucose no longer allows it. Not held back by silent mode: the bolus is
   /// acting and they are waiting for this.
   Future<void> notifyEatNow(LoopGlucose glucose, {required bool early}) async {
+    await _events.record('eat_now', detail: early ? 'early' : 'on_time');
     await _plugin.show(
       id: EatTimerShade.notificationId,
       title: await _strings.get('alarm.eat_now.title'),
@@ -1020,6 +1055,10 @@ class G7AlarmManager {
   /// Should no service be left to do that, Android withdraws it by itself
   /// once the overview card would be gone too.
   Future<void> notifyEatWait(EatTimer timer, DateTime now) async {
+    await _events.record(
+      'eat_wait',
+      value: timer.eatAt.difference(now).inMinutes,
+    );
     await _plugin.show(
       id: EatTimerShade.notificationId,
       title: await _strings.get('alarm.eat_wait.title'),
@@ -1122,6 +1161,7 @@ class G7AlarmManager {
     if ((await ProfileSilentState.load()).mutesNotifications) {
       return false;
     }
+    await _events.record('band_battery_low', value: percent);
     await _plugin.show(
       id: _bandBatteryId,
       title: await _strings.get('alarm.band_battery.title'),
@@ -1194,6 +1234,7 @@ class G7AlarmManager {
     }
     await store.setExpiryNotified(key);
     final hours = (remaining / 3600).ceil();
+    await _events.record('sensor_expiry_soon', value: remaining ~/ 60);
     await _plugin.show(
       id: _expiryId,
       title: await _strings.get('alarm.expiry.title'),

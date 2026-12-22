@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:insulink/src/cgm/cgm_store.dart';
 import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
@@ -103,6 +104,18 @@ void main() {
     await pumpEventQueue();
 
     expect(delivered, isFalse);
+  });
+
+  test('a failed bolus is written to the event log with its dose', () async {
+    await submit(opensSplit: false);
+    await pumpEventQueue();
+
+    final events = (await CgmStore.open()).eventsBetween(
+      DateTime.fromMillisecondsSinceEpoch(0),
+      DateTime.now(),
+    );
+    expect(events.single.type, startsWith('bolus_'));
+    expect(events.single.value, 100);
   });
 
   test('a failed ordinary bolus leaves a running split alone', () async {

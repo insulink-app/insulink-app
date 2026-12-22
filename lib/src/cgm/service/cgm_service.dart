@@ -37,6 +37,7 @@ import 'sensor_link_set.dart';
 import '../sensor_slots.dart';
 import '../cgm_connection.dart';
 import '../event_sync.dart';
+import '../sensor_state_log.dart';
 import '../glucose_prediction.dart';
 import '../glucose_backlog.dart';
 import '../glucose_sync.dart';
@@ -94,6 +95,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
   /// Warns once per episode when the sensor keeps repeating one value
   /// (`docs/STUCK_SENSOR.md`). Built with [_alarms], whose plumbing it posts to.
   StuckValueAlarm? _stuckValue;
+  final SensorStateLog _sensorState = SensorStateLog();
   BandBatteryWatch? _bandBattery;
   WeeklySummaryNotice? _weeklySummary;
   PreBolusCheck? _preBolus;
@@ -421,6 +423,7 @@ class CgmTaskHandler extends TaskHandler implements SensorLinkEvents {
       }
     }
     SensorSync().sync(store);
+    unawaited(_sensorState.observe(reading.state, store.sensorType));
     // Fall back to the active sensor's nominal lifetime when the connection
     // hasn't reported its own session length (else the halftime/expiry reminders
     // fire on the G7 schedule for a Libre 3).

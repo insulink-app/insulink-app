@@ -1,3 +1,4 @@
+import 'package:insulink/src/cgm/account_event_log.dart';
 import 'dart:async';
 
 import 'package:insulink/src/profile/basal/profile_basal_state.dart';
@@ -53,6 +54,7 @@ class LoopSwitch {
   Future<String?> setMode(PodLoopMode mode) async {
     if (mode == PodLoopMode.off) {
       await _turnOff();
+      await const AccountEventLog().record('loop_mode', detail: mode.name);
       unawaited(ProfileSettings().push(null));
       return null;
     }
@@ -61,10 +63,15 @@ class LoopSwitch {
     }
     final blocked = await blockedReason();
     if (blocked != null) {
+      await const AccountEventLog().record(
+        'loop_blocked',
+        detail: blocked.split('.').last,
+      );
       return blocked;
     }
     await _store.clearLoopStop();
     await _store.saveLoopMode(mode);
+    await const AccountEventLog().record('loop_mode', detail: mode.name);
     unawaited(ProfileSettings().push(null));
     return null;
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:insulink/src/cgm/account_event_log.dart';
 import 'package:insulink/src/pump/demo_pod.dart';
 import 'package:insulink/src/profile/notifications/notification_setting.dart';
 import 'package:insulink/src/pump/pod_backup_restore.dart';
@@ -44,6 +45,8 @@ class PodController extends ChangeNotifier {
        _connection = connection ?? podConnectionFor(store);
 
   static const int _fixedNonce = podFixedNonce;
+
+  static const _events = AccountEventLog();
 
   final PodStore store;
 
@@ -103,23 +106,27 @@ class PodController extends ChangeNotifier {
 
   /// Stops every kind of delivery. The path that must work when nothing else
   /// does, so it is not gated and carries no computed dose.
-  Future<void> suspendDelivery() => _withSession('suspend', (session) async {
-    final response = await session.run(
-      PodStopDeliveryCommand.suspendAll(
-        uniqueId: store.uniqueId!,
-        sequenceNumber: _nextSequence,
-        nonce: _fixedNonce,
-      ),
-    );
-    // Remember that WE stopped it, so the background watch does not report a
-    // deliberate suspend as the pod having stopped on its own.
-    await store.setSuspendedByUs(true);
-    // A suspend-everything cuts a running bolus short as well, so its record
-    // has to be closed here too, or the overview keeps counting a dose the
-    // pod has stopped delivering.
-    await _endRunningBolus();
-    await _absorb(response);
-  });
+  Future<void> suspendDelivery() => _withSession(
+    'suspend',
+    event: (type: 'delivery_suspended', value: null, detail: null),
+    (session) async {
+      final response = await session.run(
+        PodStopDeliveryCommand.suspendAll(
+          uniqueId: store.uniqueId!,
+          sequenceNumber: _nextSequence,
+          nonce: _fixedNonce,
+        ),
+      );
+      // Remember that WE stopped it, so the background watch does not report a
+      // deliberate suspend as the pod having stopped on its own.
+      await store.setSuspendedByUs(true);
+      // A suspend-everything cuts a running bolus short as well, so its record
+      // has to be closed here too, or the overview keeps counting a dose the
+      // pod has stopped delivering.
+      await _endRunningBolus();
+      await _absorb(response);
+    },
+  );
 
   /// Puts the pod back on its schedule after a suspend.
   ///
@@ -130,7 +137,7 @@ class PodController extends ChangeNotifier {
   /// Without this a suspended pod could only ever be deactivated, which means
   /// thrown away — a full pod in the bin for the sake of a pause.
   Future<void> resumeDelivery(PodBasalProgram program) =>
-      _programBasal('resume delivery', program);
+      _programBasal('resume delivery', program, 'delivery_resumed');
 
   /// Sends an edited basal profile to a pod that is already running.
   ///
@@ -138,29 +145,34 @@ class PodController extends ChangeNotifier {
   /// the profile in the app changes nothing until it is sent. Until then the app
   /// would show one schedule while the pod delivered another.
   Future<void> applyBasalProfile(PodBasalProgram program) =>
-      _programBasal('send the basal profile', program);
+      _programBasal('send the basal profile', program, 'basal_profile_sent');
 
   /// Programs [program] and records it as the schedule the POD is now running.
   ///
   /// Recording it matters as much as sending it: the ledger that feeds the
   /// forecasting model bills against these rates, so a pod reprogrammed without
   /// updating them would have its insulin booked at the old schedule.
-  Future<void> _programBasal(String what, PodBasalProgram program) =>
-      _withSession(what, (session) async {
-        final response = await _programBasalDelivery(
-          session,
-          () => PodProgramBasalCommand(
-            uniqueId: store.uniqueId!,
-            sequenceNumber: _nextSequence,
-            nonce: _fixedNonce,
-            program: program,
-            now: DateTime.now(),
-          ),
-        );
-        await store.saveBasalRates(hourlyRatesOf(program));
-        await store.setSuspendedByUs(false);
-        await _absorb(response);
-      });
+  Future<void> _programBasal(
+    String what,
+    PodBasalProgram program,
+    String eventType,
+  ) => _withSession(what, event: (type: eventType, value: null, detail: null), (
+    session,
+  ) async {
+    final response = await _programBasalDelivery(
+      session,
+      () => PodProgramBasalCommand(
+        uniqueId: store.uniqueId!,
+        sequenceNumber: _nextSequence,
+        nonce: _fixedNonce,
+        program: program,
+        now: DateTime.now(),
+      ),
+    );
+    await store.saveBasalRates(hourlyRatesOf(program));
+    await store.setSuspendedByUs(false);
+    await _absorb(response);
+  });
 
   /// **The only way a basal schedule or a temporary rate is programmed.**
   ///
@@ -390,18 +402,22 @@ class PodController extends ChangeNotifier {
     if (runningBolus == null) {
       return;
     }
-    await _withSession('stop the bolus', (session) async {
-      final response = await session.run(
-        PodStopDeliveryCommand(
-          uniqueId: store.uniqueId!,
-          sequenceNumber: _nextSequence,
-          nonce: _fixedNonce,
-          target: PodDeliveryTarget.bolus,
-        ),
-      );
-      await _endRunningBolus();
-      await _absorb(response);
-    });
+    await _withSession(
+      'stop the bolus',
+      event: (type: 'bolus_stopped', value: null, detail: null),
+      (session) async {
+        final response = await session.run(
+          PodStopDeliveryCommand(
+            uniqueId: store.uniqueId!,
+            sequenceNumber: _nextSequence,
+            nonce: _fixedNonce,
+            target: PodDeliveryTarget.bolus,
+          ),
+        );
+        await _endRunningBolus();
+        await _absorb(response);
+      },
+    );
   }
 
   /// Closes the books on a bolus the pod has just been told to stop.
@@ -458,23 +474,27 @@ class PodController extends ChangeNotifier {
   /// with no way to let go of it. [PodLifecycleStatus.acceptsDelivery] is the
   /// question actually being asked, and it also covers a pod in `alarm`, which
   /// has stopped for good and is never coming back either.
-  Future<void> deactivatePod() => _withSession('deactivate', (session) async {
-    final response = await session.run(
-      PodDeactivateCommand(
-        uniqueId: store.uniqueId!,
-        sequenceNumber: _nextSequence,
-        nonce: _fixedNonce,
-      ),
-    );
-    await _absorb(response);
-    await _endRunningBolus();
-    await _confirmItStopped(session);
-    if (_reportsItCannotDeliver) {
-      await _letGoOfPod();
-    } else {
-      _failure ??= 'Pod did not confirm it stopped. It was NOT forgotten';
-    }
-  });
+  Future<void> deactivatePod() => _withSession(
+    'deactivate',
+    event: (type: 'pod_deactivated', value: null, detail: null),
+    (session) async {
+      final response = await session.run(
+        PodDeactivateCommand(
+          uniqueId: store.uniqueId!,
+          sequenceNumber: _nextSequence,
+          nonce: _fixedNonce,
+        ),
+      );
+      await _absorb(response);
+      await _endRunningBolus();
+      await _confirmItStopped(session);
+      if (_reportsItCannotDeliver) {
+        await _letGoOfPod();
+      } else {
+        _failure ??= 'Pod did not confirm it stopped. It was NOT forgotten';
+      }
+    },
+  );
 
   /// Asks the pod again while it still claims it can deliver.
   ///
@@ -533,6 +553,7 @@ class PodController extends ChangeNotifier {
   /// is needed. The attempt is stopped rather than waited out, and [_withSession]
   /// declines to write this pod's state back once the pairing is gone.
   Future<void> forgetUnreachablePod() async {
+    await _events.record('pod_forgotten');
     await _connection.stop();
     await _letGoOfPod();
     _status = null;
@@ -563,21 +584,25 @@ class PodController extends ChangeNotifier {
   });
 
   /// Acknowledges the pod's alerts so it stops beeping.
-  Future<void> silenceAlerts() => _withSession('silence', (session) async {
-    final active = _status?.activeAlerts;
-    if (active == null || active.isEmpty) {
-      return;
-    }
-    final response = await session.run(
-      PodSilenceAlertsCommand(
-        uniqueId: store.uniqueId!,
-        sequenceNumber: _nextSequence,
-        nonce: _fixedNonce,
-        alerts: active,
-      ),
-    );
-    await _absorb(response);
-  });
+  Future<void> silenceAlerts() => _withSession(
+    'silence',
+    event: (type: 'pod_alerts_silenced', value: null, detail: null),
+    (session) async {
+      final active = _status?.activeAlerts;
+      if (active == null || active.isEmpty) {
+        return;
+      }
+      final response = await session.run(
+        PodSilenceAlertsCommand(
+          uniqueId: store.uniqueId!,
+          sequenceNumber: _nextSequence,
+          nonce: _fixedNonce,
+          alerts: active,
+        ),
+      );
+      await _absorb(response);
+    },
+  );
 
   int get _nextSequence {
     _sequence = (_sequence + 1) & 0x0f;
@@ -644,10 +669,15 @@ class PodController extends ChangeNotifier {
   /// so every attempt re-reads the PERSISTED command counter and therefore sends
   /// the same sequence number. That is what lets the pod recognise a repeat, and
   /// it is also why a failed attempt must not save the counter.
+  /// [event] documents a command the user gave (`docs/EVENTS.md`): logged
+  /// once it went through, and as `pump_command_failed` or
+  /// `pump_command_unconfirmed` naming it when it did not. Reads and beeps
+  /// carry none.
   Future<void> _withSession(
     String what,
-    Future<void> Function(PodSession session) body,
-  ) async {
+    Future<void> Function(PodSession session) body, {
+    PodCommandEvent? event,
+  }) async {
     if (_busy) {
       return;
     }
@@ -668,21 +698,41 @@ class PodController extends ChangeNotifier {
       if (store.hasPod) {
         _mirrorToBackend();
       }
+      await _document(event, null);
     } on PodCommandOutcomeUnknown catch (error) {
       debugPrint('pod: $what outcome UNKNOWN: ${error.message}');
       _failure =
           'The pod may have acted on this — check the pod. ${error.message}';
+      await _document(event, 'pump_command_unconfirmed');
     } catch (error) {
       // Catch-all, not `on Exception`: a plugin that throws an `Error` would
       // otherwise vanish into an unhandled async error and the page would show
       // nothing at all about why the operation did nothing.
       debugPrint('pod: $what FAILED: $error');
       _failure = 'Could not $what: $error';
+      await _document(event, 'pump_command_failed');
     } finally {
       await _connection.close();
       _busy = false;
       notifyListeners();
     }
+  }
+
+  /// Logs [event] as done, or under [failureType] with the command as its
+  /// detail. Nothing for a command that carries no event.
+  Future<void> _document(PodCommandEvent? event, String? failureType) async {
+    if (event == null) {
+      return;
+    }
+    if (failureType == null) {
+      await _events.record(
+        event.type,
+        value: event.value,
+        detail: event.detail,
+      );
+      return;
+    }
+    await _events.record(failureType, detail: event.type);
   }
 
   /// One try at [body] against a fresh session, dropping the link if it fails.
@@ -860,6 +910,11 @@ class PodController extends ChangeNotifier {
   /// is recoverable, claiming insulin the pod may not have delivered is not.
   Future<void> setTemporaryBasal(PodTempBasalRate rate) => _withSession(
     'set temporary basal',
+    event: (
+      type: 'temp_basal_set',
+      value: _events.hundredths(rate.unitsPerHour),
+      detail: '${rate.minutes}',
+    ),
     (session) async {
       // Asked fresh each time rather than held, like the bolus beep: the toggle
       // lives in secure storage and may have been changed since this screen
@@ -892,24 +947,27 @@ class PodController extends ChangeNotifier {
   ///
   /// Only ever returns delivery to what the user already programmed, so it asks
   /// for nothing beyond the tap.
-  Future<void> cancelTemporaryBasal() =>
-      _withSession('cancel temporary basal', (session) async {
-        final beeps = await NotificationSetting.podTempBasalBeep.load();
-        final response = await session.run(
-          PodStopDeliveryCommand(
-            uniqueId: store.uniqueId!,
-            sequenceNumber: _nextSequence,
-            nonce: _fixedNonce,
-            target: PodDeliveryTarget.tempBasal,
-            beep: beeps ? PodBeep.longSingleBeep : PodBeep.silent,
-          ),
-        );
-        final running = store.temporaryBasal;
-        if (running != null) {
-          await store.saveTemporaryBasal(running.endedAt(DateTime.now()));
-        }
-        await _absorb(response);
-      });
+  Future<void> cancelTemporaryBasal() => _withSession(
+    'cancel temporary basal',
+    event: (type: 'temp_basal_cancelled', value: null, detail: null),
+    (session) async {
+      final beeps = await NotificationSetting.podTempBasalBeep.load();
+      final response = await session.run(
+        PodStopDeliveryCommand(
+          uniqueId: store.uniqueId!,
+          sequenceNumber: _nextSequence,
+          nonce: _fixedNonce,
+          target: PodDeliveryTarget.tempBasal,
+          beep: beeps ? PodBeep.longSingleBeep : PodBeep.silent,
+        ),
+      );
+      final running = store.temporaryBasal;
+      if (running != null) {
+        await store.saveTemporaryBasal(running.endedAt(DateTime.now()));
+      }
+      await _absorb(response);
+    },
+  );
 
   /// The temporary rate running right now, or null.
   PodTemporaryBasal? get activeTemporaryBasal {
@@ -919,6 +977,9 @@ class PodController extends ChangeNotifier {
         : null;
   }
 }
+
+/// A user command on the pod as the event log records it.
+typedef PodCommandEvent = ({String type, int? value, String? detail});
 
 /// Thrown when a guard refused a bolus against the pod's freshly read state.
 ///

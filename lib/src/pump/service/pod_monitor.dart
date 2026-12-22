@@ -10,6 +10,7 @@ import 'package:insulink/src/pump/protocol/pod_responses.dart';
 import 'package:insulink/src/pump/service/pod_alarms.dart';
 import 'package:insulink/src/pump/insulin_sync.dart';
 import 'package:insulink/src/pump/pod_history_sync.dart';
+import 'package:insulink/src/pump/loop/loop_journal_sync.dart';
 import 'package:insulink/src/pump/pod_basal_booking.dart';
 import 'package:insulink/src/pump/pod_retry.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
@@ -231,6 +232,10 @@ class PodMonitor {
     );
     await _runQuietly('insulin push', () => InsulinSync().push(store));
     await _runQuietly('history push', () => _historySync.push(store));
+    await _runQuietly(
+      'loop journal push',
+      () => const LoopJournalSync().push(store),
+    );
     onLog('pod status: $status, alarm: $alarm');
   }
 

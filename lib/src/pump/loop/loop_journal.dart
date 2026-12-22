@@ -168,10 +168,12 @@ extension PodLoopJournal on PodStore {
   ///
   /// The mode is written BEFORE anything else acts on it, so a process that dies
   /// here restarts with the automation already off. Reverting the pod is a
-  /// separate step that may fail; this one may not.
-  Future<void> stopLoop(PodLoopStop cause) async {
+  /// separate step that may fail; this one may not. The stop is then queued for
+  /// the account ([PodLoopJournalUpload]) under [at], now when not given.
+  Future<void> stopLoop(PodLoopStop cause, {DateTime? at}) async {
     await _set(PodStore._kLoopStop, cause.name);
     await saveLoopMode(PodLoopMode.off);
+    await _queueLoopStop(cause, at ?? DateTime.now());
   }
 
   Future<void> clearLoopStop() => _remove(PodStore._kLoopStop);

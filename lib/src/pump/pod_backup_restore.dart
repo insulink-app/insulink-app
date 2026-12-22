@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:insulink/src/pump/loop/loop_journal_sync.dart';
 import 'package:insulink/src/pump/pod_history_sync.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
@@ -86,14 +87,27 @@ class PodBackupRestore {
     await store.forgetPod();
   }
 
-  /// Hands the delivery log to the account while it still exists: the forget
-  /// clears it, and a bolus given since the last pod poll would be gone for
-  /// good. Best-effort for the same reason as [_tellTheAccount].
+  /// Hands the delivery log and the automation journal to the account while
+  /// they still exist: the forget clears both, and a bolus or a loop cycle since
+  /// the last pod poll would be gone for good.
   Future<void> _pushHistory() async {
+    await _pushQuietly(
+      'pod history',
+      () => (history ?? PodHistorySync()).push(store),
+    );
+    await _pushQuietly(
+      'loop journal',
+      () => const LoopJournalSync().push(store),
+    );
+  }
+
+  /// Best-effort for the same reason as [_tellTheAccount], and one failed push
+  /// does not keep the other from running.
+  Future<void> _pushQuietly(String what, Future<void> Function() push) async {
     try {
-      await (history ?? PodHistorySync()).push(store);
+      await push();
     } catch (error) {
-      debugPrint('pod history push THREW, letting go anyway: $error');
+      debugPrint('$what push THREW, letting go anyway: $error');
     }
   }
 

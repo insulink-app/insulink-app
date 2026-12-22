@@ -7,6 +7,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'cgm_connection.dart';
 import 'protocol/device_info.dart';
 
+/// One entry of the event log: [value] is a number (mg/dL, or hundredths of a
+/// unit), [detail] a slug naming what kind; either may be absent.
+typedef LoggedEvent = ({
+  DateTime time,
+  String type,
+  int? value,
+  String? detail,
+});
+
 /// Persists the sensor serial, pairing code, and the per-sensor EC-JPAKE
 /// session key so the reader can reconnect without re-pairing.
 ///
@@ -438,17 +447,38 @@ class CgmStore {
     return (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
   }
 
+  /// Re-read the event log alone. Both isolates append to it (alarms in the
+  /// service, failed boluses in the UI), and a stale copy would drop the other
+  /// isolate's events on the next append and hide them from [EventSync].
+  Future<void> refreshEvents() async {
+    final raw = await _storage.read(key: _kEvents);
+    if (raw == null) {
+      _cache.remove(_kEvents);
+    } else {
+      _cache[_kEvents] = raw;
+    }
+  }
+
   /// Append an event of [type] (a stable slug the UI maps to a label/icon),
-  /// optionally with the glucose [value] in mg/dL that triggered it.
-  // ponytail: single-key read-modify-write without a cross-isolate lock —
-  // events are infrequent, so a lost append under a rare two-isolate race is
-  // acceptable; switch to per-day chunks like the archive if volume grows.
-  Future<void> addEvent(String type, {DateTime? at, int? value}) async {
+  /// optionally with a [value] (the triggering mg/dL for glucose events, units
+  /// in hundredths for insulin events) and a [detail] slug (what kind of pod
+  /// alarm, why the automation stopped). `docs/EVENTS.md` lists every type.
+  // ponytail: read-modify-write without a cross-isolate lock. The fresh read
+  // narrows the race to the moment between read and write; switch to per-day
+  // chunks like the archive if volume grows.
+  Future<void> addEvent(
+    String type, {
+    DateTime? at,
+    int? value,
+    String? detail,
+  }) async {
+    await refreshEvents();
     final list = _rawEvents()
       ..add({
         'ts': (at ?? DateTime.now()).millisecondsSinceEpoch,
         'type': type,
         'value': ?value,
+        'detail': ?detail,
       });
     if (list.length > _eventCap) {
       list.removeRange(0, list.length - _eventCap);
@@ -456,15 +486,11 @@ class CgmStore {
     await _set(_kEvents, jsonEncode(list));
   }
 
-  /// Logged events within [from]..[to] inclusive, newest first. [value] is the
-  /// mg/dL reading for glucose events, null otherwise.
-  List<({DateTime time, String type, int? value})> eventsBetween(
-    DateTime from,
-    DateTime to,
-  ) {
+  /// Logged events within [from]..[to] inclusive, newest first.
+  List<LoggedEvent> eventsBetween(DateTime from, DateTime to) {
     final fromMs = from.millisecondsSinceEpoch;
     final toMs = to.millisecondsSinceEpoch;
-    final out = <({DateTime time, String type, int? value})>[];
+    final out = <LoggedEvent>[];
     for (final event in _rawEvents()) {
       final ts = event['ts'] as int;
       if (ts >= fromMs && ts <= toMs) {
@@ -472,6 +498,7 @@ class CgmStore {
           time: DateTime.fromMillisecondsSinceEpoch(ts),
           type: event['type'] as String,
           value: event['value'] as int?,
+          detail: event['detail'] as String?,
         ));
       }
     }
@@ -482,15 +509,18 @@ class CgmStore {
   /// Merge backend-pulled events into the log, skipping any with the same
   /// (timestamp, type) already stored. Used by the sign-in pull so a fresh
   /// install gets its history without duplicating events it already logged.
-  Future<void> mergeEvents(
-    List<({DateTime time, String type, int? value})> events,
-  ) async {
+  Future<void> mergeEvents(List<LoggedEvent> events) async {
     final list = _rawEvents();
     final seen = list.map((event) => '${event['ts']}@${event['type']}').toSet();
     for (final event in events) {
       final ts = event.time.millisecondsSinceEpoch;
       if (seen.add('$ts@${event.type}')) {
-        list.add({'ts': ts, 'type': event.type, 'value': ?event.value});
+        list.add({
+          'ts': ts,
+          'type': event.type,
+          'value': ?event.value,
+          'detail': ?event.detail,
+        });
       }
     }
     list.sort(
