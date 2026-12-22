@@ -8,7 +8,8 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
 
-    <!-- GPS trainings (walking/running/cycling): route on the map -->
+    <!-- GPS trainings (walking/running/cycling): route on the map. The app
+         also always asks for location (Permission.locationWhenInUse). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -32,9 +33,6 @@
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
         android:maxSdkVersion="30" />
-
-    <!-- The app always asks for location (Permission.locationWhenInUse) -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- Background run for the continuous BLE link -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -76,8 +74,16 @@
     <uses-feature android:name="android.hardware.nfc"
         android:required="false" />
 
+    <!-- No system backup and no device-to-device transfer: the keystore
+         entries cannot be opened on another device anyway, and the plain widget
+         preferences hold the last glucose value. allowBackup covers the cloud
+         backup and Android 11 and older, the extraction rules cover the
+         transfer on Android 12+, which ignores allowBackup. -->
     <application
         android:label="Insulink"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:name=".InsulinkApplication"
         android:icon="@mipmap/launcher_icon">
         <activity
@@ -173,7 +179,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Health Connect: App-Paket + Rationale-Intent sichtbar machen. -->
+        <!-- Health Connect: make the app package and the rationale intent visible. -->
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
