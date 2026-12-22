@@ -845,7 +845,21 @@
     "split_bolus": {
       "title": "Delayed bolus",
       "remaining": "# U left until #",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "change": {
+        "_": "Change",
+        "title": "Change delayed bolus",
+        "body": "Only what has not been delivered yet changes. The rest is spread anew from now, in parts every 15 minutes.",
+        "amount": "Still to deliver",
+        "units": "# U",
+        "less": "Less insulin",
+        "more": "More insulin",
+        "over": "Spread over",
+        "summary": "# U, first part at #, last part at #",
+        "raises": "This is more insulin than you confirmed. You confirm it like a bolus.",
+        "apply": "Apply",
+        "moved_on": "The delayed bolus has moved on, or a part is due or on its way right now. The values show where it stands. Check them and apply again in a moment."
+      }
     }
   },
   "google_health": {

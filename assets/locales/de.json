@@ -845,7 +845,21 @@
     "split_bolus": {
       "title": "Verzögerter Bolus",
       "remaining": "Noch # E bis #",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "change": {
+        "_": "Ändern",
+        "title": "Verzögerten Bolus ändern",
+        "body": "Es ändert sich nur, was noch nicht abgegeben wurde. Der Rest wird ab jetzt neu verteilt, in Teilen alle 15 Minuten.",
+        "amount": "Noch abzugeben",
+        "units": "# E",
+        "less": "Weniger Insulin",
+        "more": "Mehr Insulin",
+        "over": "Verteilt über",
+        "summary": "# E, erster Teil um #, letzter Teil um #",
+        "raises": "Das ist mehr Insulin, als du bestätigt hast. Du bestätigst es wie einen Bolus.",
+        "apply": "Übernehmen",
+        "moved_on": "Der verzögerte Bolus ist weitergelaufen, oder ein Teil ist gerade fällig oder unterwegs. Die Werte zeigen den aktuellen Stand. Prüfe sie und übernimm gleich noch einmal."
+      }
     }
   },
   "google_health": {

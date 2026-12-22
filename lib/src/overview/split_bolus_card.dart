@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/localization/locales.dart';
+import 'package:insulink/src/overview/split_bolus_change_sheet.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
 import 'package:insulink/src/pump/pod_store.dart';
 import 'package:insulink/src/sport/sport_format.dart';
@@ -10,7 +11,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
 /// The overview strip while a split bolus still has parts to give: how much is
-/// left, until when, and the way to stop the rest. Renders nothing otherwise.
+/// left, until when, and the ways to change or stop the rest. Renders nothing
+/// otherwise. Changing waits while a part is on its way to the pod: that part
+/// still lands, and the rest is only known once it has.
 class SplitBolusCard extends StatelessWidget {
   const SplitBolusCard({super.key});
 
@@ -65,6 +68,12 @@ class SplitBolusCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          TextButton(
+            onPressed: plan.sendingSince == null
+                ? () => openSplitBolusChangeSheet(context)
+                : null,
+            child: LocaleText('pump.split_bolus.change._'),
           ),
           TextButton(
             onPressed: () => _cancel(controller),

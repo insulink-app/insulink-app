@@ -121,11 +121,20 @@ class SplitBolusRunner {
 
   /// Marks the first part as sending, sends it, then settles the plan against
   /// what the store holds NOW ([_settle]).
+  ///
+  /// The store is read once more before the mark: the checks since [run]
+  /// opened it take time, and a plan the user changed or cancelled in the app
+  /// meanwhile must not be written back and sent from. Such a tick gives
+  /// nothing; the next one starts from the plan as it is then.
   Future<bool> _give(
     PodStore store,
     SplitBolusPlan plan,
     LoopGlucose glucose,
   ) async {
+    await store.reload();
+    if (!plan.sameAs(store.splitBolus)) {
+      return true;
+    }
     final mark = DateTime.now();
     await store.saveSplitBolus(plan.sendingAt(mark));
     final outcome = await _send(store, plan.parts.first);

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:insulink/src/pump/protocol/pod_bolus_command.dart';
@@ -125,11 +126,27 @@ class SplitBolusPlan {
   /// Everything still to come as one part due at [now], for a rise the
   /// spread is too slow for (`SplitBolusRise`).
   SplitBolusPlan atOnce(DateTime now) => _copy([
-    SplitBolusPart(
-      at: now,
-      pulses: parts.fold(0, (sum, part) => sum + part.pulses),
-    ),
+    SplitBolusPart(at: now, pulses: pulses),
   ]);
+
+  /// Every pulse still planned.
+  int get pulses => parts.fold(0, (sum, part) => sum + part.pulses);
+
+  /// The rest of this plan replaced by [pulses] spread over [over] from
+  /// [from], still for the same meal: what the user changed a running plan to
+  /// (`SplitBolusChange`).
+  SplitBolusPlan changed({
+    required int pulses,
+    required Duration over,
+    required DateTime from,
+  }) => SplitBolusPlan.spread(pulses, over: over, from: from, mealKey: mealKey);
+
+  /// Whether [other] is this plan exactly as stored: the same parts, meal and
+  /// send mark. Both sides that write the plan (the app and the service) check
+  /// it against the store right before they act, so neither works from a copy
+  /// the other has replaced or cleared meanwhile.
+  bool sameAs(SplitBolusPlan? other) =>
+      other != null && jsonEncode(toJson()) == jsonEncode(other.toJson());
 
   DateTime get endsAt => parts.last.at;
 
