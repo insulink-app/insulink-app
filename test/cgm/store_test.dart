@@ -72,6 +72,21 @@ void main() {
       },
     );
 
+    test('archiveFillGaps keeps the reading a minute already holds', () async {
+      final store = await CgmStore.open();
+      await store.archiveAdd(DateTime(2024, 1, 1, 10, 0), 100);
+      await store.archiveFillGaps({
+        DateTime(2024, 1, 1, 10, 0, 30): 250,
+        DateTime(2024, 1, 1, 10, 5): 110,
+        DateTime(2024, 1, 2, 10, 0): 130,
+      });
+      final archive = store.archiveRange(
+        DateTime(2024, 1, 1),
+        DateTime(2024, 1, 3),
+      );
+      expect(archive.values.toList(), [100, 110, 130]);
+    });
+
     test('readings on the same minute dedupe', () async {
       final store = await CgmStore.open();
       await store.archiveAdd(DateTime(2024, 1, 1, 10, 0, 10), 100);

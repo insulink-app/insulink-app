@@ -173,6 +173,9 @@ class GlucoseSync {
   }
 
   /// Pull the account's stored readings into the local archive (on sign-in).
+  /// They only fill minutes the phone holds no reading for: the account can be
+  /// written from outside this phone, and the archive is what the automation
+  /// reads, so a reading taken here is never replaced by the account's copy.
   Future<void> pullHistory(BuildContext? context) async {
     final response = await Request.get(url: "/glucose/history/").send(context);
     final body = response.jsonObject;
@@ -193,6 +196,6 @@ class GlucoseSync {
           (entry["value"] as num).round();
     }
     final store = await CgmStore.open();
-    await store.archiveAddAll(readings);
+    await store.archiveFillGaps(readings);
   }
 }
