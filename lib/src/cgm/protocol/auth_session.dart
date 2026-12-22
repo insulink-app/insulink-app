@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../../rust/api/jpake.dart';
@@ -251,13 +252,11 @@ class G7AuthSession {
 
   void dispose() => _jpake.dispose();
 
+  /// The app's side of a challenge, from the system's secure random source so
+  /// it cannot be guessed from the time of the handshake.
   static List<int> _randomBytes(int count) {
-    // Non-crypto nonce is fine here; the security is in the J-PAKE secret.
-    final now = DateTime.now().microsecondsSinceEpoch;
-    return List<int>.generate(
-      count,
-      (index) => (now >> (index * 8)) & 0xFF ^ (index * 31),
-    );
+    final random = Random.secure();
+    return List<int>.generate(count, (index) => random.nextInt(256));
   }
 
   static bool _listEq(List<int> left, List<int> right) {
