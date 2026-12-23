@@ -29,13 +29,22 @@ class AiShimmerText extends StatelessWidget {
   }
 
   /// The band starts left of the text and leaves it on the right, each end of
-  /// the cycle fully muted.
+  /// the cycle fully muted. Its flanks follow a cosine, so it has no hard edge.
   LinearGradient _band(Color muted, Color accent) {
     final offset = -3 + 4 * motion.value;
     return LinearGradient(
       begin: Alignment(offset, 0),
       end: Alignment(offset + 2, 0),
-      colors: [muted, accent, muted],
+      colors: [
+        muted,
+        Color.lerp(muted, accent, 0.15)!,
+        Color.lerp(muted, accent, 0.85)!,
+        accent,
+        Color.lerp(muted, accent, 0.85)!,
+        Color.lerp(muted, accent, 0.15)!,
+        muted,
+      ],
+      stops: const [0, 0.125, 0.375, 0.5, 0.625, 0.875, 1],
     );
   }
 }
