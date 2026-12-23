@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter/widgets.dart';
 import 'package:insulink/src/ai_chat/ai_chat_client.dart';
 import 'package:insulink/src/ai_chat/ai_chat_context.dart';
@@ -16,39 +18,44 @@ import 'package:provider/provider.dart';
 class AiChatRequest {
   const AiChatRequest({
     required this.messages,
-    required this.context,
-    required this.locale,
+    required this.sources,
+    required this.therapy,
   });
 
-  /// Reads every source from the providers above [buildContext].
+  /// Reads every source from the providers above [context], as copies that can
+  /// go to a background isolate.
   factory AiChatRequest.of(
-    BuildContext buildContext,
+    BuildContext context,
     List<AiChatMessage> messages,
   ) => AiChatRequest(
     messages: messages,
-    locale: Locales.lang,
-    context: AiChatContext(
-      sources: AiChatSources.of(buildContext),
-      therapy: AiSuggestionRequest(
-        sources: TuningSources.of(buildContext),
-        bolus: buildContext.read<ProfileBolusState>(),
-        basal: buildContext.read<ProfileBasalState>(),
-        glucose: buildContext.read<ProfileGlucoseState>(),
-        locale: Locales.lang,
-      ).toJson()..remove('locale'),
-    ),
+    sources: AiChatSources.of(context),
+    therapy: AiSuggestionRequest(
+      sources: TuningSources.of(context),
+      bolus: context.read<ProfileBolusState>(),
+      basal: context.read<ProfileBasalState>(),
+      glucose: context.read<ProfileGlucoseState>(),
+      locale: Locales.lang,
+    ).detached(),
   );
 
   final List<AiChatMessage> messages;
-  final AiChatContext context;
-  final String locale;
+  final AiChatSources sources;
+  final AiSuggestionRequest therapy;
+
+  /// [toJson] on a background isolate: it reads the whole history, which on
+  /// the UI thread would freeze the waiting animation.
+  Future<Map<String, Object>> body() => Isolate.run(toJson);
 
   Map<String, Object> toJson() => {
-    'locale': locale,
+    'locale': therapy.locale,
     'messages': [
       for (final message in messages)
         {'role': message.fromUser ? 'user' : 'assistant', 'text': message.text},
     ],
-    'data': context.toJson(),
+    'data': AiChatContext(
+      sources: sources,
+      therapy: therapy.toJson()..remove('locale'),
+    ).toJson(),
   };
 }

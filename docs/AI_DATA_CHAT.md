@@ -27,6 +27,16 @@ Only after the user accepted the one AI consent (`AiConsent`, see
 Numbers only: no meal names, photos or identities. Three years stay far below
 the api's 512 KB limit.
 
+## Waiting
+
+The summary is gathered after the waiting animation has drawn its first frame
+and built on a background isolate (`AiChatRequest.body`); on the UI thread it
+held that frame back. `AiChatWaiting` stands where the answer will: the last 24
+hours of the user's glucose as a faint line with a light gliding along it
+(`AiGlucoseTrace`), above the same `AiThinking` line as the settings review.
+Under 12 readings only that line shows; under "remove animations" all stands
+still.
+
 ## Errors
 
 The same four failures as the settings review (`AiSuggestionFailure`), with

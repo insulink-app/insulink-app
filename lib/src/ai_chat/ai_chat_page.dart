@@ -6,9 +6,9 @@ import 'package:insulink/src/ai_chat/ai_chat_client.dart';
 import 'package:insulink/src/ai_chat/ai_chat_composer.dart';
 import 'package:insulink/src/ai_chat/ai_chat_intro.dart';
 import 'package:insulink/src/ai_chat/ai_chat_request.dart';
+import 'package:insulink/src/ai_chat/ai_chat_waiting.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_consent.dart';
-import 'package:insulink/src/profile/tuning/ai/ai_thinking.dart';
 import 'package:insulink/src/profile/tuning/ai/ai_suggestion_client.dart';
 
 /// A chat with the model about all of the user's values
@@ -48,6 +48,8 @@ class _AiChatPageState extends State<AiChatPage> {
 
   /// Adds the question, asks with the whole conversation and adds the answer,
   /// or shows why none came. A cancelled question stays in the conversation.
+  /// The data is gathered only once the waiting animation has drawn its first
+  /// frame: before, it held that frame back and the chat seemed to hang.
   Future<void> _send(String question) async {
     final running = Completer<void>();
     setState(() {
@@ -55,9 +57,17 @@ class _AiChatPageState extends State<AiChatPage> {
       _running = running;
       _failure = null;
     });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || running.isCompleted) {
+      return;
+    }
+    final body = await AiChatRequest.of(context, List.of(_messages)).body();
+    if (!mounted || running.isCompleted) {
+      return;
+    }
     final outcome = await widget.client.ask(
       context,
-      AiChatRequest.of(context, List.of(_messages)).toJson(),
+      body,
       abortTrigger: running.future,
     );
     if (!mounted || running.isCompleted) {
@@ -96,10 +106,7 @@ class _AiChatPageState extends State<AiChatPage> {
   /// Newest at the bottom: the list is reversed so it stays scrolled there.
   Widget _conversation() {
     final items = <Widget>[
-      AiChatIntro(
-        consent: _consent,
-        onAccepted: _accept,
-      ),
+      AiChatIntro(consent: _consent, onAccepted: _accept),
       const SizedBox(height: 12),
       for (final (index, message) in _messages.indexed)
         AiChatBubble(
@@ -117,10 +124,7 @@ class _AiChatPageState extends State<AiChatPage> {
 
   Widget? _status() {
     if (_running != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: AiThinking(onCancel: _cancel),
-      );
+      return AiChatWaiting(onCancel: _cancel);
     }
     if (_failure case final failure?) {
       return Padding(

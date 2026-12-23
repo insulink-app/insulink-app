@@ -24,7 +24,7 @@ class _AiThinkingState extends State<AiThinking>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: const Duration(milliseconds: 2400),
   );
   late final Timer _slowTimer;
   bool _slow = false;
@@ -68,9 +68,17 @@ class _AiThinkingState extends State<AiThinking>
         Expanded(
           child: Semantics(
             liveRegion: true,
-            child: AiShimmerText(
-              motion: _motion,
-              text: Locales.string(context, status),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previous, ?current],
+              ),
+              child: AiShimmerText(
+                key: ValueKey(status),
+                motion: _motion,
+                text: Locales.string(context, status),
+              ),
             ),
           ),
         ),

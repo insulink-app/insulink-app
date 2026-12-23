@@ -6,7 +6,8 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// The four-pointed sparkle of the AI features, turning a quarter and
 /// breathing once per cycle of [motion]. A quarter turn of a four-pointed star
-/// lands on itself, so the loop has no visible seam.
+/// lands on itself and the breath eases out and in again, so the loop has no
+/// visible seam.
 class AiSparkle extends StatelessWidget {
   const AiSparkle({super.key, required this.motion, this.size = 22});
 
@@ -28,7 +29,7 @@ class AiSparkle extends StatelessWidget {
         return Transform.rotate(
           angle: cycle * math.pi / 2,
           child: Transform.scale(
-            scale: 0.8 + 0.2 * math.sin(motion.value * math.pi),
+            scale: 0.9 - 0.1 * math.cos(motion.value * 2 * math.pi),
             child: child,
           ),
         );
