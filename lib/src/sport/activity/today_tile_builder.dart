@@ -142,7 +142,7 @@ class TodayTileBuilder {
           labelKey: label,
           value: bpm == null ? '–' : sportInt(bpm),
           unit: bpm == null ? null : 'bpm',
-          pulse: live,
+          pulseBpm: live ? bpm : null,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const HeartRatePage()),
           ),

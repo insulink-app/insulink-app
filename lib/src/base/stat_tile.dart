@@ -14,7 +14,7 @@ class StatTile extends StatelessWidget {
     this.unit,
     this.onTap,
     this.progress,
-    this.pulse = false,
+    this.pulseBpm,
     this.unavailable = false,
   });
 
@@ -29,9 +29,9 @@ class StatTile extends StatelessWidget {
   /// metric the user enabled while Google Health is disconnected.
   final bool unavailable;
 
-  /// When true the glyph beats like a heartbeat (used by the heart-rate tile
-  /// while a live BLE pulse is streaming).
-  final bool pulse;
+  /// When set the glyph beats like a heart at this rate (used by the heart-rate
+  /// tile while a live BLE pulse is streaming).
+  final int? pulseBpm;
 
   /// Optional daily-goal progress in 0..1. When set, the tile fills from the
   /// left in proportion to how close today is to the goal.
@@ -103,8 +103,8 @@ class StatTile extends StatelessWidget {
   /// through the face. So the glyph carries itself in the accent instead.
   Widget _glyph(InsulinkColors colors) {
     Widget glyph = Icon(icon, size: 26, color: colors.accent);
-    if (pulse) {
-      glyph = HeartbeatPulse(child: glyph);
+    if (pulseBpm case final bpm?) {
+      glyph = HeartbeatPulse(bpm: bpm, child: glyph);
     }
     return glyph;
   }
