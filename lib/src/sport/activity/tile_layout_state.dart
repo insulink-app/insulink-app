@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// A configurable summary box: the first four are always available, the Google
 /// Health block needs a connected Health Connect, and the trailing ones are
-/// hand-entered values with their own feature (HbA1c).
+/// hand-entered values with their own feature (HbA1c, medication).
 enum TodayTile {
   steps,
   distance,
@@ -16,6 +16,7 @@ enum TodayTile {
   heartRate,
   respiratoryRate,
   hba1c,
+  medication,
 }
 
 extension TodayTileInfo on TodayTile {

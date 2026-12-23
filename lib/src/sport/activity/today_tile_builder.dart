@@ -6,6 +6,9 @@ import 'package:insulink/src/google_health/google_health_state.dart';
 import 'package:insulink/src/google_health/heart_rate_page.dart';
 import 'package:insulink/src/hba1c/hba1c_page.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
+import 'package:insulink/src/medication/medication_dose.dart';
+import 'package:insulink/src/medication/medication_page.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/sport/activity/activity_detail_page.dart';
 import 'package:insulink/src/sport/activity/activity_estimate.dart';
 import 'package:insulink/src/sport/activity/sport_activity_state.dart';
@@ -32,6 +35,7 @@ IconData todayTileIcon(TodayTile tile) => switch (tile) {
   TodayTile.heartRate => PhosphorIconsBold.heart,
   TodayTile.respiratoryRate => PhosphorIconsBold.wind,
   TodayTile.hba1c => PhosphorIconsBold.testTube,
+  TodayTile.medication => PhosphorIconsBold.pill,
 };
 
 /// Localization key for a Today box label (shared by the grid and the editor).
@@ -45,6 +49,7 @@ String todayTileLabelKey(TodayTile tile) => switch (tile) {
   TodayTile.heartRate => 'google_health.heart_rate',
   TodayTile.respiratoryRate => 'google_health.respiratory_rate',
   TodayTile.hba1c => 'hba1c._',
+  TodayTile.medication => 'medication._',
 };
 
 /// Builds the [StatTile] for a Today box from the current sport + Google Health
@@ -54,8 +59,15 @@ class TodayTileBuilder {
   final SportState sport;
   final GoogleHealthState health;
   final Hba1cState hba1c;
+  final MedicationState medication;
 
-  TodayTileBuilder(this.activity, this.sport, this.health, this.hba1c);
+  TodayTileBuilder(
+    this.activity,
+    this.sport,
+    this.health,
+    this.hba1c,
+    this.medication,
+  );
 
   double get _weightKg => sport.latestWeight?.kg ?? 70;
 
@@ -158,6 +170,8 @@ class TodayTileBuilder {
         );
       case TodayTile.hba1c:
         return _hba1cTile(context, icon, label);
+      case TodayTile.medication:
+        return _medicationTile(context, icon, label);
     }
   }
 
@@ -174,6 +188,25 @@ class TodayTileBuilder {
       onTap: () => Navigator.of(
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => const Hba1cPage())),
+    );
+  }
+
+  /// Today's doses, taken of planned. Without a plan the box still opens the
+  /// page, which is where the first medication is added.
+  StatTile _medicationTile(BuildContext context, IconData icon, String label) {
+    final now = DateTime.now();
+    final doses = medication.schedule.dosesOn(now);
+    final taken = doses
+        .where((dose) => dose.statusAt(now) == DoseStatus.taken)
+        .length;
+    return StatTile(
+      icon: icon,
+      labelKey: label,
+      value: doses.isEmpty ? '–' : '$taken/${doses.length}',
+      progress: doses.isEmpty ? null : taken / doses.length,
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const MedicationPage())),
     );
   }
 

@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/auth/auth_service.dart';
 import 'package:insulink/src/auth/data_key/data_key_sync.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/request/request.dart';
 import 'package:insulink/src/request/response_json.dart';
+import 'package:provider/provider.dart';
 
 /// Account-management calls for the signed-in user: backend log-out, rename,
 /// password change and deletion, each keeping local secure storage in step
@@ -41,7 +43,11 @@ class ProfileAccount {
   /// The sensor pairing (G7 session key, BLE id and metadata, Libre MAC, PIN
   /// and auth key) is kept so the sensor reconnects without a new pairing. Its
   /// readings are not: they would otherwise be uploaded into the next account.
+  ///
+  /// The medications exist on this phone only, so a sign-out would lose them for
+  /// good and end their reminders. Deleting the account does remove them.
   static const _keepPrefixes = [
+    MedicationState.storagePrefix,
     "pod.",
     "g7.session_key.",
     "g7.device_id.",
@@ -128,6 +134,7 @@ class ProfileAccount {
   /// locally the same way [logout] does: a pod on the body stays paired, it
   /// still has to be stopped. Returns whether the account is gone.
   Future<bool> delete(BuildContext context, String password) async {
+    final medication = context.read<MedicationState>();
     final response = await Request.post(
       url: "/user/delete/",
       body: {"password": password},
@@ -136,6 +143,7 @@ class ProfileAccount {
       return false;
     }
     await _wipeLocal();
+    await medication.wipe();
     return true;
   }
 }

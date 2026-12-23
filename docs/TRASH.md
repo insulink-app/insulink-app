@@ -1,7 +1,7 @@
 # Trash
 
 Deleting a meal, drink, weight, HbA1c, cardio training, workout, routine,
-exercise or food product keeps a copy in `TrashStore` (`lib/src/trash/`) for
+exercise, food product or medication keeps a copy in `TrashStore` (`lib/src/trash/`) for
 30 days. Profile → Trash lists them and restores one with a tap.
 
 - **Local to the device.** The copy is the entry's own `toJson()`, written by the

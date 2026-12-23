@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:insulink/src/hba1c/hba1c_entry.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
+import 'package:insulink/src/medication/medication.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/nutrition/food/food_product.dart';
 import 'package:insulink/src/nutrition/food/food_state.dart';
 import 'package:insulink/src/nutrition/hydration/nutrition_models.dart';
@@ -48,6 +50,9 @@ class TrashRestorer {
       ),
       TrashKind.product => context.read<FoodState>().addProduct(
         FoodProduct.fromJson(data),
+      ),
+      TrashKind.medication => context.read<MedicationState>().save(
+        Medication.fromJson(data),
       ),
     };
   }

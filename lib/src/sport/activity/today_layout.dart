@@ -6,7 +6,7 @@ export 'package:insulink/src/sport/activity/tile_layout_state.dart';
 /// resting HR, sleep and the live heart rate.
 class TodayLayoutState extends TileLayoutState<TodayTile> {
   static const key = 'sport.today_layout';
-  static const _defaultHidden = {TodayTile.hba1c};
+  static const _defaultHidden = {TodayTile.hba1c, TodayTile.medication};
 
   TodayLayoutState(super.order, super.hidden);
 

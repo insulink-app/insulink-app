@@ -25,6 +25,9 @@ import 'package:insulink/src/google_health/sleep/sleep_notification_tap.dart';
 import 'package:insulink/src/google_health/sleep/sleep_page.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
 import 'package:insulink/src/inventory/inventory_state.dart';
+import 'package:insulink/src/medication/medication_notification_tap.dart';
+import 'package:insulink/src/medication/medication_page.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/cgm/cgm_controller.dart';
 import 'package:insulink/src/localization/locale_notifier.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -144,6 +147,10 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
   /// (the step stream must not restart) and would otherwise never see it.
   final SportActivityState _activityState = SportActivityState();
 
+  /// Kept on this phone only, so no account pull ever rebuilds it. Read again
+  /// on every resume ([_AppLifecycle]), for doses ticked in a notification.
+  final MedicationState _medicationState = MedicationState();
+
   /// The one weight/body state of the app's lifetime, re-read in place by
   /// [_reloadedSport] instead of rebuilt per generation. A fresh instance per
   /// reload dropped a weight saved while that reload read the store: the new
@@ -199,6 +206,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _activityState.dispose();
+    _medicationState.dispose();
     _sport?.dispose();
     super.dispose();
   }
@@ -218,6 +226,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
         // (ensureStarted), not here, to avoid forcing the permission/stream at
         // app start.
         ChangeNotifierProvider.value(value: _activityState),
+        ChangeNotifierProvider.value(value: _medicationState),
         // Shared G7 read pipeline + service control, observed by the overview
         // and sensor pages.
         ChangeNotifierProvider(create: (_) => CgmController()..init()),
@@ -481,6 +490,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
     DetectedTrainingTap.requested.addListener(_openDetectedTraining);
     WeeklyStatsTap.requested.addListener(_openWeeklyStats);
     SleepNotificationTap.requested.addListener(_openSleepPage);
+    MedicationNotificationTap.requested.addListener(_openMedication);
     unawaited(NotificationBodyTap.start());
     FlutterForegroundTask.addTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
@@ -491,6 +501,7 @@ class _AppLifecycleState extends State<_AppLifecycle>
     DetectedTrainingTap.requested.removeListener(_openDetectedTraining);
     WeeklyStatsTap.requested.removeListener(_openWeeklyStats);
     SleepNotificationTap.requested.removeListener(_openSleepPage);
+    MedicationNotificationTap.requested.removeListener(_openMedication);
     FlutterForegroundTask.removeTaskDataCallback(_onServiceData);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -552,7 +563,9 @@ class _AppLifecycleState extends State<_AppLifecycle>
     // is paired but not yet activated never produces one.
     unawaited(PumpSync().ensureMirrored(context.read<PodController>().store));
     unawaited(_refreshHealth());
+    unawaited(context.read<MedicationState>().reload());
     _openSleepPage();
+    _openMedication();
   }
 
   /// Re-read what the detection service wrote, THEN show a training the user
@@ -575,6 +588,19 @@ class _AppLifecycleState extends State<_AppLifecycle>
     }
     SleepNotificationTap.requested.value = false;
     navigator.push(MaterialPageRoute<void>(builder: (_) => const SleepPage()));
+  }
+
+  /// Open the medications a tapped reminder asked for, kept asked for until a
+  /// navigator exists like [_openSleepPage].
+  void _openMedication() {
+    final navigator = widget.navigatorKey.currentState;
+    if (!MedicationNotificationTap.requested.value || navigator == null) {
+      return;
+    }
+    MedicationNotificationTap.requested.value = false;
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const MedicationPage()),
+    );
   }
 
   /// Open the detected training a notification tap asked for, as if it had been

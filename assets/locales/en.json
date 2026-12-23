@@ -2205,6 +2205,10 @@
       "sleep_summary": {
         "name": "Sleep summary",
         "desc": "Last night's sleep, once it has arrived from Health Connect"
+      },
+      "medication": {
+        "name": "Medication",
+        "desc": "Reminds you of every planned dose."
       }
     },
     "advisory": {
@@ -2327,6 +2331,55 @@
     "empty": "No HbA1c result noted yet.",
     "delete_confirm": "Delete this HbA1c result?"
   },
+  "medication": {
+    "_": "Medication",
+    "empty": "No medication entered yet.",
+    "empty_hint": "Use the plus to set dose, times and start. Insulink then reminds you of every dose.",
+    "progress": "# of ## taken",
+    "all_done": "Nothing left for today.",
+    "next_at": "Next dose at #",
+    "open_since": "Open since #",
+    "taken": "Taken",
+    "taken_at": "taken at #",
+    "skipped": "Skipped",
+    "open": "still open",
+    "reopen": "Open again",
+    "missed_hint": "Missed a dose? Do not simply take double. The package leaflet, your doctor or your pharmacy can tell you what to do.",
+    "status": {
+      "upcoming": "still to come",
+      "due": "still open",
+      "taken": "taken",
+      "skipped": "skipped"
+    },
+    "week": "Last 7 days",
+    "plan": "Plan",
+    "stopped": "Stopped",
+    "day_count": "Day #",
+    "from_day": "from #",
+    "span": "# to ##",
+    "add": "Add medication",
+    "edit": "Edit medication",
+    "name": "Name",
+    "name_hint": "As on the package",
+    "dose": "Dose",
+    "dose_hint": "e.g. 10 mg or 1 tablet",
+    "times": "Times",
+    "add_time": "Time",
+    "remove_time": "Remove time:",
+    "start": "Start",
+    "remind": "Remind me",
+    "save": "Save",
+    "from_tomorrow": "The change applies from tomorrow, because a dose is already noted for today.",
+    "history": "Dose history",
+    "stop": "Stop",
+    "stop_confirm": "The reminders end, the history stays. Only stop a prescribed medication after talking to your doctor.",
+    "delete_confirm": "Delete this medication? It stays in the trash for 30 days.",
+    "reminder": {
+      "title": "Time for your medication",
+      "blocked": "Notifications are off, so reminders cannot reach you.",
+      "allow": "Allow"
+    }
+  },
   "vendor_keys": {
     "missing": "Vendor keys missing. This build cannot pair with: #. Add assets/vendor_keys/vendor_keys.json and build the app again."
   },
@@ -2386,7 +2439,8 @@
       "workout": "Workout",
       "routine": "Routine",
       "exercise": "Exercise",
-      "product": "Food product"
+      "product": "Food product",
+      "medication": "Medication"
     },
     "detail": {
       "time": "Time",

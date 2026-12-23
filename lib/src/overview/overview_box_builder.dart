@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/nutrition/hydration/nutrition_state.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/nutrition/stats/nutrition_tile_builder.dart';
@@ -29,6 +30,7 @@ class OverviewBoxBuilder {
       context.watch<SportState>(),
       context.watch<GoogleHealthState>(),
       context.watch<Hba1cState>(),
+      context.watch<MedicationState>(),
     ),
     NutritionTileBuilder(
       context.watch<MealState>(),

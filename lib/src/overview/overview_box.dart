@@ -22,6 +22,7 @@ enum OverviewBox {
   water,
   meals,
   hba1c,
+  medication,
 }
 
 extension OverviewBoxInfo on OverviewBox {

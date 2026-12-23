@@ -46,6 +46,11 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Medication reminders on the minute. Both are granted at install: the
+         first up to Android 12, the second, for apps that remind, from 13 on. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Backend sync (glucose report / history). Flutter auto-injects INTERNET
          into the debug + profile manifests ONLY, so without this entry RELEASE
          builds have no network at all and every request fails DNS with
@@ -154,6 +159,22 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
             android:exported="false" />
+
+        <!-- flutter_local_notifications: shows the scheduled medication reminders
+             and sets them again after a reboot or an app update, which clear
+             every alarm. Not declared by the plugin either. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
         <!-- Home-screen glucose widget. The read pipeline pushes each reading to
              it through GlucoseWidgetPlugin; the receiver itself only redraws. -->
