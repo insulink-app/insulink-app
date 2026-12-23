@@ -3,11 +3,14 @@ import 'package:insulink/src/analysis/weekly/weekly_stats_tap.dart';
 import 'package:insulink/src/analysis/weekly/weekly_summary_notice.dart';
 import 'package:insulink/src/cgm/service/alarms.dart';
 import 'package:insulink/src/google_health/sleep/sleep_notification_tap.dart';
+import 'package:insulink/src/medication/medication_notification_tap.dart';
 import 'package:insulink/src/sport/training/detected_training_tap.dart';
 
 /// A tap on the BODY of a notification, not on one of its buttons, for the
 /// notifications that open a page: the detected training, the weekly
 /// summary and the sleep summary. Every other notification just brings the app up.
+/// A medication reminder is recognised by its payload and handled whole, its
+/// button included.
 class NotificationBodyTap {
   const NotificationBodyTap(this._response);
 
@@ -15,6 +18,9 @@ class NotificationBodyTap {
 
   /// Hands the tap to the page it asks for; false when it asks for none.
   bool route() {
+    if (MedicationNotificationTap(_response).handle()) {
+      return true;
+    }
     if (_response.actionId != null) {
       return false;
     }

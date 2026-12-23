@@ -5,6 +5,7 @@ import 'package:insulink/src/cgm/stuck_value/stuck_value_notice.dart';
 import 'package:insulink/src/connections/status/connection_status_page.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
+import 'package:insulink/src/medication/medication_due_card.dart';
 import 'package:insulink/src/overview/battery_saver_banner.dart';
 import 'package:insulink/src/overview/advisory_bolus_notice.dart';
 import 'package:insulink/src/overview/overview_pod_warnings.dart';
@@ -105,6 +106,7 @@ class OverviewBodyContent extends StatelessWidget {
       child: Column(
         children: [
           const EatTimerCard(),
+          const MedicationDueCard(),
           const OverviewRunningBolus(),
           const SplitBolusCard(),
           const AdvisoryBolusNotice(),

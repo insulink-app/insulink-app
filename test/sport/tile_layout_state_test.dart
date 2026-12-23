@@ -141,7 +141,10 @@ void main() {
     () async {
       expect(
         await TodayLayoutState.loadRaw(),
-        TileLayoutState.encode(TodayTile.values, const {TodayTile.hba1c}),
+        TileLayoutState.encode(TodayTile.values, const {
+          TodayTile.hba1c,
+          TodayTile.medication,
+        }),
       );
 
       backing[TodayLayoutState.key] = 'stored';

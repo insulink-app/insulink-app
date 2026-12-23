@@ -13,7 +13,8 @@ enum TrashKind {
   workout(PhosphorIconsBold.barbell),
   routine(PhosphorIconsBold.listChecks),
   exercise(PhosphorIconsBold.barbell),
-  product(PhosphorIconsBold.barcode);
+  product(PhosphorIconsBold.barcode),
+  medication(PhosphorIconsBold.pill);
 
   const TrashKind(this.icon);
 

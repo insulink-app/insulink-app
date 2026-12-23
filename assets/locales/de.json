@@ -2205,6 +2205,10 @@
       "sleep_summary": {
         "name": "Schlafbericht",
         "desc": "Die letzte Nacht, sobald sie aus Health Connect angekommen ist"
+      },
+      "medication": {
+        "name": "Medikamente",
+        "desc": "Erinnert an jede geplante Dosis."
       }
     },
     "advisory": {
@@ -2327,6 +2331,55 @@
     "empty": "Noch kein HbA1c-Wert notiert.",
     "delete_confirm": "Diesen HbA1c-Wert löschen?"
   },
+  "medication": {
+    "_": "Medikamente",
+    "empty": "Noch keine Medikamente eingetragen.",
+    "empty_hint": "Mit dem Plus legst du Dosis, Uhrzeiten und Beginn fest. Insulink erinnert dich dann an jede Dosis.",
+    "progress": "# von ## genommen",
+    "all_done": "Für heute ist nichts mehr offen.",
+    "next_at": "Nächste Dosis um #",
+    "open_since": "Offen seit #",
+    "taken": "Genommen",
+    "taken_at": "genommen um #",
+    "skipped": "Ausgelassen",
+    "open": "noch offen",
+    "reopen": "Wieder öffnen",
+    "missed_hint": "Dosis vergessen? Nimm nicht einfach die doppelte Menge. Was zu tun ist, steht in der Packungsbeilage oder sagt dir deine Praxis oder Apotheke.",
+    "status": {
+      "upcoming": "steht noch an",
+      "due": "noch offen",
+      "taken": "genommen",
+      "skipped": "ausgelassen"
+    },
+    "week": "Letzte 7 Tage",
+    "plan": "Plan",
+    "stopped": "Abgesetzt",
+    "day_count": "Tag #",
+    "from_day": "ab #",
+    "span": "# bis ##",
+    "add": "Medikament hinzufügen",
+    "edit": "Medikament bearbeiten",
+    "name": "Name",
+    "name_hint": "Wie auf der Packung",
+    "dose": "Dosis",
+    "dose_hint": "z. B. 10 mg oder 1 Tablette",
+    "times": "Uhrzeiten",
+    "add_time": "Uhrzeit",
+    "remove_time": "Uhrzeit entfernen:",
+    "start": "Beginn",
+    "remind": "Erinnern",
+    "save": "Speichern",
+    "from_tomorrow": "Die Änderung gilt ab morgen, weil für heute schon eine Dosis eingetragen ist.",
+    "history": "Dosisverlauf",
+    "stop": "Absetzen",
+    "stop_confirm": "Die Erinnerungen enden, der Verlauf bleibt. Setze ein verordnetes Medikament nur nach Rücksprache mit deiner Praxis ab.",
+    "delete_confirm": "Dieses Medikament löschen? Es liegt danach 30 Tage im Papierkorb.",
+    "reminder": {
+      "title": "Zeit für deine Medikamente",
+      "blocked": "Benachrichtigungen sind aus, Erinnerungen kommen nicht an.",
+      "allow": "Erlauben"
+    }
+  },
   "vendor_keys": {
     "missing": "Herstellerschlüssel fehlen. Dieser Build kann sich nicht koppeln mit: #. Lege assets/vendor_keys/vendor_keys.json an und baue die App neu."
   },
@@ -2386,7 +2439,8 @@
       "workout": "Workout",
       "routine": "Routine",
       "exercise": "Übung",
-      "product": "Lebensmittel"
+      "product": "Lebensmittel",
+      "medication": "Medikament"
     },
     "detail": {
       "time": "Zeitpunkt",

@@ -42,6 +42,7 @@ class TrashDetails {
       ('fat', _amount('fat', 1, 'g / 100 g')),
       ('kcal', _amount('kcal', 0, 'kcal / 100 g')),
     ],
+    TrashKind.medication => [('name', _text('name'))],
   };
 
   String? _amount(String key, int decimals, String unit) {

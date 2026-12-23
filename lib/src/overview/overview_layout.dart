@@ -19,6 +19,7 @@ class OverviewLayoutState extends TileLayoutState<OverviewBox> {
     OverviewBox.water,
     OverviewBox.meals,
     OverviewBox.hba1c,
+    OverviewBox.medication,
   };
 
   OverviewLayoutState(super.order, super.hidden);

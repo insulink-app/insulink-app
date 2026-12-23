@@ -313,6 +313,9 @@ the home-screen widget and declares `widgetCategory="home_screen"` only.
   weekly summary claims that one, as `108` (stuck sensor) and `125` (settings
   suggestions) are claimed by their own branches. Two notifications on one id
   replace each other in the shade, so grep the open branches before taking one.
+- Medication reminders, channel `insulink_medication`: ids from 2^30 up, worked
+  out from the minute they are due. The only notifications Android schedules
+  itself instead of a service posting them (`docs/MEDICATION.md`).
 - Advisory outcome id `105`, same channel, no action of its own. Its own id so
   the report on an accepted countermeasure does not replace an advisory that is
   still relevant.

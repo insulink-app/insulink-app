@@ -44,6 +44,7 @@ class DemoLayouts {
     OverviewBox.protein,
     OverviewBox.meals,
     OverviewBox.hba1c,
+    OverviewBox.medication,
   ];
 
   static const _overviewShown = {
@@ -65,6 +66,7 @@ class DemoLayouts {
     TodayTile.sleep,
     TodayTile.heartRate,
     TodayTile.hba1c,
+    TodayTile.medication,
   ];
 
   static const _todayShown = {

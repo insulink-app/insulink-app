@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
+import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/localization/locale_text.dart';
 import 'package:insulink/src/sport/activity/activity_settings_sheet.dart';
 import 'package:insulink/src/sport/activity/reorderable_tile_grid.dart';
@@ -30,6 +31,7 @@ class ActivitySummaryCard extends StatelessWidget {
       sport,
       health,
       context.watch<Hba1cState>(),
+      context.watch<MedicationState>(),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
