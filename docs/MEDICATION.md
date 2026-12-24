@@ -50,7 +50,27 @@ An open dose stays due for four hours, across midnight if need be.
 
 ## Where it is kept
 
-In secure storage on this phone (`medication.plans`, `medication.log`), and so in
-the data backup. **Not on the account**: the API has no place for it yet, so a new
-phone starts empty. That is why a sign-out keeps it, unlike other health data.
-Deleting the account removes it.
+In secure storage on this phone (`MedicationStore`: `medication.plans`,
+`medication.log`) and on the account (`MedicationSync`, `/medication/find/` and
+`/medication/sync/`), so a new phone gets the plan, the history and with them the
+reminders. A sign-out removes them from the phone like other health data and
+leaves the account's copy alone. Deleting the account removes both.
+
+## Sync
+
+- **Every change pushes both, whole**, 3 s after the last one. The account
+  replaces its copy. The log's key is split into medication, day and minute on
+  the way out and joined again on the way in.
+- **A pull replaces the phone's copy** on sign-in and every cold start, then
+  `MedicationState` reads the store again and plans the reminders from it.
+- **A change the account has not confirmed is never replaced.** It is marked in
+  the `SyncLedger`; a pull then merges (same medication or same dose: the phone
+  wins) and pushes the union. A medication deleted or a dose opened again while
+  unconfirmed comes back once, as with every ledger merge.
+- **Nothing is sent before the first successful pull** (`medication.adopted`). A
+  fresh install whose pull failed holds only part of what the account has, and
+  a replace-all push of that part would delete the rest. The first pull always
+  merges. That is also how medications entered before the sync existed, or in
+  guest mode, reach the account instead of being wiped by an empty account copy.
+- A sign-out wipe is not a change: it cancels a queued push and sends nothing,
+  or it would empty the account.

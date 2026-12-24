@@ -147,8 +147,9 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
   /// (the step stream must not restart) and would otherwise never see it.
   final SportActivityState _activityState = SportActivityState();
 
-  /// Kept on this phone only, so no account pull ever rebuilds it. Read again
-  /// on every resume ([_AppLifecycle]), for doses ticked in a notification.
+  /// One instance for the app's lifetime. Read again on every resume
+  /// ([_AppLifecycle]), for doses ticked in a notification, and by [_reload],
+  /// for what an account pull wrote into its store.
   final MedicationState _medicationState = MedicationState();
 
   /// The one weight/body state of the app's lifetime, re-read in place by
@@ -199,6 +200,7 @@ class _InsulinkAppState extends State<InsulinkApp> with WidgetsBindingObserver {
       _preferences = preferences;
       _generation++;
     });
+    unawaited(_medicationState.reload());
     await _activityState.reloadArchive();
   }
 

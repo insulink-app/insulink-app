@@ -43,11 +43,7 @@ class ProfileAccount {
   /// The sensor pairing (G7 session key, BLE id and metadata, Libre MAC, PIN
   /// and auth key) is kept so the sensor reconnects without a new pairing. Its
   /// readings are not: they would otherwise be uploaded into the next account.
-  ///
-  /// The medications exist on this phone only, so a sign-out would lose them for
-  /// good and end their reminders. Deleting the account does remove them.
   static const _keepPrefixes = [
-    MedicationState.storagePrefix,
     "pod.",
     "g7.session_key.",
     "g7.device_id.",
@@ -57,14 +53,16 @@ class ProfileAccount {
   ];
 
   /// Tells the backend to invalidate the session, then wipes the local data —
-  /// account secrets, cached glucose/sport/Google Health data and the synced
-  /// settings — so the next account signs in clean.
+  /// account secrets, cached glucose/sport/Google Health data, the medications
+  /// and the synced settings — so the next account signs in clean.
   /// Everything removed is re-fetched from the backend (glucose, settings);
   /// [_keepOnLogout] and [_keepPrefixes] remain. The network call is
   /// best-effort — the local wipe runs regardless, so logout works offline.
   Future<void> logout(BuildContext context) async {
+    final medication = context.read<MedicationState>();
     await Request.get(url: "/logout/").send(context);
     await _wipeLocal();
+    await medication.wipe();
   }
 
   Future<void> _wipeLocal() async {

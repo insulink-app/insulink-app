@@ -771,7 +771,7 @@ the widget cannot drift away from the app on what is in range.
   instead of video frames (keyframes only), the looping video and the haptics.
 - `docs/MEDICATION.md` — the **medications**: why a changed dose opens a new
   phase and when it applies, the reminders Android schedules itself, how
-  "Taken" gets out of the notification, and why it all stays on the phone.
+  "Taken" gets out of the notification, and how it is mirrored to the account.
 - `docs/EVENTS.md` — the **event log**: every warning, pump command and failed
   delivery as an event on the account, the `value;detail` wire form, and the
   full list of types.
