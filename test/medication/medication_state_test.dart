@@ -9,6 +9,7 @@ import 'package:insulink/src/medication/medication_notification_tap.dart';
 import 'package:insulink/src/medication/medication_reminder.dart';
 import 'package:insulink/src/medication/medication_state.dart';
 import 'package:insulink/src/medication/medication_taken_inbox.dart';
+import 'package:insulink/src/request/sync_ledger.dart';
 
 import '../support/secure_storage_mock.dart';
 
@@ -135,6 +136,15 @@ void main() {
     expect(state.schedule.medications, isEmpty);
     expect(state.schedule.log, isEmpty);
     expect(scheduler.planned, isEmpty);
+  });
+
+  test('a change is queued for the account, a sign-out wipe is not', () async {
+    const ledger = SyncLedger();
+    await state.save(atMidnight());
+    expect(await ledger.isDirty('medication'), isTrue);
+    await ledger.clear('medication');
+    await state.wipe();
+    expect(await ledger.isDirty('medication'), isFalse);
   });
 
   test('stopping cancels every reminder still planned', () async {

@@ -6,12 +6,14 @@ import 'package:insulink/src/google_health/google_health_sync.dart';
 import 'package:insulink/src/hba1c/hba1c_state.dart';
 import 'package:insulink/src/google_health/pulse_sync.dart';
 import 'package:insulink/src/inventory/inventory_sync.dart';
+import 'package:insulink/src/medication/medication_sync.dart';
 import 'package:insulink/src/nutrition/nutrition_sync.dart';
 import 'package:insulink/src/profile/profile_settings.dart';
 import 'package:insulink/src/sport/sport_sync.dart';
 
 /// Adopts everything the account holds on the backend into the local stores:
-/// settings, glucose archive, analysis events, sport, nutrition and health.
+/// settings, glucose archive, analysis events, sport, nutrition, medications
+/// and health.
 ///
 /// Runs on sign-in AND on every cold start (`main.dart`), so data changed
 /// elsewhere — the web panel, another device — reaches this device without a
@@ -50,6 +52,7 @@ class AccountSync {
       SportSync().pull(context),
       NutritionSync().pull(context),
       InventorySync().pull(context),
+      const MedicationSync().pull(context),
       GoogleHealthSync().pull(context),
       Hba1cState.pullIntoStorage(context),
       PulseSync().pull(context),

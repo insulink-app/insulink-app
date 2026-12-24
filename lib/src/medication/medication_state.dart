@@ -1,32 +1,27 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/demo/demo_mode.dart';
 import 'package:insulink/src/medication/medication.dart';
 import 'package:insulink/src/medication/medication_dose.dart';
 import 'package:insulink/src/medication/medication_reminders.dart';
 import 'package:insulink/src/medication/medication_schedule.dart';
+import 'package:insulink/src/medication/medication_store.dart';
+import 'package:insulink/src/medication/medication_sync.dart';
 import 'package:insulink/src/medication/medication_taken_inbox.dart';
 import 'package:insulink/src/trash/trash_entry.dart';
 import 'package:insulink/src/trash/trash_store.dart';
 
-/// The user's medications and what was taken of them. Kept on this phone only,
-/// the account has no place for them yet (`docs/MEDICATION.md`).
-///
-/// ponytail: the intake log is one value that grows by a line per dose. Bucket
-/// it by month, like the glucose archive, if years of it ever make it slow.
+/// The user's medications and what was taken of them, kept in the
+/// [MedicationStore] and mirrored to the account by [MedicationSync]
+/// (`docs/MEDICATION.md`).
 class MedicationState extends ChangeNotifier {
   MedicationState({MedicationReminders? reminders, MedicationTakenInbox? inbox})
     : _reminders = reminders ?? MedicationReminders(),
       _injectedInbox = inbox;
 
-  /// Everything of this feature in secure storage; survives a sign-out.
-  static const storagePrefix = 'medication.';
-  static const _plansKey = '${storagePrefix}plans';
-  static const _logKey = '${storagePrefix}log';
-  static const _storage = FlutterSecureStorage();
+  static const _store = MedicationStore();
+  static const _sync = MedicationSync();
 
   final MedicationReminders _reminders;
   final MedicationTakenInbox? _injectedInbox;
@@ -54,10 +49,9 @@ class MedicationState extends ChangeNotifier {
   /// the read is dropped then.
   Future<void> reload() => _inTurn(() async {
     final revision = _revision;
-    final plans = await _storage.read(key: _plansKey);
-    final log = await _storage.read(key: _logKey);
+    final stored = await _store.load();
     if (revision == _revision) {
-      _schedule = MedicationSchedule(_readPlans(plans), _readLog(log));
+      _schedule = stored;
     }
     _loaded = true;
     await _bookInbox();
@@ -87,9 +81,14 @@ class MedicationState extends ChangeNotifier {
     );
   }
 
-  /// Forgets every medication with its log and cancels the reminders. Goes
-  /// through the running state, or its next change would store them again.
-  Future<void> wipe() => _change(medications: (_) => [], log: (_) => {});
+  /// Forgets every medication with its log on this phone and cancels the
+  /// reminders, on sign-out and once the account is deleted. Goes through the
+  /// running state, or its next change would store them again. The account's
+  /// copy stays as it is: nothing of this is pushed.
+  Future<void> wipe() {
+    _sync.cancel();
+    return _change(medications: (_) => [], log: (_) => {}, mirror: false);
+  }
 
   /// Notes the same [intake] for all [doses]; null opens them again.
   Future<void> note(List<MedicationDose> doses, MedicationIntake? intake) =>
@@ -106,12 +105,14 @@ class MedicationState extends ChangeNotifier {
         },
       );
 
-  /// Shows a change at once; storing it and carrying it over to the reminders
-  /// follow in turn, so ticking several doses never waits for Android. A change
-  /// before the first read waits for it, or it would overwrite the stored plan.
+  /// Shows a change at once; storing it, queueing it for the account ([mirror])
+  /// and carrying it over to the reminders follow in turn, so ticking several
+  /// doses never waits for Android. A change before the first read waits for
+  /// it, or it would overwrite the stored plan.
   Future<void> _change({
     List<Medication> Function(List<Medication>)? medications,
     Map<String, MedicationIntake> Function(Map<String, MedicationIntake>)? log,
+    bool mirror = true,
   }) async {
     if (!_loaded) {
       await reload();
@@ -125,7 +126,10 @@ class MedicationState extends ChangeNotifier {
     notifyListeners();
     await _inTurn(() async {
       final now = DateTime.now();
-      await _persist();
+      await _store.save(_schedule);
+      if (mirror) {
+        await _sync.push();
+      }
       await _withdrawAnswered(before, now);
       await _reminders.plan(_schedule, now);
     });
@@ -166,35 +170,8 @@ class MedicationState extends ChangeNotifier {
         entry.key: MedicationIntake(atMs: entry.value),
       ..._schedule.log,
     });
-    await _persist();
+    await _store.save(_schedule);
+    await _sync.push();
     inbox.clear();
   }
-
-  Future<void> _persist() async {
-    await _storage.write(
-      key: _plansKey,
-      value: jsonEncode([
-        for (final medication in _schedule.medications) medication.toJson(),
-      ]),
-    );
-    await _storage.write(
-      key: _logKey,
-      value: jsonEncode({
-        for (final entry in _schedule.log.entries)
-          entry.key: entry.value.toJson(),
-      }),
-    );
-  }
-
-  List<Medication> _readPlans(String? raw) => [
-    if (raw != null)
-      for (final json in jsonDecode(raw) as List)
-        Medication.fromJson((json as Map).cast()),
-  ];
-
-  Map<String, MedicationIntake> _readLog(String? raw) => {
-    if (raw != null)
-      for (final entry in (jsonDecode(raw) as Map<String, dynamic>).entries)
-        entry.key: MedicationIntake.fromJson((entry.value as Map).cast()),
-  };
 }
