@@ -4,6 +4,8 @@
     "yesterday": "Yesterday",
     "previous_day": "Previous day",
     "next_day": "Next day",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
     "range": "# to #",
     "weekday": {
       "1": "Mon",
@@ -997,6 +999,17 @@
     "hr_min": "Min",
     "hr_max": "Max",
     "hr_avg": "Ø day",
+    "hr_avg_week": "Ø week",
+    "hr_avg_month": "Ø month",
+    "hr_span": "# to # bpm",
+    "hr_day_average": "Ø # bpm",
+    "resting_hr_average": "Average resting heart rate",
+    "hr_interval": {
+      "_": "Interval",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
     "hr_highlight": "above # bpm highlighted",
     "hr_now": "Now",
     "hr_zones": {
