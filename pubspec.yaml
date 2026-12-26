@@ -41,7 +41,7 @@ dependencies:
   permission_handler: ^13.1.1
   flutter_blue_plus: ^2.3.17
   flutter_foreground_task: ^11.0.3
-  flutter_local_notifications: ^23.0.4
+  flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
   package_info_plus: ^10.2.2
   provider: ^6.1.6
