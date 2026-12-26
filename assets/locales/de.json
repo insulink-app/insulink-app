@@ -4,6 +4,8 @@
     "yesterday": "Gestern",
     "previous_day": "Vorheriger Tag",
     "next_day": "Nächster Tag",
+    "previous_month": "Vorheriger Monat",
+    "next_month": "Nächster Monat",
     "range": "# bis #",
     "weekday": {
       "1": "Mo",
@@ -997,6 +999,17 @@
     "hr_min": "Min",
     "hr_max": "Max",
     "hr_avg": "Ø Tag",
+    "hr_avg_week": "Ø Woche",
+    "hr_avg_month": "Ø Monat",
+    "hr_span": "# bis # bpm",
+    "hr_day_average": "Ø # bpm",
+    "resting_hr_average": "Ruhepuls im Schnitt",
+    "hr_interval": {
+      "_": "Zeitraum",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat"
+    },
     "hr_highlight": "über # bpm hervorgehoben",
     "hr_now": "Aktuell",
     "hr_zones": {

@@ -782,6 +782,9 @@ the widget cannot drift away from the app on what is in range.
   one-time Health Connect backfill, the "read past data" grant and its notice,
   the 90-day intraday pulse store with older days from Health Connect or the
   account, and the account pull the in-memory state used to overwrite.
+- `docs/HEART_RATE_PAGE.md` — the heart rate page's three intervals: the day's
+  minute curve, a week and a month as one min to max bar per day, where those
+  days are read from and why not from Health Connect.
 - `docs/GLUCOSE_HISTORY.md` — how far back the **glucose analysis** reaches:
   a custom window older than the phone's 90 days read from the account, kept
   in memory only, and the event log's cap.
