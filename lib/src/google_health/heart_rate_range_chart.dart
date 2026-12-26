@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:insulink/src/base/touched_bar.dart';
 import 'package:insulink/src/google_health/heart_rate_period.dart';
 import 'package:insulink/src/google_health/heart_rate_range_tooltip.dart';
 import 'package:insulink/src/google_health/heart_rate_zones.dart';
@@ -16,8 +17,9 @@ import 'package:insulink/src/theme/insulink_theme.dart';
 ///
 /// Shows the [visibleDays] days from [firstDay] on (indexes into [period]), so
 /// the view around it can zoom into a month. Holding or scrubbing a bar reads
-/// it out; a tap opens that day through [onOpenDay].
-class HeartRateRangeChart extends StatelessWidget {
+/// it out, with the other bars faded so it is plain which one ([TouchedBar]);
+/// a tap opens that day through [onOpenDay].
+class HeartRateRangeChart extends StatefulWidget {
   const HeartRateRangeChart({
     super.key,
     required this.period,
@@ -35,11 +37,39 @@ class HeartRateRangeChart extends StatelessWidget {
   final int visibleDays;
   final ValueChanged<DateTime> onOpenDay;
 
+  /// Width of the axis labels left of the plot.
+  static const double axisInset = 36;
+
+  @override
+  State<HeartRateRangeChart> createState() => _HeartRateRangeChartState();
+}
+
+class _HeartRateRangeChartState extends State<HeartRateRangeChart> {
   /// A day whose samples all read the same still gets a bar this tall.
   static const _minBarBpm = 2;
 
-  /// Width of the axis labels left of the plot.
-  static const double axisInset = 36;
+  /// Index into the period of the day under the finger.
+  int? _touchedDay;
+
+  HeartRatePeriod get period => widget.period;
+  PulseDaySummaries get summaries => widget.summaries;
+  HeartRateZones get zones => widget.zones;
+  int get firstDay => widget.firstDay;
+  int get visibleDays => widget.visibleDays;
+
+  TouchedBar get _touched => TouchedBar(
+    position: _touchedDay == null ? null : _touchedDay! - firstDay,
+    count: visibleDays,
+  );
+
+  /// Thinner the more days share the width.
+  double get _rodWidth => (190 / visibleDays).clamp(5.0, 16.0);
+
+  void _touch(int? day) {
+    if (day != _touchedDay) {
+      setState(() => _touchedDay = day);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +109,10 @@ class HeartRateRangeChart extends StatelessWidget {
       barTouchData: HeartRateRangeTooltip(
         period: period,
         summaries: summaries,
-        onOpenDay: onOpenDay,
+        onOpenDay: widget.onOpenDay,
+        touched: _touched,
+        rodWidth: _rodWidth,
+        onTouchedDay: _touch,
       ).touch(context),
       barGroups: [
         for (var day = firstDay; day < firstDay + visibleDays; day++)
@@ -92,26 +125,31 @@ class HeartRateRangeChart extends StatelessWidget {
     final summary = summaries.on(period.dayAt(day));
     return BarChartGroupData(
       x: day,
-      barRods: [if (summary != null) _rod(summary, colors)],
+      barRods: [if (summary != null) _rod(summary, colors, day - firstDay)],
     );
   }
 
-  /// The bar of one day, split at the elevated threshold. Thinner the more
-  /// days share the width.
-  BarChartRodData _rod(PulseDaySummary summary, InsulinkColors colors) {
+  /// The bar of one day at [position] from the left, split at the elevated
+  /// threshold.
+  BarChartRodData _rod(
+    PulseDaySummary summary,
+    InsulinkColors colors,
+    int position,
+  ) {
     final low = summary.min.toDouble();
     final high = math.max(summary.max, summary.min + _minBarBpm).toDouble();
     final split = zones.elevated.toDouble().clamp(low, high);
-    final width = (190 / visibleDays).clamp(5.0, 16.0);
+    final calm = _touched.tint(colors.accent, position);
+    final elevated = _touched.tint(colors.pulseHigh, position);
     return BarChartRodData(
       fromY: low,
       toY: high,
-      width: width,
-      color: colors.accent,
-      borderRadius: BorderRadius.circular(width / 2),
+      width: _rodWidth,
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(_rodWidth / 2),
       rodStackItems: [
-        if (split > low) BarChartRodStackItem(low, split, colors.accent),
-        if (high > split) BarChartRodStackItem(split, high, colors.pulseHigh),
+        if (split > low) BarChartRodStackItem(low, split, calm),
+        if (high > split) BarChartRodStackItem(split, high, elevated),
       ],
     );
   }
@@ -129,7 +167,7 @@ class HeartRateRangeChart extends StatelessWidget {
         sideTitles: SideTitles(
           showTitles: true,
           interval: yInterval,
-          reservedSize: axisInset,
+          reservedSize: HeartRateRangeChart.axisInset,
           maxIncluded: false,
           getTitlesWidget: (value, meta) => SideTitleWidget(
             meta: meta,

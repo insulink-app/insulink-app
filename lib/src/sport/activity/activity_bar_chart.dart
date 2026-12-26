@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:insulink/src/base/touched_bar.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -11,7 +12,9 @@ import 'package:insulink/src/localization/locales.dart';
 /// + unit). Generic so both the sport and the Google Health detail pages share it.
 ///
 /// Tapping/hovering a bar shows a value+date tooltip with a haptic tick per bar,
-/// mirroring the overview glucose chart.
+/// mirroring the overview glucose chart. The touched bar keeps its colour while
+/// the others fade, and the tooltip opens beside it ([TouchedBar]), so it is
+/// plain which bar is read and the bar stays in full view.
 ///
 /// [baseline] is where the bars start. It stays 0 for counted metrics (steps,
 /// calories) — shortening those bars would misstate them. It is raised only for a
@@ -64,9 +67,14 @@ class ActivityBarChart<T> extends StatefulWidget {
 }
 
 class _ActivityBarChartState<T> extends State<ActivityBarChart<T>> {
-  /// Bar index under the finger on the last touch event, so we buzz once per bar
-  /// as the finger moves across (and reset when it lifts off).
-  int? _lastTouchedIndex;
+  /// Bar index under the finger, so we buzz once per bar as the finger moves
+  /// across and fade the other bars (reset when it lifts off).
+  int? _touchedIndex;
+
+  TouchedBar get _touched =>
+      TouchedBar(position: _touchedIndex, count: widget.days.length);
+
+  double get _rodWidth => (260 / widget.days.length).clamp(2, 14).toDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -103,15 +111,20 @@ class _ActivityBarChartState<T> extends State<ActivityBarChart<T>> {
   }
 
   BarChartRodData _rod(int index, double maxY) {
-    final width = (260 / widget.days.length).clamp(2, 14).toDouble();
+    final width = _rodWidth;
     final value = widget.value(widget.days[index]);
     final outlined = widget.bare && _isRunningDay(index);
+    final touched = _touched;
     return BarChartRodData(
       fromY: widget.baseline,
       toY: outlined ? value.clamp(maxY * 0.04, double.infinity) : value,
-      color: outlined ? Colors.transparent : _barColor(index),
+      color: outlined
+          ? Colors.transparent
+          : touched.tint(_barColor(index), index),
       width: width,
-      borderSide: outlined ? BorderSide(color: widget.color, width: 1.5) : null,
+      borderSide: outlined
+          ? BorderSide(color: touched.tint(widget.color, index), width: 1.5)
+          : null,
       borderDashArray: outlined ? const [3, 3] : null,
       borderRadius: widget.bare
           ? BorderRadius.circular(width / 2)
@@ -162,11 +175,14 @@ class _ActivityBarChartState<T> extends State<ActivityBarChart<T>> {
 
   BarTouchData _touchData(BuildContext context, MaterialLocalizations locale) {
     final theme = Theme.of(context);
+    final touched = _touched;
     return BarTouchData(
       touchCallback: _onTouch,
       touchTooltipData: BarTouchTooltipData(
         fitInsideHorizontally: true,
         fitInsideVertically: true,
+        tooltipHorizontalAlignment: touched.tooltipSide,
+        tooltipHorizontalOffset: touched.tooltipOffset(_rodWidth),
         getTooltipColor: (_) => theme.colorScheme.inverseSurface,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipItem: (group, groupIndex, rod, rodIndex) {
@@ -211,15 +227,16 @@ class _ActivityBarChartState<T> extends State<ActivityBarChart<T>> {
     return DateFormat.MMMd(tag).format(date);
   }
 
-  /// Light haptic tick when the highlighted bar changes while scrubbing.
+  /// Follows the bar under the finger, with a light haptic tick when it
+  /// changes while scrubbing.
   void _onTouch(FlTouchEvent event, BarTouchResponse? response) {
-    final index = response?.spot?.touchedBarGroupIndex;
-    if (!event.isInterestedForInteractions || index == null) {
-      _lastTouchedIndex = null;
+    final spot = response?.spot?.touchedBarGroupIndex;
+    final index = event.isInterestedForInteractions ? spot : null;
+    if (index == _touchedIndex) {
       return;
     }
-    if (index != _lastTouchedIndex) {
-      _lastTouchedIndex = index;
+    setState(() => _touchedIndex = index);
+    if (index != null) {
       HapticFeedback.selectionClick();
     }
   }
