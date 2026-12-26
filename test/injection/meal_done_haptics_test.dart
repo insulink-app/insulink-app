@@ -5,19 +5,19 @@ import 'package:insulink/src/injection/meal_done_haptics.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a finished analysis bumps the phone three times', () async {
-    final feedback = <String>[];
+  test('a finished analysis plays its pattern on the vibrator', () async {
+    final calls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            feedback.add(call.arguments as String);
-          }
+        .setMockMethodCallHandler(const MethodChannel('insulink/vibration'), (
+          call,
+        ) async {
+          calls.add(call);
           return null;
         });
+
     await const MealDoneHaptics().play();
-    expect(
-      feedback,
-      List.filled(MealDoneHaptics.bumps, 'HapticFeedbackType.heavyImpact'),
-    );
+
+    expect(calls.single.method, 'pattern');
+    expect(calls.single.arguments, MealDoneHaptics.pattern);
   });
 }
