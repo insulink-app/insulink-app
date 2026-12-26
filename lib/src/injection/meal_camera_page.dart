@@ -9,6 +9,7 @@ import 'package:insulink/src/injection/meal_camera_parts.dart';
 import 'package:insulink/src/injection/meal_camera_setup.dart';
 import 'package:insulink/src/injection/meal_clip.dart';
 import 'package:insulink/src/injection/meal_clip_loop.dart';
+import 'package:insulink/src/injection/meal_done_haptics.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_limit.dart';
 import 'package:insulink/src/injection/photo_estimate_run.dart';
@@ -32,8 +33,9 @@ Future<PhotoEstimate?> photographMeal(BuildContext context) {
 /// ([MealClipLoop]). The photo or the video then stays under
 /// [MealAnalysingOverlay] while the server
 /// estimates them, with the upload and the expected time in the foot
-/// ([MealAnalysisProgress]). A failed estimate, or one that saw no food, says
-/// so and hands back the live picture. The estimate itself runs in a service
+/// ([MealAnalysisProgress]). The answer buzzes the phone ([MealDoneHaptics]).
+/// A failed estimate, or one that saw no food, says so and hands back the
+/// live picture. The estimate itself runs in a service
 /// isolate where one can take it ([PhotoEstimateRun]), which also records the
 /// meal for the missing-bolus warning. "New photo" calls the estimate off,
 /// and so does leaving the page ([PhotoEstimateRun]), so the server stops.
@@ -197,11 +199,13 @@ class _MealCameraPageState extends State<MealCameraPage> with MealCameraSetup {
     }
   }
 
-  /// Hands a found meal on, or says why there is none.
+  /// Hands a found meal on, or says why there is none, with a buzz either way:
+  /// the wait is long enough to look away from the phone.
   Future<void> _answer(PhotoEstimateRun run, PhotoEstimate? estimate) async {
     if (!mounted || run.cancelled) {
       return;
     }
+    const MealDoneHaptics().play().ignore();
     if (estimate == null || !estimate.hasFood) {
       _fail(
         estimate == null ? 'injection.photo.failed' : 'injection.photo.no_food',

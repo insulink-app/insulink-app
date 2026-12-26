@@ -775,24 +775,35 @@ class _InjectionPageState extends State<InjectionPage> {
   }
 
   /// Opens a photographed food's nutrients for correction. Every edit lands
-  /// at once, so [current] tracks the food the estimate now holds.
+  /// at once, so [current] tracks the food the estimate now holds, which is
+  /// also the one the sheet's remove button takes off the list.
   void _editFood(PhotoEstimateItem item) {
     var current = item;
-    showMealEntryNutrients(context, item.entry(), (changed) {
-      final corrected = current.corrected(changed);
-      _replaceFood(current, corrected);
-      current = corrected;
-    });
+    showMealEntryNutrients(
+      context,
+      item.entry(),
+      (changed) {
+        final corrected = current.corrected(changed);
+        _replaceFood(current, corrected);
+        current = corrected;
+      },
+      sourceKey: item.sourceKey,
+      onRemove: () => _correctEstimate(_photoEstimate!.without(current)),
+    );
   }
 
-  /// A corrected food moves the carbs field by the difference it makes, so a
-  /// total the user typed over keeps its own correction: 70 typed, one
-  /// macaroon of 12 g fewer, 58. Never below zero.
   void _replaceFood(PhotoEstimateItem item, PhotoEstimateItem replacement) {
-    final replaced = _photoEstimate!.replaced(item, replacement);
-    final corrected = _manualCarbs + replaced.carbs - _photoEstimate!.carbs;
+    _correctEstimate(_photoEstimate!.replaced(item, replacement));
+  }
+
+  /// A corrected or removed food moves the carbs field by the difference it
+  /// makes, so a total the user typed over keeps its own correction: 70 typed,
+  /// one macaroon of 12 g fewer, 58. Never below zero. With the last food
+  /// removed nothing of the photo is left, and the product picker returns.
+  void _correctEstimate(PhotoEstimate estimate) {
+    final corrected = _manualCarbs + estimate.carbs - _photoEstimate!.carbs;
     setState(() {
-      _photoEstimate = replaced;
+      _photoEstimate = estimate.items.isEmpty ? null : estimate;
       _carbsController.text = corrected
           .clamp(0, double.infinity)
           .round()

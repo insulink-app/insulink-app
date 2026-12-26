@@ -1170,6 +1170,7 @@
       "glucose": "Glukose",
       "bolus_value": "# E Bolus",
       "show_more": "Mehr anzeigen",
+      "entry_remove": "Entfernen",
       "delete": "Mahlzeit löschen",
       "delete_confirm": "Diese Mahlzeit löschen?",
       "photo_failed": "Das Foto konnte nicht geladen werden."
