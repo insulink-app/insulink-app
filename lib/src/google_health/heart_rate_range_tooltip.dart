@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:insulink/src/base/touched_bar.dart';
 import 'package:insulink/src/google_health/heart_rate_period.dart';
 import 'package:insulink/src/google_health/pulse_day_summary.dart';
 import 'package:insulink/src/localization/locales.dart';
@@ -8,17 +9,26 @@ import 'package:intl/intl.dart';
 /// Touch on the range bars of a [period]: holding or scrubbing a bar reads
 /// out the day's span, its mean and its date, and a tap opens the day through
 /// [onOpenDay]. The tooltip stays inside the chart box, the panel around the
-/// chart clips whatever is drawn outside of it.
+/// chart clips whatever is drawn outside of it, and opens beside the bar
+/// [touched] names, which [onTouchedDay] keeps up to date.
 class HeartRateRangeTooltip {
   const HeartRateRangeTooltip({
     required this.period,
     required this.summaries,
     required this.onOpenDay,
+    required this.touched,
+    required this.rodWidth,
+    required this.onTouchedDay,
   });
 
   final HeartRatePeriod period;
   final PulseDaySummaries summaries;
   final ValueChanged<DateTime> onOpenDay;
+  final TouchedBar touched;
+  final double rodWidth;
+
+  /// Hears the day index under the finger, null once it lifts.
+  final ValueChanged<int?> onTouchedDay;
 
   BarTouchData touch(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -33,6 +43,8 @@ class HeartRateRangeTooltip {
         tooltipBorderRadius: BorderRadius.circular(8),
         fitInsideHorizontally: true,
         fitInsideVertically: true,
+        tooltipHorizontalAlignment: touched.tooltipSide,
+        tooltipHorizontalOffset: touched.tooltipOffset(rodWidth),
         getTooltipItem: (group, _, _, _) => _item(context, scheme, group.x),
       ),
     );
@@ -40,6 +52,9 @@ class HeartRateRangeTooltip {
 
   void _onTouch(FlTouchEvent event, BarTouchResponse? response) {
     final spot = response?.spot;
+    onTouchedDay(
+      event.isInterestedForInteractions ? spot?.touchedBarGroup.x : null,
+    );
     if (event is FlTapUpEvent && spot != null) {
       onOpenDay(period.dayAt(spot.touchedBarGroup.x));
     }
