@@ -1,23 +1,20 @@
 import 'package:flutter/services.dart';
 
-/// Buzzes the phone when a meal photo's analysis is done: three firm bumps,
-/// unlike the light ticks that ran along the scan line ([MealScanHaptics]), so
-/// a hand that stopped watching the screen still notices the answer.
+/// Vibrates the phone when a meal photo's analysis is done, so a user who
+/// stopped watching the screen, or left the app, still notices the answer.
 ///
-/// ponytail: system haptics only, which stay faint with the phone lying on a
-/// table and follow the system's touch feedback setting. A real vibration
-/// pattern needs the VIBRATE permission and a vibrator plugin; add them when
-/// this proves too weak.
+/// A real vibration through the native `VibrationPlugin`, not Flutter's
+/// `HapticFeedback`: that is touch feedback on the focused window, too faint
+/// to notice and silent once the app is in the background. Where the channel
+/// is missing (the browser demo) the call fails and the caller ignores it.
 class MealDoneHaptics {
   const MealDoneHaptics();
 
-  static const int bumps = 3;
-  static const Duration gap = Duration(milliseconds: 140);
+  static const _channel = MethodChannel('insulink/vibration');
 
-  Future<void> play() async {
-    for (var bump = 0; bump < bumps; bump++) {
-      await HapticFeedback.heavyImpact();
-      await Future<void>.delayed(gap);
-    }
-  }
+  /// Milliseconds of pause and buzz in turn, pause first: two short buzzes
+  /// and a long one.
+  static const List<int> pattern = [0, 150, 120, 150, 120, 350];
+
+  Future<void> play() => _channel.invokeMethod<void>('pattern', pattern);
 }

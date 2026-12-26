@@ -19,6 +19,8 @@ class MainActivity : FlutterFragmentActivity() {
         GlucoseWidgetPlugin(applicationContext).register(flutterEngine)
         // Saves the data backup via the system "save as" dialog.
         backupExport.register(flutterEngine)
+        // Vibrates when a meal photo's analysis is done (see VibrationPlugin).
+        VibrationPlugin(applicationContext).register(flutterEngine)
         // Derives the key that wraps the account's data key from the password.
         PasswordKeyPlugin().register(flutterEngine)
     }

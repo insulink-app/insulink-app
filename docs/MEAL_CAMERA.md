@@ -49,8 +49,9 @@ The phone ticks with the scan line (`MealScanHaptics`): a light click at each of
 six marks, bunched where the line runs fast, and a firmer bump at each turn.
 Reduced motion stops the line and the ticks with it.
 
-When the answer is in, found meal or not, the phone buzzes three times
-(`MealDoneHaptics`), since the estimate can take two minutes and nobody watches
-the scan line that long. It is the system's haptic feedback, so it follows the
-phone's touch feedback setting and needs no vibration permission; a called-off
-estimate stays silent.
+When the answer is in, found meal or not, the phone vibrates: two short
+buzzes and a long one (`MealDoneHaptics`), since the estimate can take two
+minutes and nobody watches the scan line that long. It goes through the native
+`VibrationPlugin` and the `VIBRATE` permission, not through `HapticFeedback`:
+that is touch feedback on the focused window, too faint to notice and silent
+as soon as the app is in the background. A called-off estimate stays silent.
