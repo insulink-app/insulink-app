@@ -117,19 +117,26 @@ class PhotoEstimate {
   PhotoEstimate replaced(
     PhotoEstimateItem item,
     PhotoEstimateItem replacement,
-  ) {
-    final replacedItems = [
-      for (final each in items) identical(each, item) ? replacement : each,
-    ];
-    return PhotoEstimate(
-      name: name,
-      grams: replacedItems.fold(0, (sum, each) => sum + each.grams),
-      carbs: replacedItems.fold(0, (sum, each) => sum + each.carbs),
-      items: replacedItems,
-      photoId: photoId,
-      absorption: absorption,
-    );
-  }
+  ) => _withItems([
+    for (final each in items) identical(each, item) ? replacement : each,
+  ]);
+
+  /// The estimate without [item], for a food the model saw that is not on the
+  /// plate or is not eaten; the totals follow as in [replaced].
+  PhotoEstimate without(PhotoEstimateItem item) => _withItems([
+    for (final each in items)
+      if (!identical(each, item)) each,
+  ]);
+
+  /// The same meal holding [newItems], its totals summed from them.
+  PhotoEstimate _withItems(List<PhotoEstimateItem> newItems) => PhotoEstimate(
+    name: name,
+    grams: newItems.fold(0, (sum, each) => sum + each.grams),
+    carbs: newItems.fold(0, (sum, each) => sum + each.carbs),
+    items: newItems,
+    photoId: photoId,
+    absorption: absorption,
+  );
 
   /// The estimate with [item] counted as [count] pieces instead.
   PhotoEstimate recounted(PhotoEstimateItem item, int count) =>

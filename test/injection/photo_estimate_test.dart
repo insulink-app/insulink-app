@@ -100,6 +100,15 @@ void main() {
     ]);
   });
 
+  test('a removed food leaves the list and the totals', () {
+    final banana = estimate.without(estimate.items.first);
+    expect(banana.items.map((item) => item.name), ['Banane']);
+    expect(banana.carbs, 25);
+    expect(banana.grams, 120);
+    expect(banana.photoId, 'abc');
+    expect(banana.without(banana.items.single).items, isEmpty);
+  });
+
   test('recounting a food scales it and the totals, other foods stay', () {
     final toast = PhotoEstimate.fromJson({
       'name': 'Toast mit Makronen',
