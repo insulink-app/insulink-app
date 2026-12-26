@@ -138,6 +138,8 @@ class ExerciseStatDetailPage extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipColor: (_) => scheme.inverseSurface,
             getTooltipItems: (touched) => [
               for (final spot in touched)

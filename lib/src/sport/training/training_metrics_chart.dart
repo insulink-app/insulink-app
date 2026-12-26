@@ -451,6 +451,8 @@ class _TrainingMetricsChartState extends State<TrainingMetricsChart>
           ),
       ],
       touchTooltipData: LineTouchTooltipData(
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
         getTooltipColor: (_) => scheme.inverseSurface,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipItems: (spots) => [

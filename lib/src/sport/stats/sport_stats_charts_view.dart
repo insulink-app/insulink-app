@@ -145,6 +145,7 @@ class SportStatsChartsView extends StatelessWidget {
         barTouchData: BarTouchData(
           enabled: false,
           touchTooltipData: BarTouchTooltipData(
+            fitInsideVertically: true,
             getTooltipColor: (_) => Colors.transparent,
             tooltipPadding: EdgeInsets.zero,
             tooltipMargin: 4,
@@ -263,6 +264,8 @@ class SportStatsChartsView extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipColor: (_) =>
                 Theme.of(context).colorScheme.inverseSurface,
             tooltipBorderRadius: BorderRadius.circular(8),

@@ -325,6 +325,8 @@ class GlucoseLineChart extends StatelessWidget {
       // Only the transparent overlay bar shows a value/indicator → exactly one
       // reading at a time while scrubbing.
       touchTooltipData: LineTouchTooltipData(
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
         getTooltipColor: (_) => theme.colorScheme.inverseSurface,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipItems: (touchedSpots) => [

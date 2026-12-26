@@ -165,6 +165,8 @@ class _ActivityBarChartState<T> extends State<ActivityBarChart<T>> {
     return BarTouchData(
       touchCallback: _onTouch,
       touchTooltipData: BarTouchTooltipData(
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
         getTooltipColor: (_) => theme.colorScheme.inverseSurface,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipItem: (group, groupIndex, rod, rodIndex) {
