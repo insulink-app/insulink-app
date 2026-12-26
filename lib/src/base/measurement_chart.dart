@@ -153,6 +153,8 @@ class _MeasurementChartState extends State<MeasurementChart> {
     return LineTouchData(
       touchCallback: _onTouch,
       touchTooltipData: LineTouchTooltipData(
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
         getTooltipColor: (_) => theme.colorScheme.inverseSurface,
         tooltipBorderRadius: BorderRadius.circular(8),
         getTooltipItems: (spots) => [
