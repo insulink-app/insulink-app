@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:insulink/src/base/heartbeat_pulse.dart';
 import 'package:insulink/src/google_health/google_health_state.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/theme/insulink_theme.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
-/// The live pulse at the top of the heart-rate page: the heart in a tinted disc
-/// and "Aktuell" over the bpm large. Live from either source, this isolate's
+/// The live pulse at the top of the heart-rate page: the heart in a tinted disc,
+/// beating at the live rate, and "Aktuell" over the bpm large. Live from either source, this isolate's
 /// band reader or the service's push; a tap restarts the local reader only
 /// when nothing streams from anywhere.
 class HeartRateHero extends StatelessWidget {
@@ -37,11 +38,7 @@ class HeartRateHero extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: colors.accentSoft,
                   ),
-                  child: Icon(
-                    PhosphorIconsBold.heart,
-                    size: 26,
-                    color: live ? colors.accent : colors.muted,
-                  ),
+                  child: _heart(colors, live ? bpm : null),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,5 +69,16 @@ class HeartRateHero extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// The heart, beating at [liveBpm] while a live pulse streams and still and
+  /// muted without one, like the pulse tile on the sport page.
+  Widget _heart(InsulinkColors colors, int? liveBpm) {
+    final heart = Icon(
+      PhosphorIconsBold.heart,
+      size: 26,
+      color: liveBpm == null ? colors.muted : colors.accent,
+    );
+    return liveBpm == null ? heart : HeartbeatPulse(bpm: liveBpm, child: heart);
   }
 }
