@@ -726,6 +726,9 @@ the widget cannot drift away from the app on what is in range.
   rule that keeps a dose from counting twice.
 - `docs/MEAL_MEMORY.md` — the **note on how glucose went after a similar meal**:
   what counts as similar, where the window ends, why it never touches the dose.
+- `docs/PHOTO_REVISION.md` — the photo estimate's **second look at an earlier
+  meal**: why only the carbs still to arrive reach the dose, why the phone's own
+  log decides what was logged, and why nothing counts until it is switched on.
 - `docs/EAT_TIMER.md` — the **wait between a meal bolus and the first bite**:
   how long, when there is none, and what ends it early.
 - `docs/PLACES.md` — the user's **named places**: why the border they drew beats

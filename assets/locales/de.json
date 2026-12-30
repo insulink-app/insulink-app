@@ -2106,6 +2106,16 @@
         "searching": "Suche online: #",
         "estimating": "Schaue mir # an"
       },
+      "revision": {
+        "verdict": "# von # Uhr hatte eher # g als # g Kohlenhydrate.",
+        "pending_more": "# g davon kommen noch an.",
+        "pending_less": "# g davon kommen nicht mehr an.",
+        "choice": "Frühere Mahlzeit in diesen Bolus einrechnen",
+        "leave": "Nicht einrechnen",
+        "count_more": "# g einrechnen",
+        "count_less": "# g abziehen",
+        "counted": "Im Bolusvorschlag berücksichtigt. Beim Bestätigen wird die frühere Mahlzeit auf # g korrigiert."
+      },
       "uploading": "Wird hochgeladen: #%",
       "remaining": " · noch etwa # s",
       "almost": " · gleich fertig",
