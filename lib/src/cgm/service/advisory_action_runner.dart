@@ -202,13 +202,14 @@ class AdvisoryActionRunner {
 
   /// A meal dosed from a notification never waits before eating: it does not
   /// go through the calculator (`docs/EAT_TIMER.md`). The event log says so,
-  /// like for every other meal without a wait.
+  /// like for every other meal without a wait. A meal logged without a
+  /// reading carries no glucose there, never a 0 that reads like one.
   Future<void> _noteNoEatWait(Meal meal) async {
     if (meal.carbs <= 0 || !await EatTimerSettings.enabled.load()) {
       return;
     }
     await const EatTimerJournal().skipped('notification', {
-      'glucose': '${meal.glucoseMgdl}',
+      if (meal.glucoseMgdl > 0) 'glucose': '${meal.glucoseMgdl}',
       'carbs': '${meal.carbs.round()}',
       'fat': '${(meal.fat ?? 0).round()}',
       'meal': '${meal.logKey}',
