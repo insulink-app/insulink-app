@@ -247,3 +247,68 @@ a plugin handle would make the hand-over throw, and
 asks `daysAt` once per place instead of twice.
 
 Not measured on a device: the numbers are from a test run on the desktop.
+
+## A cold start read the whole secure storage seven times
+
+Found by reading the launch path. **Not measured on a device**, so there is no
+number here for what it saves.
+
+- `_loadPreferences` in `main.dart` awaits its 23 values one after another. Four
+  of the loaders call `readAll()` (`ProfileGlucoseState.load`,
+  `ProfileBolusState.load`, `ProfileBasalState.load`, `PodStore.open`), the rest
+  add about 40 single `read(key:)` calls.
+- `CgmController.init()` opens with `CgmStore.open()`, a fifth `readAll()`.
+- `_pullAccount` adds two more for its before/after compare.
+
+The store holds the whole glucose archive (`g7.hist.*`, weeks of day chunks) and
+the meal log. The Android plugin runs every call on one worker thread and
+decrypts every value on each `readAll()`, so the seven reads queue up behind
+each other and each one pays for the archive again.
+
+`LaunchStorage` (`base/launch_storage.dart`) reads the store once. `main` calls
+`begin()` before anything else touches the storage: it puts `LaunchSnapshot` in
+front of the plugin's platform instance and starts one `readAll()`. Until the
+launch ends every `read`, `readAll` and `containsKey` of the UI isolate is
+answered from that map, and a write goes to the platform and into the map. It
+sits below `FlutterSecureStorage`, so no call site changed. `main` also loads
+the locales and the vendor keys at the same time now instead of one after the
+other.
+
+The launch ends, whichever comes first:
+
+- two frames after `AuthGate` knows its page (`endAfterFirstPage`). Two, not
+  one: for a signed-in user the first frame builds `BiometricLock`, which reads
+  its switch and only then builds `AppPage`, and that frame is the one that
+  creates `CgmController` and issues its `CgmStore.open()`. With one frame that
+  read reached the platform again
+  (`test/base/launch_storage_test.dart` pins it).
+- with the first message from the service isolate that can announce a write
+  (`update`, `meals`), because the reload that follows has to reach the
+  platform. Log lines and the live pulse (`log`, `hr`) are left out: they
+  announce nothing, and with a band streaming one arrives every second, which
+  would end every launch before its loaders are through. `main` opens the
+  communication port before `begin()` so no such message is lost.
+- after 10 s (`LaunchStorage.lifetime`). An app sent to the background during
+  its launch draws no frames, so the frame count alone could keep the snapshot
+  for as long as the app stays away.
+
+What the snapshot cannot see is a write the service makes during the launch
+without a message. The UI picks that up on its next reload, as it would a write
+that landed just after the read.
+
+Rules:
+
+- **Launch reads come from the one snapshot.** A new loader gets that for free
+  as long as it reads through `FlutterSecureStorage` with the default options. A
+  call with other options may name another store and passes through.
+- **The cache must not outlive the launch.** The foreground-service isolate
+  writes into the same store, and the UI isolate only sees those writes through
+  its reloads (`CgmStore.reload`, `MealState.reload`, the pod store). A snapshot
+  that answered one of those would hide a reading or a booked dose. Do not turn
+  `LaunchStorage` into a general read cache, and do not remove one of its three
+  ends without replacing what it covers.
+
+Still open: `_pullAccount`'s second `readAll()` runs after the launch and
+reaches the platform, an app that locks on entry opens `CgmStore` after the
+snapshot is gone, and the loaders still `jsonDecode` their lists on the UI
+isolate.
