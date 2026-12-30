@@ -59,4 +59,46 @@ void main() {
     );
     expect(edge, 4200);
   });
+
+  /// The reported "24 h shows less than 24 h": the forecast used to be taken
+  /// out of the range, so two hours of it left 22 hours of readings.
+  test('the range is all readings, the forecast widens the window', () {
+    const window = ChartWindow(
+      edgeSecs: 100000,
+      rangeHours: 24,
+      forecastHours: 2,
+    );
+
+    expect(window.startSecs, 100000 - 24 * 3600);
+    expect(window.endSecs, 100000 + 2 * 3600);
+    expect(window.widthHours, 26);
+  });
+
+  test('scrolling back moves both ends and keeps the width', () {
+    const live = ChartWindow(
+      edgeSecs: 100000,
+      rangeHours: 12,
+      forecastHours: 1,
+    );
+    const back = ChartWindow(
+      edgeSecs: 100000,
+      rangeHours: 12,
+      forecastHours: 1,
+      panSecs: 7200,
+    );
+
+    expect(back.startSecs, live.startSecs - 7200);
+    expect(back.endSecs - back.startSecs, live.endSecs - live.startSecs);
+  });
+
+  test('without a forecast the window is the range', () {
+    const window = ChartWindow(
+      edgeSecs: 50000,
+      rangeHours: 6,
+      forecastHours: 0,
+    );
+
+    expect(window.endSecs, 50000);
+    expect(window.startSecs, 50000 - 6 * 3600);
+  });
 }

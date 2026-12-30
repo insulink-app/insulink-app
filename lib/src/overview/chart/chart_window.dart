@@ -32,3 +32,34 @@ int liveWindowEdgeSecs({
   }
   return math.max(latestSecs, now.difference(sensorStart).inSeconds);
 }
+
+/// The stretch of session time the chart shows.
+///
+/// [rangeHours] is the span the user picked (24 h, 12 h, 6 h) and holds
+/// measured readings only. The forecast is added to the right of it instead of
+/// being taken out of it: a 24 h chart used to show 22 hours of readings as
+/// soon as a two hour forecast was drawn.
+///
+/// Scrolling back by [panSecs] moves both ends, so the width never changes and
+/// the forecast glides off the right instead of the window jumping narrower.
+class ChartWindow {
+  const ChartWindow({
+    required this.edgeSecs,
+    required this.rangeHours,
+    required this.forecastHours,
+    this.panSecs = 0,
+  });
+
+  /// The live right edge of the readings, see [liveWindowEdgeSecs].
+  final int edgeSecs;
+  final double rangeHours;
+  final double forecastHours;
+  final int panSecs;
+
+  /// Range and forecast together, what the plot is wide.
+  double get widthHours => rangeHours + forecastHours;
+
+  int get endSecs => edgeSecs + (forecastHours * 3600).round() - panSecs;
+
+  int get startSecs => endSecs - (widthHours * 3600).round();
+}

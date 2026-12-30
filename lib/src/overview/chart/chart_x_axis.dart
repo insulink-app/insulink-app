@@ -29,10 +29,18 @@ class ChartXAxis {
     required this.rangeHours,
     required this.rightEdgeHours,
     required this.anchor,
+    this.forecastHours = 0,
   });
 
   final double shift;
+
+  /// The span of readings the user picked. The ticks go by it, so a range
+  /// keeps its labels whether or not a forecast widens the window.
   final double rangeHours;
+
+  /// What the window is wider than [rangeHours], for the forecast on its
+  /// right (`ChartWindow`).
+  final double forecastHours;
 
   /// How far the right edge sits past the latest reading, which is where the
   /// forecast ends.
@@ -42,7 +50,7 @@ class ChartXAxis {
   /// place the axis on.
   final DateTime? anchor;
 
-  double get minX => shift + rightEdgeHours - rangeHours;
+  double get minX => maxX - rangeHours - forecastHours;
 
   double get maxX => shift + rightEdgeHours;
 

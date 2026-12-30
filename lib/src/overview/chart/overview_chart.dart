@@ -143,6 +143,10 @@ class _OverviewChartState extends State<OverviewChart> {
   /// know where the window ends (one frame stale, which is harmless there).
   double _futureHours = 0;
 
+  /// The forecast's full horizon from the last build, before the window caps
+  /// it, so a pinch can tell how wide the forecast is at the range it zooms to.
+  double _horizonAtLastBuild = 0;
+
   /// The chart's render box, so a pinch's focal point can be mapped to a
   /// fraction across the plot and the zoom can hold that spot in place.
   final GlobalKey _plotKey = GlobalKey();
@@ -315,14 +319,20 @@ class _OverviewChartState extends State<OverviewChart> {
     }
     final oldRange = _rangeHours;
     final newRange = (oldRange / scale).clamp(_minRangeHours, _maxRangeHours);
+    final oldForecast = _forecastHoursAt(oldRange);
+    final newForecast = _forecastHoursAt(newRange);
+    final newWidth = newRange + newForecast;
     // Zoom: hold the time under the fingers in place — the window to the RIGHT
     // of the focal point is what a range change adds to / removes from the
-    // scroll-back offset.
-    var deltaSecs = (oldRange - newRange) * 3600 * (1.0 - focalFraction);
+    // scroll-back offset. The window is the range plus the forecast, and the
+    // right edge moves with the forecast, so both take part.
+    final narrowedBy = oldRange + oldForecast - newWidth;
+    var deltaSecs =
+        (narrowedBy * (1.0 - focalFraction) + newForecast - oldForecast) * 3600;
     // Pan: convert the focal point's sideways travel to time (fingers moving
     // right pulls older data into view, i.e. scrolls back).
     if (plotWidth > 0) {
-      deltaSecs += focalTravelX * newRange * 3600 / plotWidth;
+      deltaSecs += focalTravelX * newWidth * 3600 / plotWidth;
     }
     setState(() {
       _rangeHours = newRange;
@@ -584,15 +594,15 @@ class _OverviewChartState extends State<OverviewChart> {
   Widget _navigator(BuildContext context, SplayTreeMap<int, int> byTime) {
     final latestSecs = byTime.isEmpty ? 0 : byTime.lastKey()!;
     final oldestSecs = byTime.isEmpty ? 0 : byTime.firstKey()!;
-    // Right edge sits at the forecast tip when live (_panSecs == 0); the horizon
-    // is from the last build (one frame stale, fine for enabling the button).
-    final horizonSecs = (_futureHours * 3600).round();
-    final windowStartSecs =
-        _liveEdgeSecs(latestSecs) +
-        horizonSecs -
-        _panSecs -
-        (_rangeHours * 3600).round();
-    final canGoBack = windowStartSecs > oldestSecs;
+    // The horizon is from the last build (one frame stale, fine for enabling
+    // the button).
+    final window = ChartWindow(
+      edgeSecs: _liveEdgeSecs(latestSecs),
+      rangeHours: _rangeHours,
+      forecastHours: _futureHours,
+      panSecs: _panSecs,
+    );
+    final canGoBack = window.startSecs > oldestSecs;
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.end,
@@ -664,19 +674,21 @@ class _OverviewChartState extends State<OverviewChart> {
     // honours the persisted, user-selectable range.
     final effectiveRange = widget.preview ? 24.0 : _rangeHours;
     // At rest the window's right edge sits just past the latest reading to show
-    // the forecast; the window is always `range` wide and scrolling back slides
-    // the right edge left through the readings, so the width never changes and
-    // the forecast just glides off instead of popping the window narrower. Cap
-    // the live forecast to ~40 % of the window so a deep zoom still shows real
-    // readings rather than only the forecast.
-    final horizonHours = _horizonHours(controller, latestSecs);
-    final liveForecastHours = math.min(horizonHours, effectiveRange * 0.4);
+    // the forecast. The range is all readings and the forecast widens the
+    // window to its right ([ChartWindow]); scrolling back slides both ends left
+    // through the readings, so the width never changes and the forecast just
+    // glides off instead of popping the window narrower.
+    _horizonAtLastBuild = _horizonHours(controller, latestSecs);
+    final liveForecastHours = _forecastHoursAt(effectiveRange);
     _futureHours = widget.preview ? 0 : liveForecastHours;
     final panSecs = widget.preview ? 0 : _panSecs;
-    final windowEndSecs =
-        _liveEdgeSecs(latestSecs) +
-        (liveForecastHours * 3600).round() -
-        panSecs;
+    final window = ChartWindow(
+      edgeSecs: _liveEdgeSecs(latestSecs),
+      rangeHours: effectiveRange,
+      forecastHours: liveForecastHours,
+      panSecs: panSecs,
+    );
+    final windowEndSecs = window.endSecs;
     final rightEdgeHours = (windowEndSecs - latestSecs) / 3600.0;
     // Wall-clock time at x == 0 (the latest reading), to label the X axis with
     // real times. x is hours relative to this, so wall(x) = anchor + x hours.
@@ -686,10 +698,11 @@ class _OverviewChartState extends State<OverviewChart> {
     final shift = anchor == null
         ? 0.0
         : (anchor.minute * 60 + anchor.second) / 3600.0;
-    final cutoffSecs = (windowEndSecs - effectiveRange * 3600).round();
+    final cutoffSecs = window.startSecs;
     final axis = ChartXAxis(
       shift: shift,
       rangeHours: effectiveRange,
+      forecastHours: liveForecastHours,
       rightEdgeHours: rightEdgeHours,
       anchor: anchor,
     );
@@ -744,12 +757,7 @@ class _OverviewChartState extends State<OverviewChart> {
     // Meal overlay: a marker line per logged meal (drawn by GlucoseLineChart)
     // plus a transparent bar of tappable dots appended here, so a tap resolves
     // to a meal via its spot index.
-    final mealMarkers = _buildMealMarkers(
-      anchor,
-      shift,
-      effectiveRange,
-      rightEdgeHours,
-    );
+    final mealMarkers = _buildMealMarkers(anchor, axis);
     _mealMarkers = mealMarkers;
     if (mealMarkers.isEmpty) {
       _mealBarIndex = -1;
@@ -880,6 +888,12 @@ class _OverviewChartState extends State<OverviewChart> {
       context,
     ).formatTimeOfDay(TimeOfDay.fromDateTime(time));
   }
+
+  /// How much of the forecast the window shows at [rangeHours]: capped to
+  /// 40 % of the range, so a deep zoom still shows real readings rather than
+  /// only the forecast.
+  double _forecastHoursAt(double rangeHours) =>
+      math.min(_horizonAtLastBuild, rangeHours * 0.4);
 
   /// Forecast horizon in hours past the latest reading (0 when there is no live
   /// forecast). Mirrors [_addPredictionBar] so the window's right edge reserves
@@ -1066,18 +1080,16 @@ class _OverviewChartState extends State<OverviewChart> {
 
   List<({double x, Meal meal})> _buildMealMarkers(
     DateTime? anchor,
-    double shift,
-    double effectiveRange,
-    double rightEdgeHours,
+    ChartXAxis axis,
   ) {
     if (!widget.showMeals || anchor == null || widget.meals.isEmpty) {
       return const [];
     }
-    final minX = shift + rightEdgeHours - effectiveRange - 0.5;
-    final maxX = shift + rightEdgeHours + 0.5;
+    final minX = axis.minX - 0.5;
+    final maxX = axis.maxX + 0.5;
     final markers = <({double x, Meal meal})>[];
     for (final meal in widget.meals) {
-      final x = meal.time.difference(anchor).inSeconds / 3600.0 + shift;
+      final x = meal.time.difference(anchor).inSeconds / 3600.0 + axis.shift;
       if (x >= minX && x <= maxX) {
         markers.add((x: x, meal: meal));
       }
