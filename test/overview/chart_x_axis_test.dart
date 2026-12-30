@@ -20,6 +20,22 @@ void main() {
     expect(axis.maxX - axis.minX, closeTo(24, 1e-9));
   });
 
+  /// The ticks go by the picked range, so 12 h keeps its three hour labels
+  /// when a forecast makes the window 14 hours wide.
+  test('a forecast widens the window and leaves the tick step alone', () {
+    final axis = ChartXAxis(
+      shift: 0.25,
+      rangeHours: 12,
+      forecastHours: 2,
+      rightEdgeHours: 2,
+      anchor: DateTime(2026, 5, 4, 9),
+    );
+
+    expect(axis.maxX - axis.minX, closeTo(14, 1e-9));
+    expect(axis.minX, closeTo(0.25 - 12, 1e-9));
+    expect(axis.interval, 3.0);
+  });
+
   test('the edges map to 0 and 1', () {
     final axis = axisOf();
 
