@@ -2106,6 +2106,16 @@
         "searching": "Searching online: #",
         "estimating": "Looking at #"
       },
+      "revision": {
+        "verdict": "# at # had about # g of carbs, not # g.",
+        "pending_more": "# g of that are still to arrive.",
+        "pending_less": "# g of that will not arrive after all.",
+        "choice": "Count the earlier meal into this bolus",
+        "leave": "Leave out",
+        "count_more": "Count # g in",
+        "count_less": "Take # g off",
+        "counted": "Counted in the suggested bolus. Confirming corrects the earlier meal to # g."
+      },
       "uploading": "Uploading #%",
       "remaining": " · about # s left",
       "almost": " · almost done",

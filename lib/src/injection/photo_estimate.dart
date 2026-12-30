@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:insulink/src/injection/photo_absorption.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
 import 'package:insulink/src/injection/photo_estimate_limit.dart';
+import 'package:insulink/src/injection/photo_revision.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/request/request.dart';
@@ -28,6 +29,7 @@ class PhotoEstimate {
     required this.items,
     this.photoId,
     this.absorption,
+    this.revisions = const [],
   });
 
   /// The model runs on the server for up to 120 s (a branded product is looked
@@ -47,6 +49,9 @@ class PhotoEstimate {
   /// the server judged none.
   final PhotoAbsorption? absorption;
 
+  /// Earlier meals the new photo showed to be logged wrongly; mostly none.
+  final List<PhotoRevision> revisions;
+
   factory PhotoEstimate.fromJson(Map<String, dynamic> json) => PhotoEstimate(
     name: json['name'] as String? ?? '',
     grams: (json['grams'] as num?)?.toDouble() ?? 0,
@@ -57,6 +62,7 @@ class PhotoEstimate {
     ],
     photoId: json['photo_id'] as String?,
     absorption: PhotoAbsorption.fromJson(json['absorption']),
+    revisions: PhotoRevision.listFromJson(json['revisions']),
   );
 
   /// Sends the [photos] (from above, then optionally at an angle from the
@@ -136,6 +142,7 @@ class PhotoEstimate {
     items: newItems,
     photoId: photoId,
     absorption: absorption,
+    revisions: revisions,
   );
 
   /// The estimate with [item] counted as [count] pieces instead.

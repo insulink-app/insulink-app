@@ -11,6 +11,9 @@ import 'package:insulink/src/injection/photo_absorption_note.dart';
 import 'package:insulink/src/injection/photo_decision.dart';
 import 'package:insulink/src/injection/photo_estimate.dart';
 import 'package:insulink/src/injection/photo_estimate_item.dart';
+import 'package:insulink/src/injection/photo_revision.dart';
+import 'package:insulink/src/injection/photo_revision_note.dart';
+import 'package:insulink/src/injection/photo_revisions.dart';
 import 'package:insulink/src/nutrition/meal/meal_entry_nutrients_sheet.dart';
 import 'package:insulink/src/injection/insulin_on_board.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
@@ -88,6 +91,10 @@ class _InjectionPageState extends State<InjectionPage> {
   /// field: a corrected total is still that plate, so its foods and its photo
   /// stay on the meal. Only another photo replaces it.
   PhotoEstimate? _photoEstimate;
+
+  /// The earlier meals that photo's estimate revised, and which of them the
+  /// user counts into this bolus (`docs/PHOTO_REVISION.md`).
+  PhotoRevisions _revisions = PhotoRevisions.none();
 
   /// When that photo came in, while its meal still waits for a bolus. Null
   /// without a photo and from the moment a bolus is confirmed here.
@@ -232,6 +239,13 @@ class _InjectionPageState extends State<InjectionPage> {
 
   double get _carbs => _manualCarbs + _productCarbs;
 
+  /// The carbs the dose is sized for: this meal's, plus what is still to
+  /// arrive of an earlier meal the user counted in ([PhotoRevisions.carbs],
+  /// negative when that meal had less than logged). Never below zero. The meal
+  /// itself is still logged with [_carbs] alone.
+  double get _dosedCarbs =>
+      (_carbs + _revisions.carbs()).clamp(0, double.infinity).toDouble();
+
   int? get _glucose => int.tryParse(_glucoseController.text);
 
   /// Everything still working, not just the user's own doses.
@@ -309,7 +323,7 @@ class _InjectionPageState extends State<InjectionPage> {
     ).units(meals, DateTime.now());
     final suggestion = _preBolus.suggestion(
       (iobUnits) => bolus.suggestedBolus(
-        carbs: _carbs,
+        carbs: _dosedCarbs,
         glucoseMgdl: glucose,
         targetMgdl: glucoseState.targetMid,
         iobUnits: iobUnits,
@@ -360,12 +374,19 @@ class _InjectionPageState extends State<InjectionPage> {
         time: takenAt,
         carbs: _carbs,
         glucoseMgdl: _glucose ?? 0,
-        bolus: _confirmableBolus ?? 0,
+        bolus: _warningBolus,
         entries: _mealEntries,
       ),
     );
     unawaited(const PendingMealBolusStore().save(pending));
   }
+
+  /// The dose the missed-meal warning may offer from its button. None while a
+  /// revised earlier meal is counted in: that share shrinks by the minute and
+  /// belongs to a dose the user confirms on this page, not to one given from a
+  /// notification that names only this meal's carbs.
+  double get _warningBolus =>
+      _revisions.carbs() == 0 ? (_confirmableBolus ?? 0) : 0;
 
   void _onProductItems(List<MealEntry> items) {
     _productEntries = items;
@@ -407,6 +428,10 @@ class _InjectionPageState extends State<InjectionPage> {
   /// recomputes the page, and an automatic split that went away with it would
   /// send the whole dose at once.
   ///
+  /// An earlier meal the user counted in is corrected in the log right after
+  /// this one is written ([PhotoRevisions.correct]), so the log then holds what
+  /// this dose was sized for.
+  ///
   /// A dose logged by hand starts the eat timer only after the page closed, so
   /// the prompt the timer raises is not the route that close pops.
   Future<void> _confirmed(BolusDeliveryResult outcome) async {
@@ -433,12 +458,9 @@ class _InjectionPageState extends State<InjectionPage> {
     final preBolus = _preBolus;
     final mark = _chosenPreBolusMark;
     unawaited(_photoDecision(split)?.send());
-    final meal = await _record(
-      context.read<MealState>(),
-      glucose,
-      outcome,
-      asPreBolus: mark != null,
-    );
+    final log = context.read<MealState>();
+    final meal = await _record(log, glucose, outcome, asPreBolus: mark != null);
+    await _revisions.correct(log);
     await _claimPreBolus(preBolus, meal);
     final afterDelivery = _afterDelivery(mark, preBolus, meal);
     final handedOver = outcome.isPending && mounted;
@@ -468,6 +490,8 @@ class _InjectionPageState extends State<InjectionPage> {
           carbs: _carbs,
           split: split,
           automatic: _splitAutomatic,
+          revisionCarbs: _revisions.carbs(),
+          revisions: _revisions.report(),
         ).report,
         null => null,
       };
@@ -732,6 +756,13 @@ class _InjectionPageState extends State<InjectionPage> {
           ),
         if (_photoEstimate?.absorption case final absorption?)
           PhotoAbsorptionNote(absorption: absorption),
+        if (_photoEstimate != null)
+          for (final revision in _revisions.shown())
+            PhotoRevisionNote(
+              revision: revision,
+              counted: _revisions.counts(revision),
+              onChanged: (counted) => _countRevision(revision, counted),
+            ),
         if (_photoEstimate == null) ...[
           const SizedBox(height: 10),
           InjectionProductsTab(
@@ -764,12 +795,20 @@ class _InjectionPageState extends State<InjectionPage> {
   /// picked before are dropped rather than counted on out of sight.
   void _takeEstimate(PhotoEstimate estimate) {
     _photoEstimate = estimate;
+    _revisions = PhotoRevisions.of(estimate, context.read<MealState>().meals);
     _photoTakenAt = DateTime.now();
     _productEntries = const [];
     _carbsController.text = estimate.carbs.round().toString();
   }
 
   /// A corrected piece count moves the carbs field like any other correction.
+  /// Counts a revised earlier meal into this bolus, or takes it out again,
+  /// and recomputes the suggestion like any other input.
+  void _countRevision(PhotoRevision revision, bool counted) {
+    _revisions.count(revision, counted: counted);
+    _recompute();
+  }
+
   void _recount(PhotoEstimateItem item, int count) {
     _replaceFood(item, item.recounted(count));
   }
@@ -799,11 +838,15 @@ class _InjectionPageState extends State<InjectionPage> {
   /// A corrected or removed food moves the carbs field by the difference it
   /// makes, so a total the user typed over keeps its own correction: 70 typed,
   /// one macaroon of 12 g fewer, 58. Never below zero. With the last food
-  /// removed nothing of the photo is left, and the product picker returns.
+  /// removed nothing of the photo is left, and the product picker returns. The
+  /// revisions that photo brought go with it, so none stays counted unseen.
   void _correctEstimate(PhotoEstimate estimate) {
     final corrected = _manualCarbs + estimate.carbs - _photoEstimate!.carbs;
     setState(() {
       _photoEstimate = estimate.items.isEmpty ? null : estimate;
+      if (estimate.items.isEmpty) {
+        _revisions = PhotoRevisions.none();
+      }
       _carbsController.text = corrected
           .clamp(0, double.infinity)
           .round()
