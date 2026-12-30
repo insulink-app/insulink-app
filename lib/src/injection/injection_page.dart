@@ -408,7 +408,9 @@ class _InjectionPageState extends State<InjectionPage> {
   /// send the whole dose at once.
   ///
   /// A dose logged by hand starts the eat timer only after the page closed, so
-  /// the prompt the timer raises is not the route that close pops.
+  /// the prompt the timer raises is not the route that close pops. A meal
+  /// logged without insulin runs it too, for the event log's sake: it says
+  /// that this meal had no wait and why.
   Future<void> _confirmed(BolusDeliveryResult outcome) async {
     final bolus = _bolus;
     final glucose = _glucose;
@@ -440,8 +442,14 @@ class _InjectionPageState extends State<InjectionPage> {
       asPreBolus: mark != null,
     );
     await _claimPreBolus(preBolus, meal);
-    final afterDelivery = _afterDelivery(mark, preBolus, meal);
     final handedOver = outcome.isPending && mounted;
+    final afterDelivery = _afterDelivery(
+      mark,
+      preBolus,
+      meal,
+      dosed: handedOver || outcome.recordedUnits > 0,
+      splits: split.laterUnits(bolus) > 0,
+    );
     if (handedOver) {
       await _handOver(
         bolus,
@@ -454,7 +462,7 @@ class _InjectionPageState extends State<InjectionPage> {
     if (mounted) {
       navigator.pop();
     }
-    if (!handedOver && outcome.recordedUnits > 0) {
+    if (!handedOver) {
       await afterDelivery?.call();
     }
   }
@@ -474,22 +482,46 @@ class _InjectionPageState extends State<InjectionPage> {
 
   /// What runs once the dose is known to be in: for a dose marked as a
   /// pre-bolus the record the next meal takes it off by, otherwise the eat
-  /// timer, which a meal with a pre-bolus taken off does not get.
+  /// timer. A meal barred from waiting ([_eatWaitBar]) starts no wait there,
+  /// the timer only writes the reason down. A pre-bolus mark is kept for a
+  /// dose that went in whole: not without insulin ([dosed]), not as a split
+  /// ([splits]).
   Future<void> Function()? _afterDelivery(
     PreBolusMark? mark,
     PreBolusCredit preBolus,
-    Meal meal,
-  ) {
+    Meal meal, {
+    required bool dosed,
+    required bool splits,
+  }) {
     if (mark != null) {
-      return () => mark.keep(meal);
+      return dosed && !splits ? () => mark.keep(meal) : null;
     }
-    return preBolus.entry == null ? _eatTimerFor(meal)?.begin : null;
+    final bar = _eatWaitBar(preBolus, dosed: dosed, splits: splits);
+    return _eatTimerFor(meal, bar)?.begin;
   }
 
-  /// The wait before [meal]. None after a pre-bolus, which had its head start
-  /// already. Without the service nobody would end the wait, so it counts as no
-  /// usable reading then. Null once the page is gone.
-  EatTimerStart? _eatTimerFor(Meal meal) {
+  /// Why this meal cannot wait before eating whatever its glucose says, as
+  /// the event log names it (`eat_wait_skipped`), or null. Without insulin
+  /// there is nothing to wait for, a pre-bolus taken off had its head start
+  /// already, and a split holds insulin back on purpose.
+  String? _eatWaitBar(
+    PreBolusCredit preBolus, {
+    required bool dosed,
+    required bool splits,
+  }) {
+    if (!dosed) {
+      return 'no_dose';
+    }
+    if (preBolus.entry != null) {
+      return 'pre_bolus';
+    }
+    return splits ? 'split' : null;
+  }
+
+  /// The wait before [meal], or only the note that it has none when it is
+  /// [barredBy] something. Without the service nobody would end the wait, so
+  /// it counts as no usable reading then. Null once the page is gone.
+  EatTimerStart? _eatTimerFor(Meal meal, String? barredBy) {
     if (!mounted) {
       return null;
     }
@@ -498,6 +530,7 @@ class _InjectionPageState extends State<InjectionPage> {
       carbs: meal.carbs,
       fat: meal.fat ?? 0,
       mealKey: meal.logKey,
+      barredBy: barredBy,
       prompt: EatTimerPrompt(Navigator.of(context)),
       readGlucose: () => _loopGlucose(controller),
     );
@@ -601,8 +634,8 @@ class _InjectionPageState extends State<InjectionPage> {
 
   /// Plans the later parts of a split dose, then sends what goes out now. The
   /// plan goes first, so the insulin it promises is on board before anything
-  /// else can be dosed against it. A split holds insulin back on purpose, so
-  /// nothing waits on [onDelivered] for it.
+  /// else can be dosed against it. [onDelivered] runs for a split too: it
+  /// knows the meal is one and starts no wait for it.
   Future<void> _handOver(
     double bolus,
     SplitBolusChoice split,
@@ -626,7 +659,7 @@ class _InjectionPageState extends State<InjectionPage> {
         deliveredLastHour: deliveredLastHour,
         meal: meal,
         opensSplit: plan != null,
-        onDelivered: plan == null ? onDelivered : null,
+        onDelivered: onDelivered,
       );
     }
   }

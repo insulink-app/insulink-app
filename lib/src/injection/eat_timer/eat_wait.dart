@@ -33,6 +33,29 @@ class EatWait {
       glucose.mgdl < floorMgdl ||
       glucose.trendPerMinute < PreBolusPlanner.maxFallPerMinute;
 
+  /// Why [forMeal] gives this meal no wait, as the event log names it
+  /// (`eat_wait_skipped`), or null when it gives one.
+  String? skipReason(
+    LoopGlucose glucose, {
+    required double carbs,
+    required double fat,
+  }) {
+    if (!glucose.isUsable) {
+      return 'no_reading';
+    }
+    if (glucose.mgdl < floorMgdl) {
+      return 'below_floor';
+    }
+    if (glucose.trendPerMinute < PreBolusPlanner.maxFallPerMinute) {
+      return 'falling';
+    }
+    if (SlowMeal(carbs: carbs, fat: fat).isSlow) {
+      return 'slow_meal';
+    }
+    final wait = forMeal(glucose, carbs: carbs, fat: fat);
+    return wait == Duration.zero ? 'too_short' : null;
+  }
+
   /// Grows with the distance from [floorMgdl] up to [longest], and never lasts
   /// past the moment the trend alone would reach that floor. A [SlowMeal] has
   /// none: a head start for its insulin only deepens the dip.

@@ -313,7 +313,9 @@
         "pre_bolus_offered": "Pre-bolus offered",
         "pre_bolus_unmatched": "Pre-bolus without a meal",
         "eat_now": "Eat now",
-        "eat_wait": "Wait before eating"
+        "eat_wait": "Wait before eating",
+        "eat_wait_skipped": "No wait before eating",
+        "eat_wait_ended": "Wait before eating ended"
       },
       "detail": {
         "minutes": "# min",
@@ -324,6 +326,23 @@
       "eat_now": {
         "early": "Earlier than planned, glucose no longer allows waiting",
         "on_time": "The wait is over"
+      },
+      "eat_wait_skipped": {
+        "small_meal": "Small meal under 20 g",
+        "no_dose": "No insulin given",
+        "pre_bolus": "The pre-bolus already had its head start",
+        "split": "A split bolus holds insulin back",
+        "notification": "Bolus from the notification",
+        "no_reading": "No usable glucose reading",
+        "below_floor": "Glucose too close to the low line",
+        "falling": "Glucose falling too fast",
+        "slow_meal": "Large or fatty meal",
+        "too_short": "The wait would be under 5 min"
+      },
+      "eat_wait_ended": {
+        "eating": "Started eating after # min",
+        "unanswered": "Never said when eating started",
+        "replaced": "Replaced by the next meal"
       }
     },
     "window": {

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../injection/bolus_delivery.dart';
 import '../../injection/bolus_failure_log.dart';
+import '../../injection/eat_timer/eat_timer_journal.dart';
+import '../../injection/eat_timer/eat_timer_settings.dart';
 import '../../injection/pending_meal_bolus.dart';
 import '../../injection/pre_bolus/open_pre_bolus.dart';
 import '../../injection/pre_bolus/pre_bolus_settings.dart';
@@ -194,7 +196,23 @@ class AdvisoryActionRunner {
     await _alarms.notifyAdvisoryOutcome(doneKey, [
       outcome.recordedUnits.toStringAsFixed(2),
     ]);
+    await _noteNoEatWait(logged);
     return logged;
+  }
+
+  /// A meal dosed from a notification never waits before eating: it does not
+  /// go through the calculator (`docs/EAT_TIMER.md`). The event log says so,
+  /// like for every other meal without a wait.
+  Future<void> _noteNoEatWait(Meal meal) async {
+    if (meal.carbs <= 0 || !await EatTimerSettings.enabled.load()) {
+      return;
+    }
+    await const EatTimerJournal().skipped('notification', {
+      'glucose': '${meal.glucoseMgdl}',
+      'carbs': '${meal.carbs.round()}',
+      'fat': '${(meal.fat ?? 0).round()}',
+      'meal': '${meal.logKey}',
+    });
   }
 
   /// A refusal says no insulin went in; an unknown outcome must NOT say that.

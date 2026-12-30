@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:insulink/src/cgm/cgm_store.dart';
+import 'package:insulink/src/cgm/event_facts.dart';
 import 'package:insulink/src/cgm/protocol/device_info.dart';
 import 'package:insulink/src/localization/locales.dart';
 import 'package:insulink/src/profile/glucose/profile_glucose_state.dart';
@@ -8,6 +9,7 @@ import 'package:insulink/src/sport/sport_format.dart';
 /// The second line of an event row: what the event's number and detail mean
 /// for its type, in the user's language and glucose unit. Null when the type
 /// carries neither. The value and detail of each type are in `docs/EVENTS.md`.
+/// Of a detail that carries facts only the slug is shown ([EventFacts]).
 class EventDetailText {
   const EventDetailText(this.event, this.glucose);
 
@@ -41,6 +43,7 @@ class EventDetailText {
     'split_bolus_stopped': 'alarm.split_bolus.',
     'silent_mode': 'profile.silent.mode.',
     'eat_now': 'analysis.events.eat_now.',
+    'eat_wait_skipped': 'analysis.events.eat_wait_skipped.',
     'pump_command_failed': 'analysis.events.type.',
     'pump_command_unconfirmed': 'analysis.events.type.',
   };
@@ -58,7 +61,7 @@ class EventDetailText {
   String? text(BuildContext context) {
     final type = event.type;
     final value = event.value;
-    final detail = event.detail;
+    final detail = EventFacts.parse(event.detail).slug;
     if (type.startsWith('glucose_') || _glucoseTypes.contains(type)) {
       return value == null ? null : _glucoseText(value);
     }
@@ -81,6 +84,11 @@ class EventDetailText {
     final prefix = _detailPrefix[type];
     if (prefix != null && detail != null) {
       return Locales.string(context, '$prefix$detail');
+    }
+    if (type == 'eat_wait_ended' && detail != null) {
+      return _fill(context, 'analysis.events.eat_wait_ended.$detail', [
+        '${value ?? 0}',
+      ]);
     }
     if (type == 'pod_alarm' && detail != null) {
       final suffix = _podAlarmKeys[detail] ?? 'fault';

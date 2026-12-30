@@ -1037,7 +1037,6 @@ class G7AlarmManager {
   /// glucose no longer allows it. Not held back by silent mode: the bolus is
   /// acting and they are waiting for this.
   Future<void> notifyEatNow(LoopGlucose glucose, {required bool early}) async {
-    await _events.record('eat_now', detail: early ? 'early' : 'on_time');
     await _plugin.show(
       id: EatTimerShade.notificationId,
       title: await _strings.get('alarm.eat_now.title'),
@@ -1055,10 +1054,6 @@ class G7AlarmManager {
   /// Should no service be left to do that, Android withdraws it by itself
   /// once the overview card would be gone too.
   Future<void> notifyEatWait(EatTimer timer, DateTime now) async {
-    await _events.record(
-      'eat_wait',
-      value: timer.eatAt.difference(now).inMinutes,
-    );
     await _plugin.show(
       id: EatTimerShade.notificationId,
       title: await _strings.get('alarm.eat_wait.title'),

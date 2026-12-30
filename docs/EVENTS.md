@@ -19,6 +19,11 @@ take down. A send that fails is retried by the service's next `EventSync` run.
 - On the wire both share the `data` column: the number alone (`62`), the detail
   alone (`occlusion`), both as `value;detail` (`150;60`), or empty.
   `EventSync.encodeData` / `decodeData`, and the panel's `eventParts`.
+- A detail may carry **facts** after its slug, the numbers the event was
+  decided on: `below_floor,glucose=96,trend=-0.4` (`EventFacts`). Comma
+  separated, a part with `=` is a fact, the first part without one the slug. A
+  reader that only shows the event takes the slug and ignores the rest. The
+  column holds 255 characters, so facts stay short.
 
 Both isolates append to the one log, so `CgmStore.refreshEvents` re-reads it
 before every append and every send. Without that, the service's stale copy
@@ -47,8 +52,10 @@ logged once per episode.
 | `meal_bolus_missing` | photographed meal without bolus | units suggested | carbs g |
 | `pre_bolus_offered` | pre-bolus offer ahead of a routine meal (`docs/PRE_BOLUS.md`) | units offered | |
 | `pre_bolus_unmatched` | a pre-bolus went in and no meal followed | units given | |
-| `eat_wait` | hold off eating (`docs/EAT_TIMER.md`) | minutes to wait | |
-| `eat_now` | start eating | | `early`, `on_time` |
+| `eat_wait` | hold off eating (`docs/EAT_TIMER.md`, What is recorded) | minutes to wait | facts only |
+| `eat_wait_skipped` | a meal got no wait | | `small_meal`, `no_dose`, `pre_bolus`, `split`, `notification`, `no_reading`, `below_floor`, `falling`, `slow_meal`, `too_short`, with facts |
+| `eat_now` | start eating | minutes waited | `early`, `on_time`, with facts |
+| `eat_wait_ended` | the timer is gone | minutes since the wait began | `eating`, `unanswered`, `replaced`, with facts |
 | `split_bolus_stopped` | delayed bolus abandoned | | `lapsed`, `failed`, `low`, `meal_gone`, `unknown` |
 | `split_bolus_cancelled` | user cancelled the rest | | |
 | `notification_action_expired` | button tapped after it lapsed | | |
