@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/eat_timer/eat_wait.dart';
 import 'package:insulink/src/pump/loop/loop_glucose.dart';
@@ -27,6 +29,34 @@ void main() {
     expect(minutes(120), 7);
     expect(minutes(140), 15);
     expect(minutes(250, trend: 2), 15);
+  });
+
+  test('names why a meal gets no wait', () {
+    String? reason(
+      int mgdl, {
+      double trend = 0,
+      double carbs = 50,
+      double fat = 5,
+    }) => policy.skipReason(
+      glucoseAt(now, mgdl: mgdl, trendPerMinute: trend),
+      carbs: carbs,
+      fat: fat,
+    );
+
+    expect(reason(140), isNull);
+    expect(reason(99), 'below_floor');
+    expect(reason(200, trend: -1.2), 'falling');
+    expect(reason(140, carbs: 90), 'slow_meal');
+    expect(reason(140, fat: 30), 'slow_meal');
+    expect(reason(105), 'too_short');
+    expect(
+      policy.skipReason(
+        LoopGlucose.from(SplayTreeMap(), now: now),
+        carbs: 50,
+        fat: 5,
+      ),
+      'no_reading',
+    );
   });
 
   test('never waits near a low or into a quick fall', () {

@@ -53,6 +53,9 @@ It does not start for
 - a meal that had a pre-bolus, which had its head start already
 - a dose given from a notification, which does not go through the calculator
 
+Each of these is still written to the event log with its reason (What is
+recorded).
+
 The record carries the meal's `Meal.logKey` (`meal_key`), so the overview can
 open the meal waited for. A record written before the key was kept still
 parses, without one.
@@ -109,6 +112,44 @@ min, and "I'm eating" ends it at any point.
 
 The record (`EatTimerStore`) lives in secure storage, so it survives a restart
 of the service and both isolates see it. The card polls it every 5 s.
+
+## What is recorded
+
+Whether waiting helps can only be judged from what was decided, on which
+numbers, and what the user did then. All of it goes to the event log and with
+it to the account (`EatTimerJournal`, `docs/EVENTS.md`), so nothing has to be
+worked out from the glucose archive afterwards. With the eat timer switched on
+every meal dosed in the calculator leaves exactly one of the first two:
+
+| Event | When | Value | Detail |
+|-------|------|-------|--------|
+| `eat_wait` | a wait began | minutes asked for | facts |
+| `eat_wait_skipped` | the meal got no wait | | the reason, facts |
+| `eat_now` | the user was told to eat | minutes waited | `on_time`, or `early` after a drop, with `glucose`, `trend`, `meal` |
+| `eat_wait_ended` | the timer is gone | minutes since the wait began | `eating` ("I'm eating"), `unanswered` (the card lapsed, nobody said), `replaced` (the next meal), with `meal` |
+
+The facts of the first two are what the decision went by: `glucose` and
+`trend` (mg/dL and mg/dL a minute, left out without a usable reading), `carbs`
+and `fat` in grams, `low` (the user's low line), `longest` (their longest
+wait) and `meal` (the `Meal.logKey`, which ties every event of one wait to its
+meal).
+
+The reasons of `eat_wait_skipped`:
+
+- on the bolus page, whatever the glucose says: `no_dose` (logged without
+  insulin), `pre_bolus` (one was taken off), `split`
+- `small_meal`: under 20 g
+- from `EatWait.skipReason`, in this order: `no_reading`, `below_floor`,
+  `falling`, `slow_meal`, `too_short` (under 5 min)
+- `notification`: the dose was given from a notification's button
+
+Not written: a dose without carbs (no meal), anything while the eat timer is
+switched off (the settings history says when it was), and a pump dose that
+failed after the page had handed it over. That one has its own `bolus_failed`
+or `bolus_unconfirmed`, and no wait follows it.
+
+`eating` with its minutes is the only record of when the first bite really
+was. The meal's own time stays the moment of the bolus.
 
 ## Ceilings
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer.dart';
+import 'package:insulink/src/injection/eat_timer/eat_timer_journal.dart';
 import 'package:insulink/src/injection/eat_timer/eat_timer_shade.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_detail_sheet.dart';
@@ -50,11 +51,16 @@ class _EatTimerCardState extends State<EatTimerCard> {
     }
   }
 
-  /// The user is eating: the timer and its notification both go.
+  /// The user is eating: the timer and its notification both go, and the
+  /// event log learns how long they really waited.
   Future<void> _dismiss() async {
+    final timer = await _store.load();
     await _store.clear();
     await _reload();
     await const EatTimerShade().withdraw();
+    if (timer != null) {
+      await const EatTimerJournal().ended(timer, 'eating', DateTime.now());
+    }
   }
 
   /// The logged meal the timer was started for. None for a record older than

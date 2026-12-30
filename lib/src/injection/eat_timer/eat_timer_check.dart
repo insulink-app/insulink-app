@@ -2,6 +2,7 @@ import '../../cgm/service/alarms.dart';
 import '../../profile/glucose/profile_glucose_state.dart';
 import '../../pump/loop/loop_glucose.dart';
 import 'eat_timer.dart';
+import 'eat_timer_journal.dart';
 import 'eat_wait.dart';
 
 /// Posts the wait of a running [EatTimer] and ends it from the service's tick:
@@ -10,12 +11,18 @@ import 'eat_wait.dart';
 ///
 /// Lives as long as the service, so the wait is posted once per timer. A
 /// restarted service posts it again, which only refreshes the same
-/// notification.
+/// notification. What it does to a timer goes to the event log
+/// ([EatTimerJournal]).
 class EatTimerCheck {
-  EatTimerCheck(this._alarms, {required this.readGlucose});
+  EatTimerCheck(
+    this._alarms, {
+    required this.readGlucose,
+    this.journal = const EatTimerJournal(),
+  });
 
   final G7AlarmManager _alarms;
   final Future<LoopGlucose> Function() readGlucose;
+  final EatTimerJournal journal;
 
   static const _store = EatTimerStore();
 
@@ -30,6 +37,7 @@ class EatTimerCheck {
     }
     if (timer.isOver(now)) {
       await _store.clear();
+      await journal.ended(timer, 'unanswered', now);
       return;
     }
     if (timer.announced) {
@@ -49,6 +57,7 @@ class EatTimerCheck {
     await _store.save(timer.announcedAt(now));
     _postedUntil = null;
     await _alarms.notifyEatNow(glucose, early: early);
+    await journal.eatNow(timer, glucose, early: early, now: now);
   }
 
   Future<void> _postWait(EatTimer timer, DateTime now) async {
