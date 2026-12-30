@@ -7,6 +7,7 @@ import 'package:insulink/src/auth/legal_page.dart';
 import 'package:insulink/src/auth/permissions/permission_onboarding.dart';
 import 'package:insulink/src/base/launch_hold.dart';
 import 'package:insulink/src/base/launch_reveal.dart';
+import 'package:insulink/src/base/launch_storage.dart';
 import 'package:insulink/src/base/page.dart';
 import 'package:insulink/main.dart';
 
@@ -36,7 +37,8 @@ class _AuthGateState extends State<AuthGate> {
   /// Reads which page comes first, then lets the first frame through
   /// ([LaunchHold]) so the splash hands over straight to that page, never to
   /// the blank frame before it. Released even if reading fails, so a broken
-  /// storage cannot keep the splash up forever.
+  /// storage cannot keep the splash up forever. [LaunchStorage] ends once that
+  /// page has built, and it too ends when reading fails.
   Future<void> _load() async {
     try {
       final legal = await _storage.read(key: "legal_accepted") == "true";
@@ -54,6 +56,7 @@ class _AuthGateState extends State<AuthGate> {
       });
     } finally {
       const LaunchHold().release();
+      const LaunchStorage().endAfterFirstPage();
     }
   }
 

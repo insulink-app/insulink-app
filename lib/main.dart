@@ -16,6 +16,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:insulink/src/auth/account_sync.dart';
 import 'package:insulink/src/auth/auth_gate.dart';
 import 'package:insulink/src/base/launch_hold.dart';
+import 'package:insulink/src/base/launch_storage.dart';
 import 'package:insulink/src/injection/bolus_dispatcher.dart';
 import 'package:insulink/src/pump/pump_sync.dart';
 import 'package:insulink/src/base/bouncy_scroll_behavior.dart';
@@ -92,15 +93,20 @@ typedef AppPreferences = ({
 
 /// The native splash stays up until [AuthGate] knows its first page
 /// ([LaunchHold]), so the launch hands over straight to that page.
+///
+/// The secure storage is read once for the whole launch ([LaunchStorage]),
+/// started before anything else reads it. The port to the foreground-service
+/// isolate, which owns the BLE connection, opens before that read: a message
+/// about something the service writes from here on has to arrive, because it
+/// is what ends the launch snapshot. The locales and the vendor keys load at
+/// the same time, neither needs the other.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterForegroundTask.initCommunicationPort();
+  const LaunchStorage().begin();
   const ReleaseLogGate().apply();
   const LaunchHold().hold();
-  await Locales.init(["de", "en"]);
-  await VendorKeys.ensureLoaded();
-  // Required so the UI isolate can exchange data with the foreground-service
-  // isolate that owns the BLE connection.
-  FlutterForegroundTask.initCommunicationPort();
+  await Future.wait([Locales.init(["de", "en"]), VendorKeys.ensureLoaded()]);
   FitbitAir.registerLicenses();
   runApp(const InsulinkApp());
 }
