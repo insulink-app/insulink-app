@@ -73,7 +73,14 @@ Switched on (`PhotoRevisions`):
   notification names only this meal's carbohydrates; a dose that includes an
   earlier meal is confirmed on the page.
 
-Left out, nothing changes anywhere, the log included.
+Left out, nothing changes in the dose or the log.
+
+Either way the decision report names every revision the estimate brought under
+`revisions` (`PhotoRevisions.report`): `meal` (its `Meal.logKey`),
+`logged_carbs` (what the phone had logged before any correction), `carbs`,
+`pending_carbs` and `counted`. A revision the phone's log could not place
+carries `placed: false`. So the account holds the choice that was not taken
+too, and the earlier meal's carbohydrates from before the correction.
 
 Removing the photo's last food removes the revisions with it, so none stays
 counted without being on screen.

@@ -97,6 +97,31 @@ void main() {
     expect(revisions.carbs(now: now), 0);
   });
 
+  test('the report names every revision, left out or unplaced too', () {
+    final unplaced = PhotoRevision(
+      mealKey: 1,
+      name: 'Gone',
+      loggedCarbs: 10,
+      carbs: 30,
+    );
+    final revisions = PhotoRevisions.of(
+      estimateWith([revision(), unplaced]),
+      [toast(carbs: 50)],
+    );
+
+    expect(revisions.report(now: now), [
+      {
+        'meal': toast().logKey,
+        'logged_carbs': 50.0,
+        'carbs': 68.0,
+        'pending_carbs': 14,
+        'counted': false,
+      },
+      {'meal': 1, 'carbs': 30.0, 'placed': false},
+    ]);
+    expect(PhotoRevisions.none().report(), isEmpty);
+  });
+
   test('a meal that has all arrived is no longer offered', () {
     final revisions = PhotoRevisions.of(estimateWith([revision()]), [toast()]);
 

@@ -11,7 +11,9 @@ import 'package:insulink/src/injection/split_bolus_choice.dart';
 /// changed (on with other shares) or discarded (left off). With none advised a
 /// split the user switched on anyway is a change, and none is the judgement
 /// taken. The carbohydrates travel as numbers next to the model's own, and
-/// so do those counted in from a revised earlier meal ([revisionCarbs]).
+/// so do those counted in from a revised earlier meal ([revisionCarbs]) and
+/// what became of every revision offered, the ones left out included
+/// ([revisions]).
 class PhotoDecision {
   const PhotoDecision({
     required this.estimate,
@@ -19,6 +21,7 @@ class PhotoDecision {
     required this.split,
     required this.automatic,
     this.revisionCarbs = 0,
+    this.revisions = const [],
   });
 
   final PhotoEstimate estimate;
@@ -35,6 +38,10 @@ class PhotoDecision {
   /// Carbohydrates of earlier meals the user counted into this dose, negative
   /// when they took some off; 0 for none.
   final int revisionCarbs;
+
+  /// Every revision of an earlier meal the estimate brought, counted in or
+  /// not (`PhotoRevisions.report`); empty for none.
+  final List<Map<String, Object>> revisions;
 
   AiDecisionOutcome get outcome {
     final advised = estimate.absorption?.split;
@@ -64,6 +71,7 @@ class PhotoDecision {
         'carbs': carbs,
         'estimated_carbs': estimate.carbs,
         if (revisionCarbs != 0) 'revision_carbs': revisionCarbs,
+        if (revisions.isNotEmpty) 'revisions': revisions,
         'split': split.enabled,
         if (split.enabled) 'now_percent': split.nowPercent,
         if (split.enabled) 'over_minutes': split.overMinutes,

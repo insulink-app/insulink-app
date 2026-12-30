@@ -491,6 +491,7 @@ class _InjectionPageState extends State<InjectionPage> {
           split: split,
           automatic: _splitAutomatic,
           revisionCarbs: _revisions.carbs(),
+          revisions: _revisions.report(),
         ).report,
         null => null,
       };
