@@ -416,7 +416,14 @@ class _InjectionPageState extends State<InjectionPage> {
   double? get _confirmableBolus =>
       _glucose == null || _exceedsMax ? null : _bolus;
 
-  /// Logs the confirmed meal, hands a pump dose to the dispatcher and closes.
+  /// Whether a confirmation is being worked through. A second one started on
+  /// top of it logged the meal again and popped the navigator again, which took
+  /// the root route with it and left a black screen.
+  bool _confirming = false;
+
+  /// Logs the confirmed meal, hands a pump dose to the dispatcher and closes,
+  /// once: a call while one is still running does nothing.
+  ///
   /// A handed over dose is not delivered yet: the dispatcher carries it from
   /// here and writes the insulin onto this exact meal once the pod names it.
   ///
@@ -437,6 +444,18 @@ class _InjectionPageState extends State<InjectionPage> {
   /// logged without insulin runs it too, for the event log's sake: it says
   /// that this meal had no wait and why.
   Future<void> _confirmed(BolusDeliveryResult outcome) async {
+    if (_confirming) {
+      return;
+    }
+    _confirming = true;
+    try {
+      await _logAndHandOver(outcome);
+    } finally {
+      _confirming = false;
+    }
+  }
+
+  Future<void> _logAndHandOver(BolusDeliveryResult outcome) async {
     final bolus = _bolus;
     final glucose = _glucose;
     final split = _effectiveSplit;

@@ -10,6 +10,11 @@ import 'package:insulink/src/theme/status_colors.dart';
 /// The bolus page's confirm button, gated by the device biometric. Reports how
 /// the confirmed dose leaves through [onConfirmed]; a null [bolus] (invalid or
 /// above the maximum) disables it.
+///
+/// One tap is one confirmation. The button stays disabled, showing its loader,
+/// until [onConfirmed] has finished: the page behind it writes the meal and
+/// hands the dose over before it closes, and a button still live in that window
+/// ran the whole confirmation again for every impatient tap.
 class InjectionConfirmButton extends StatefulWidget {
   const InjectionConfirmButton({
     super.key,
@@ -23,7 +28,7 @@ class InjectionConfirmButton extends StatefulWidget {
   /// Whether a paired pod delivers the dose rather than the user injecting.
   final bool usesPump;
 
-  final void Function(BolusDeliveryResult outcome) onConfirmed;
+  final Future<void> Function(BolusDeliveryResult outcome) onConfirmed;
 
   @override
   State<InjectionConfirmButton> createState() => _InjectionConfirmButtonState();
@@ -31,7 +36,10 @@ class InjectionConfirmButton extends StatefulWidget {
 
 class _InjectionConfirmButtonState extends State<InjectionConfirmButton> {
   final ProfileSecurityState _security = ProfileSecurityState();
-  bool _authenticating = false;
+
+  /// Whether a tap is being worked through: the biometric prompt, then the
+  /// page's own confirmation. Nothing else may start until it is over.
+  bool _busy = false;
 
   /// Whether the bolus gate is switched on, read once when the page opens, so
   /// the button never promises a fingerprint prompt the setting turned off.
@@ -65,28 +73,39 @@ class _InjectionConfirmButtonState extends State<InjectionConfirmButton> {
   }
 
   Future<void> _confirm() async {
-    if (!_needsAuth) {
-      widget.onConfirmed(_outcome);
+    if (_busy) {
       return;
     }
     setState(() {
-      _authenticating = true;
+      _busy = true;
       _failed = false;
     });
+    try {
+      if (await _allowed()) {
+        await widget.onConfirmed(_outcome);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  /// Whether the dose may leave: at once without the gate, otherwise once the
+  /// biometric check passed. A refusal stays on screen through [_failed].
+  Future<bool> _allowed() async {
+    if (!_needsAuth) {
+      return true;
+    }
     final confirmed = await _security.confirm(
       GuardedAction.bolus,
       Locales.string(context, 'injection.confirm.reason'),
     );
     if (!mounted) {
-      return;
+      return false;
     }
-    setState(() {
-      _authenticating = false;
-      _failed = !confirmed;
-    });
-    if (confirmed) {
-      widget.onConfirmed(_outcome);
-    }
+    setState(() => _failed = !confirmed);
+    return confirmed;
   }
 
   /// How the confirmed dose leaves. EVERY confirmed dose comes through here,
@@ -113,8 +132,8 @@ class _InjectionConfirmButtonState extends State<InjectionConfirmButton> {
         if (_logsOnly) _notice('injection.confirm.no_pump', context.warning),
         if (_failed) _notice('injection.confirm.failed', context.danger),
         FilledButton.icon(
-          onPressed: _authenticating || widget.bolus == null ? null : _confirm,
-          icon: _authenticating
+          onPressed: _busy || widget.bolus == null ? null : _confirm,
+          icon: _busy
               ? const ButtonLoader()
               : Icon(
                   _needsAuth

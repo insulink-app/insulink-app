@@ -107,6 +107,31 @@ round trip drops, so even `time ==` would have missed. `updateMeal` now reports
 whether it landed, and a dose that lands nowhere is recorded through
 `recordUnconfirmedBolus`, which the automation counts.
 
+**One tap is one confirmation, and one dose is on the books once.** Observed in
+the field: the confirm button was tapped several times because the page did not
+close at once, the app went black, the user closed it, and afterwards the pump's
+list showed the same bolus twice while its meal read 0 U. The pod had been asked
+once, in one session, and delivered once. Three things stacked up:
+
+- The button stayed live while the page behind it logged the meal and handed the
+  dose over, and every further tap ran that again: one meal per tap, one
+  `Navigator.pop` per tap. The second pop took the root route, hence the black
+  screen. `BolusDispatcher` dropped the extra doses, so the pod never saw them.
+  `InjectionConfirmButton` now awaits `onConfirmed` and stays disabled with its
+  loader until it is through, and `InjectionPage` ignores a confirmation started
+  on top of a running one.
+- The app was closed after the pod's answer had reached the delivery log and
+  before the dose reached its meal. `resolveStranded` then noted the confirmed
+  dose as possibly given. It now asks the delivery log first
+  (`StrandedBolusBooking`): an entry for the pending dose means the pod named it
+  back, and the units go onto the newest pump meal that still carries none. An
+  unconfirmed dose is still never written onto a meal.
+- `PodAccountHistory` listed the account's `confirmed: false` notes as ordinary
+  boluses, so the note stood next to the confirmed entry of the same dose and
+  counted into the pod total. They are dropped on read. Insulin on board counted
+  the dose twice only once the user filled in the 0 U meal by hand, which is the
+  natural thing to do with a meal that lost its dose.
+
 **A bolus that did not go in is loud and on record.** When the pod refuses a dose
 or never confirms it (from the injection sheet, a notification button, or a split
 bolus part), the overview notice turns red with a headline, the phone vibrates,

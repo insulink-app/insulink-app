@@ -25,13 +25,31 @@ class PodAccountHistory {
     if (activatedAt == null) {
       return const PodAccountHistory();
     }
-    final deliveries = await _fetch('/insulin/delivery/find/');
-    final basal = await _fetch('/insulin/basal/find/');
+    return PodAccountHistory.since(
+      activatedAt,
+      deliveries: await _fetch('/insulin/delivery/find/'),
+      basal: await _fetch('/insulin/basal/find/'),
+    );
+  }
+
+  /// The account's replies cut down to what this pod delivered since
+  /// [activatedAt].
+  ///
+  /// A bolus the pod never named back comes along in the same reply, marked
+  /// `confirmed: false`. It is a note for the insulin on board, not a delivery:
+  /// listed here it showed up as a second bolus next to the confirmed entry of
+  /// the very same dose, and was counted into the pod's total.
+  factory PodAccountHistory.since(
+    DateTime activatedAt, {
+    required List<Map<String, dynamic>> deliveries,
+    required List<Map<String, dynamic>> basal,
+  }) {
     bool sincePod(Map<String, dynamic> entry) =>
         (entry['at'] as num).toInt() >= activatedAt.millisecondsSinceEpoch;
+    bool delivered(Map<String, dynamic> entry) => entry['confirmed'] != false;
     return PodAccountHistory(
       deliveries: [
-        for (final entry in deliveries.where(sincePod))
+        for (final entry in deliveries.where(sincePod).where(delivered))
           PodDelivery.fromJson(entry),
       ],
       basalSamples: [

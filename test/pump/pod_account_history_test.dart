@@ -59,4 +59,24 @@ void main() {
       expect(boluses.single.units, 2.5);
     },
   );
+
+  /// A bolus the pod never named back rides in the same reply. Listed as a
+  /// delivery it doubled the confirmed entry of the same dose in the pump's list.
+  test('an unconfirmed note from the account is not a delivery', () {
+    Map<String, dynamic> entry(int minute, {required bool confirmed}) => {
+      'at': bolusAt.add(Duration(minutes: minute)).millisecondsSinceEpoch,
+      'kind': 'bolus',
+      'source': 'app',
+      'units': 4.4,
+      'confirmed': confirmed,
+    };
+
+    final read = PodAccountHistory.since(
+      bolusAt,
+      deliveries: [entry(0, confirmed: true), entry(1, confirmed: false)],
+      basal: const [],
+    );
+
+    expect(read.deliveries.map((delivery) => delivery.at), [bolusAt]);
+  });
 }

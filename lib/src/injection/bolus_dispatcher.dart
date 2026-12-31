@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
 import 'package:insulink/src/injection/bolus_failure_log.dart';
+import 'package:insulink/src/injection/stranded_bolus_booking.dart';
 import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/pump/pod_controller.dart';
@@ -150,6 +151,16 @@ class BolusDispatcher extends ChangeNotifier {
     await _noteUnconfirmed(units);
   }
 
+  /// Puts a confirmed dose onto the [meal] found for it. With no meal left to
+  /// carry it, it is noted where the insulin on board still reads it.
+  Future<void> _bookConfirmed(Meal? meal, double units) async {
+    if (meal == null) {
+      await _noteUnconfirmed(units);
+      return;
+    }
+    await _recordAgainstMeal(meal, units);
+  }
+
   /// Records a dose nobody could confirm, so the insulin-on-board every dose
   /// calculation subtracts includes the possibility that it went in.
   Future<void> _noteUnconfirmed(double units) async {
@@ -185,11 +196,13 @@ class BolusDispatcher extends ChangeNotifier {
   /// Re-reads the store first: this isolate's copy can still hold a record the
   /// service has long since answered and cleared.
   ///
-  /// Reads the pod: a bolus it reports running is adopted as exactly that, and
-  /// anything else is reported as unknown rather than guessed. Under no
-  /// circumstance is the dose written onto a meal here. The app cannot tell how
-  /// much of it went in, and inventing the number is the one mistake that would
-  /// suppress a correction the user needs.
+  /// A dose the delivery log already holds was confirmed by the pod before the
+  /// app died, and is put onto its meal as the live path would have done
+  /// ([StrandedBolusBooking]). For any other the pod is read: a bolus it reports
+  /// running is adopted as exactly that, and anything else is reported as
+  /// unknown rather than guessed. An unconfirmed dose is never written onto a
+  /// meal here. The app cannot tell how much of it went in, and inventing the
+  /// number is the one mistake that would suppress a correction the user needs.
   Future<void> resolveStranded() async {
     if (_inFlight) {
       return;
@@ -211,6 +224,12 @@ class BolusDispatcher extends ChangeNotifier {
   /// the app died has had until now to finish, and a finished bolus leaves the
   /// pod looking idle.
   Future<void> _settleStranded(PodRunningBolus pending) async {
+    final booking = StrandedBolusBooking(controller.store, meals, pending);
+    if (booking.wasConfirmed) {
+      await _bookConfirmed(await booking.meal(), pending.programmedUnits);
+      _outcome = null;
+      return;
+    }
     final status = controller.status;
     if (status != null &&
         (status.delivery.isBolusing || status.bolusPulsesRemaining > 0)) {
