@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
 import 'package:insulink/src/injection/bolus_dispatcher.dart';
+import 'package:insulink/src/nutrition/meal/meal.dart';
 import 'package:insulink/src/nutrition/meal/meal_state.dart';
 import 'package:insulink/src/nutrition/meal/meal_store.dart';
 import 'package:insulink/src/pump/pod_running_bolus.dart';
@@ -24,6 +25,7 @@ void main() {
   late PodStore serviceStore;
   late PodStore appStore;
   late BolusDispatcher dispatcher;
+  late MealState meals;
 
   setUp(() async {
     installSecureStorageMock();
@@ -37,12 +39,13 @@ void main() {
       activatedAt: DateTime.now(),
     );
     appStore = PodStore(FakeSecureStorage(backing), Map.of(backing));
+    meals = MealState(const MealStore(), []);
     dispatcher = BolusDispatcher(
       controller: ScriptedPodController(
         store: appStore,
         reply: (_) => throw Exception('not used'),
       ),
-      meals: MealState(const MealStore(), []),
+      meals: meals,
     );
   });
 
@@ -96,6 +99,66 @@ void main() {
     expect(serviceStore.pendingBolus, isNull);
     expect(dispatcher.failure?.status, BolusDeliveryStatus.unknown);
   });
+
+  /// The incident: the app was closed right after the pod confirmed the dose,
+  /// before it reached the meal. The restart noted the confirmed dose as
+  /// possibly given, the meal stayed at 0 U and the pump's list showed the
+  /// bolus twice.
+  test(
+    'a dose the pod confirmed before the app died lands on its meal',
+    () async {
+      final sentAt = DateTime.now().subtract(const Duration(seconds: 5));
+      final pending = pendingFrom(sentAt);
+      await meals.addMeal(
+        Meal(
+          time: sentAt.subtract(const Duration(seconds: 3)),
+          carbs: 60,
+          glucoseMgdl: 110,
+          bolus: 0,
+          entries: const [],
+          deliveredByPump: true,
+        ),
+      );
+      await serviceStore.startPendingBolus(pending);
+      await serviceStore.recordDelivery(
+        PodDelivery(
+          at: DateTime.now(),
+          units: pending.programmedUnits,
+          kind: PodDeliveryKind.bolus,
+          source: PodDeliverySource.app,
+        ),
+      );
+
+      await resolveAfterAppSaw();
+
+      expect(serviceStore.pendingBolus, isNull);
+      expect(serviceStore.unconfirmedBoluses, isEmpty);
+      expect(dispatcher.failure, isNull);
+      expect(meals.meals.single.bolus, pending.programmedUnits);
+    },
+  );
+
+  test(
+    'a confirmed dose with no meal left is kept for the insulin on board',
+    () async {
+      final pending = pendingFrom(
+        DateTime.now().subtract(const Duration(seconds: 5)),
+      );
+      await serviceStore.startPendingBolus(pending);
+      await serviceStore.recordDelivery(
+        PodDelivery(
+          at: DateTime.now(),
+          units: pending.programmedUnits,
+          kind: PodDeliveryKind.bolus,
+        ),
+      );
+
+      await resolveAfterAppSaw();
+
+      expect(serviceStore.unconfirmedBoluses, hasLength(1));
+      expect(dispatcher.failure, isNull);
+    },
+  );
 
   test('a record the service already answered is not resolved', () async {
     await serviceStore.startPendingBolus(pendingFrom(DateTime.now()));

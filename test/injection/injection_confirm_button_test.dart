@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulink/src/injection/bolus_delivery.dart';
@@ -35,7 +37,7 @@ void main() {
           body: InjectionConfirmButton(
             bolus: bolus,
             usesPump: usesPump,
-            onConfirmed: (result) => outcome = result,
+            onConfirmed: (result) async => outcome = result,
           ),
         ),
       ),
@@ -44,6 +46,56 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await settleLocalized(tester);
   }
+
+  /// The incident: the page behind the button takes a moment to log the meal
+  /// and hand the dose over, the button stayed live meanwhile, and every further
+  /// tap confirmed again. Two meals, two pops, a black screen.
+  testWidgets('taps while a confirmation runs confirm nothing more', (
+    tester,
+  ) async {
+    installSecureStorageMock()[GuardedAction.bolus.storageKey] = 'false';
+    await Locales.init(['de', 'en']);
+    final running = Completer<void>();
+    var confirmations = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: Locales.delegates,
+        supportedLocales: Locales.supportedLocales,
+        home: Scaffold(
+          body: InjectionConfirmButton(
+            bolus: 2.5,
+            usesPump: true,
+            onConfirmed: (_) {
+              confirmations++;
+              return running.future;
+            },
+          ),
+        ),
+      ),
+    );
+    await settleLocalized(tester);
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton), warnIfMissed: false);
+    await tester.pump();
+
+    expect(confirmations, 1);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).enabled,
+      false,
+    );
+
+    running.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).enabled,
+      true,
+    );
+  });
 
   testWidgets('an unasked bolus still goes to the pod', (tester) async {
     await confirm(tester, bolus: 2.5, usesPump: true);
